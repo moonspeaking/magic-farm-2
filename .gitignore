@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+dist/
+*.log
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+# распакованные и запечённые целиком ресурсы игры — пересобираются инструментами из tools/
+extracted/
+export_all/
+tools/ghidra-work/

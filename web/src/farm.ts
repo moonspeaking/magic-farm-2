@@ -1,0 +1,618 @@
+// Ферма первой локации: подготовка к дню (магазин) → игровой день → итоги.
+import { AnimatedSprite, Container, Sprite, Text } from "pixi.js";
+import { sprite } from "./anim";
+import { RidgeView } from "./ridge";
+import { BuildingKind, RidgeDef, Rules, text } from "./rules";
+import { Game, PlantSave } from "./state";
+import { dialog, frame, icon, imageButton, ImageButton, label, price, style, tex, toast } from "./ui";
+
+const W = 1024;
+const H = 768;
+const BUILDING = (kind: BuildingKind, level: number) =>
+  `game/farms/ChangeCapacity/location_1/${kind}/${kind}_${level}`;
+const PLANT = (name: string) => `vegetations_a3d/${name}/${name}`;
+const TIMER = "game/whether_time_ctrl/a3dtimer/timer";
+
+type Mode = "shop" | "day";
+type Placing = { kind: "plant"; seed: string } | { kind: "ridge" } | null;
+
+interface ShopItem {
+  id: string;
+  name: string;
+  icon: (side: number) => Container;
+  /** null — купить нельзя (максимальный уровень, полный резервуар и т. п.). */
+  price: () => number | null;
+  info: () => { body: string; extra?: string };
+  buy: () => void;
+}
+
+export class Farm extends Container {
+  private mode: Mode = "shop";
+  private placing: Placing = null;
+  private readonly ridges: RidgeView[] = [];
+  private readonly ridgeLayer = new Container();
+  private readonly buildingLayer = new Container();
+  private readonly ghostLayer = new Container();
+  private readonly ui = new Container();
+  private readonly shopPanel = new Container();
+  private readonly hud: Text;
+  private readonly gold: Text;
+  private readonly dayTitle: Text;
+  private readonly startBtn: ImageButton;
+  private readonly banner = new Container();
+  private readonly bannerText: Text;
+  private readonly timer: AnimatedSprite;
+  private readonly timerText: Text;
+  private dayLeft = 0;
+  private wellWater = 0;
+  private wellView: AnimatedSprite | null = null;
+
+  constructor(private readonly rules: Rules, private readonly game: Game) {
+    super();
+    const bg = sprite("game/farms/a3d/location_1/location_1", { loop: false });
+    this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.ui);
+
+    // ---------------- верх: деньги, вода, корзина; день и кнопка «Начать день»
+    const holder = new Sprite(tex("money_holder"));
+    holder.position.set(8, 4);
+    holder.scale.set(0.9);
+    const coin = icon("money", 46);
+    coin.position.set(8 + 40, 4 + 40);
+    this.gold = label("", 26);
+    this.gold.anchor.set(0, 0.5);
+    this.gold.position.set(96, 44);
+    this.hud = label("", 19);
+    this.hud.position.set(14, 90);
+    this.ui.addChild(holder, coin, this.gold, this.hud);
+
+    this.dayTitle = label("", 26);
+    this.dayTitle.anchor.set(0.5, 0);
+    this.dayTitle.position.set(W / 2 + 110, 84);
+    this.startBtn = imageButton("big", "Начать день", () => void this.startDay(), 26);
+    // позиция кнопки start_day из shop_screen_farm (518; 0), размер 209×95
+    this.startBtn.position.set(518 + 104, 48);
+    this.timer = sprite(TIMER, { play: false });
+    this.timer.scale.set(0.42);
+    this.timer.position.set(W / 2 - 40, 6);
+    this.timerText = label("", 24);
+    this.timerText.anchor.set(0, 0.5);
+    this.timerText.position.set(W / 2 + 40, 44);
+    this.ui.addChild(this.dayTitle, this.startBtn, this.timer, this.timerText);
+
+    const restart = imageButton("medium", "Новая игра", () => void this.newGame(), 20);
+    restart.scale.set(0.7);
+    restart.position.set(W - 80, 28);
+    this.ui.addChild(restart);
+
+    // ---------------- баннер режима размещения
+    const bannerBg = frame("frame_blue", 720, 70);
+    bannerBg.position.set(-360, -35);
+    this.bannerText = label("", 21);
+    this.bannerText.anchor.set(0.5);
+    this.bannerText.x = -70;
+    const cancel = imageButton("medium", "Отмена", () => this.setPlacing(null), 20);
+    cancel.scale.set(0.62);
+    cancel.x = 280;
+    this.banner.addChild(bannerBg, this.bannerText, cancel);
+    this.banner.position.set(W / 2, 150);
+    this.banner.visible = false;
+    this.ui.addChild(this.banner, this.shopPanel);
+
+    // ---------------- грядки и постройки
+    const save = Game.loadSave();
+    if (save) game.restore(save);
+    for (const def of rules.ridges) this.addRidge(def);
+    for (const i of game.boughtRidges) this.addRidge(rules.ridges_for_sale[i]);
+    save?.plants.forEach((p, i) => p && this.ridges[i]?.setPlant(p.name, p));
+    this.renderBuildings();
+
+    game.onChange(() => this.renderHud());
+    this.enterShop();
+  }
+
+  // ================================================================ режимы
+
+  private enterShop() {
+    this.mode = "shop";
+    for (const r of this.ridges) r.pause();
+    this.startBtn.visible = true;
+    this.timer.visible = false;
+    this.timerText.visible = false;
+    this.dayTitle.visible = true;
+    this.buildShop();
+    this.renderHud();
+    this.hintEmptyRidges();
+    this.persist();
+  }
+
+  private async startDay() {
+    const planted = this.ridges.filter((r) => r.plant).length;
+    if (!planted) {
+      toast(this.ui, this.game.seedCount() ? "Сначала посадите цветок в лунку" : "Купите семена и посадите цветок");
+      return;
+    }
+    const w = this.rules.texts.warnings;
+    const free = this.game.basketMax - this.game.basketCount();
+    let warning = "";
+    if (free <= 0) warning = w.full_storage;
+    else if (free < planted) warning = w.low_storage_capacity;
+    else if (this.game.water < planted) warning = w.low_water;
+    if (warning) {
+      const r = await dialog(this.ui, {
+        title: "Начать день", body: text(warning),
+        buttons: [{ text: "Начать", value: "ok" }, { text: "Отмена", value: "cancel" }],
+      });
+      if (r !== "ok") return;
+    }
+    this.setPlacing(null);
+    this.mode = "day";
+    this.dayLeft = this.game.dayLength;
+    this.startBtn.visible = false;
+    this.dayTitle.visible = false;
+    this.shopPanel.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.timer.visible = true;
+    this.timerText.visible = true;
+    for (const r of this.ridges) r.setHint("");
+    this.renderHud();
+  }
+
+  private async endDay() {
+    this.mode = "shop";
+    for (const r of this.ridges) r.pause();
+    this.timer.visible = false;
+    this.timerText.visible = false;
+    // упрощение прототипа: собранные цветы продаются в конце дня по цене продукта
+    let revenue = 0;
+    let count = 0;
+    for (const [name, n] of this.game.basket) {
+      revenue += (this.rules.products[name]?.price ?? 0) * n;
+      count += n;
+    }
+    this.game.basket.clear();
+    this.game.gold += revenue;
+    const finished = this.game.day;
+    this.game.day += 1;
+    this.game.dayLength = Math.min(this.rules.day.max_time, this.game.dayLength + this.rules.day.inc_time);
+    this.game.changed();
+    await dialog(this.ui, {
+      title: `День ${finished} окончен`,
+      body: `Собрано цветов: ${count}\nВыручка:`,
+      extra: price(revenue, 26),
+      buttons: [{ text: "Дальше", value: "ok" }],
+    });
+    this.enterShop();
+  }
+
+  private async newGame() {
+    const r = await dialog(this.ui, {
+      title: "Новая игра", body: "Ваша сохраненная игра будет потеряна.\nНачать новую игру?",
+      buttons: [{ text: "Да", value: "ok" }, { text: "Нет", value: "cancel" }],
+    });
+    if (r !== "ok") return;
+    Game.clearSave();
+    location.reload();
+  }
+
+  update(dt: number) {
+    if (this.mode !== "day") return;
+    for (const r of this.ridges) r.update(dt);
+    this.updateWell(dt);
+    this.dayLeft -= dt;
+    const k = 1 - Math.max(0, this.dayLeft) / this.game.dayLength;
+    this.timer.gotoAndStop(Math.min(this.timer.totalFrames - 1, Math.floor(k * this.timer.totalFrames)));
+    this.timerText.text = `${Math.ceil(Math.max(0, this.dayLeft))} с`;
+    if (this.dayLeft <= 0) void this.endDay();
+  }
+
+  // ================================================================ грядки
+
+  private addRidge(def: RidgeDef) {
+    const r = new RidgeView(def, this.rules, this.game, {
+      tap: (ridge) => void this.tapRidge(ridge),
+      say: (s) => toast(this.ui, s),
+    });
+    this.ridges.push(r);
+    // ниже на экране — ближе к зрителю
+    this.ridges.sort((a, b) => a.y - b.y);
+    this.ridgeLayer.removeChildren();
+    this.ridgeLayer.addChild(...this.ridges);
+    this.ridges.sort((a, b) => this.ridgeIndex(a) - this.ridgeIndex(b));
+  }
+
+  /** Порядок грядок в сохранении: стартовые, затем купленные. */
+  private ridgeIndex(r: RidgeView) {
+    const start = this.rules.ridges.indexOf(r.def);
+    if (start >= 0) return start;
+    return this.rules.ridges.length + this.game.boughtRidges.indexOf(this.rules.ridges_for_sale.indexOf(r.def));
+  }
+
+  private async tapRidge(r: RidgeView) {
+    if (this.mode === "day") {
+      if (!r.plant) return toast(this.ui, "Сажать цветы можно перед началом дня");
+      if (r.plant.thirstIn > 0) return;
+      if (this.game.water <= 0) return toast(this.ui, "Нет воды!");
+      if (r.water()) {
+        this.game.water -= 1;
+        this.game.changed();
+      }
+      return;
+    }
+    if (this.placing?.kind === "plant") {
+      if (r.plant) return toast(this.ui, "Лунка занята");
+      this.plantSeed(r, this.placing.seed);
+      return;
+    }
+    if (!r.plant) {
+      const seeds = Object.entries(this.game.seeds).filter(([, n]) => n > 0).map(([s]) => s);
+      if (!seeds.length) return toast(this.ui, "Купите семена в магазине");
+      const seed = seeds.length === 1 ? seeds[0] : await this.chooseSeed(seeds);
+      if (seed) this.plantSeed(r, seed);
+      return;
+    }
+    const p = r.plant;
+    const names = this.rules.texts.names;
+    if (r.canUpgrade()) {
+      const next = p.def.upgrade_to_vegetation;
+      const ok = this.game.gold >= p.def.upgrade_price;
+      const res = await dialog(this.ui, {
+        title: names[p.name] ?? p.name,
+        body: `Можно вырастить «${names[next] ?? next}».`,
+        image: this.plantIcon(next, 120),
+        extra: price(p.def.upgrade_price),
+        buttons: [{ text: "Улучшить", value: "up", red: !ok }, { text: "Продать", value: "sell" }, { text: "Отмена", value: "cancel" }],
+      });
+      if (res === "up") {
+        if (!ok) return toast(this.ui, this.rules.texts.not_enough_money);
+        this.game.gold -= p.def.upgrade_price;
+        r.upgrade();
+        this.game.changed();
+        this.persist();
+        return;
+      }
+      if (res !== "sell") return;
+    }
+    const res = await dialog(this.ui, {
+      title: names[p.name] ?? p.name,
+      body: `Вы действительно хотите продать ${names[p.name] ?? p.name}?`,
+      image: this.plantIcon(p.name, 120),
+      extra: price(p.def.price_sell),
+      buttons: [{ text: "Продать", value: "sell" }, { text: "Отмена", value: "cancel" }],
+    });
+    if (res !== "sell") return;
+    this.game.gold += p.def.price_sell;
+    r.clearPlant();
+    this.game.changed();
+    this.hintEmptyRidges();
+    this.persist();
+  }
+
+  private plantSeed(r: RidgeView, seed: string) {
+    if ((this.game.seeds[seed] ?? 0) <= 0) return;
+    this.game.seeds[seed] -= 1;
+    r.setPlant(seed);
+    r.setHint("");
+    if (this.game.seeds[seed] <= 0) this.setPlacing(null);
+    this.game.changed();
+    this.hintEmptyRidges();
+    this.persist();
+  }
+
+  private async chooseSeed(seeds: string[]): Promise<string | null> {
+    const names = this.rules.texts.names;
+    const res = await dialog(this.ui, {
+      title: "Посадить",
+      body: "Что посадить в эту лунку?",
+      buttons: [...seeds.map((s) => ({ text: `${names[s] ?? s} (${this.game.seeds[s]})`, value: s })), { text: "Отмена", value: "cancel" }],
+      width: 760,
+    });
+    return seeds.includes(res) ? res : null;
+  }
+
+  private hintEmptyRidges() {
+    const seeds = this.game.seedCount();
+    for (const r of this.ridges) {
+      if (r.plant) r.setHint(r.canUpgrade() ? "Можно улучшить" : "");
+      else r.setHint(this.mode === "shop" && seeds ? "Посадить" : "");
+    }
+  }
+
+  // ================================================================ размещение
+
+  private setPlacing(p: Placing) {
+    this.placing = p;
+    this.ghostLayer.removeChildren().forEach((c) => c.destroy());
+    this.banner.visible = !!p;
+    this.shopPanel.visible = !p;
+    if (!p) return;
+    if (p.kind === "plant") {
+      this.bannerText.text = `Выберите свободную лунку для «${this.rules.texts.names[p.seed] ?? p.seed}»`;
+      return;
+    }
+    this.bannerText.text = "Выберите место для новой лунки";
+    this.rules.ridges_for_sale.forEach((def, i) => {
+      if (this.game.boughtRidges.includes(i)) return;
+      const g = sprite(`obstacles_a3d/${def.image}`, { loop: false });
+      g.position.set(def.position[0], def.position[1]);
+      g.alpha = 0.55;
+      g.tint = 0xb8ffb0;
+      g.eventMode = "static";
+      g.cursor = "pointer";
+      g.on("pointertap", () => void this.buyRidgeAt(i));
+      this.ghostLayer.addChild(g);
+    });
+  }
+
+  private async buyRidgeAt(i: number) {
+    const cost = this.rules.prices.ridge;
+    const res = await dialog(this.ui, {
+      title: this.rules.texts.names.ridge ?? "Лунка",
+      body: text(this.rules.texts.apply_buy_ridge),
+      extra: price(cost),
+      buttons: [{ text: this.rules.texts.buy || "Купить", value: "ok" }, { text: "Отмена", value: "cancel" }],
+    });
+    if (res !== "ok") return;
+    if (this.game.gold < cost) return toast(this.ui, this.rules.texts.not_enough_money);
+    this.game.gold -= cost;
+    this.game.boughtRidges.push(i);
+    this.addRidge(this.rules.ridges_for_sale[i]);
+    this.game.changed();
+    this.setPlacing(null);
+    this.buildShop();
+    this.hintEmptyRidges();
+    this.persist();
+  }
+
+  // ================================================================ постройки
+
+  private renderBuildings() {
+    this.buildingLayer.removeChildren().forEach((c) => c.destroy());
+    this.wellView = null;
+    for (const kind of ["water_storage", "product_storage", "well"] as BuildingKind[]) {
+      const level = this.game.levels[kind];
+      const levels = this.rules.buildings[kind];
+      // корзины и резервуары стоят все купленные; фонтан один, текущего уровня (all_in_one)
+      const shown = kind === "well" ? (level ? [level] : []) : Array.from({ length: level }, (_, i) => i + 1);
+      for (const lv of shown) {
+        const s = sprite(BUILDING(kind, lv));
+        const lb = s.getLocalBounds();
+        s.position.set(levels[lv].position[0] - lb.x, levels[lv].position[1] - lb.y);
+        s.eventMode = "static";
+        s.cursor = "pointer";
+        s.on("pointertap", () => void this.tapBuilding(kind));
+        this.buildingLayer.addChild(s);
+        if (kind === "well") this.wellView = s;
+      }
+    }
+  }
+
+  private async tapBuilding(kind: BuildingKind) {
+    if (this.mode === "shop") {
+      const item = this.shopItems().find((i) => i.id === kind);
+      if (item) void this.showItem(item);
+      return;
+    }
+    if (kind === "water_storage") {
+      // «во время дня — только по 1 литру»
+      if (this.game.water >= this.game.waterMax) return toast(this.ui, "Резервуар полон");
+      if (this.game.gold < this.rules.prices.water) return toast(this.ui, this.rules.texts.not_enough_money);
+      this.game.gold -= this.rules.prices.water;
+      this.game.water += 1;
+      this.game.changed();
+      this.burst("prize_items_a3d/water", 900, 360);
+      return;
+    }
+    if (kind === "well") {
+      const liters = Math.floor(this.wellWater);
+      const room = this.game.waterMax - this.game.water;
+      if (!liters) return toast(this.ui, "Фонтан ещё набирает воду");
+      if (room <= 0) return toast(this.ui, "Резервуар полон");
+      const n = Math.min(liters, room);
+      this.wellWater -= n;
+      this.game.water += n;
+      this.game.changed();
+      this.burst("prize_items_a3d/water", 720, 200);
+    }
+  }
+
+  /**
+   * Фонтан: интерпретация полей delay / fill_time / max_capacity (точный смысл в XML не описан) —
+   * набирает max_capacity литров за delay + fill_time секунд, вода забирается нажатием.
+   */
+  private updateWell(dt: number) {
+    const lv = this.game.levels.well;
+    if (!lv) return;
+    const def = this.rules.buildings.well[lv];
+    const rate = def.max_capacity / ((def.delay ?? 1) + (def.fill_time ?? 1));
+    this.wellWater = Math.min(def.max_capacity, this.wellWater + rate * dt);
+    if (this.wellView) this.wellView.alpha = 0.75 + 0.25 * (this.wellWater / def.max_capacity);
+  }
+
+  // ================================================================ магазин
+
+  private shopItems(): ShopItem[] {
+    const t = this.rules.texts;
+    const g = this.game;
+    const items: ShopItem[] = this.rules.seeds.map((seed) => ({
+      id: seed,
+      name: t.names[seed] ?? seed,
+      icon: (side) => this.plantIcon(seed, side),
+      price: () => this.rules.vegetations[seed]?.price_buy ?? null,
+      info: () => ({ body: text(t.descriptions[seed]), extra: `Семян: ${g.seeds[seed] ?? 0}` }),
+      buy: () => {
+        g.seeds[seed] = (g.seeds[seed] ?? 0) + 1;
+        this.setPlacing({ kind: "plant", seed });
+      },
+    }));
+    const forSale = this.rules.ridges_for_sale.length - g.boughtRidges.length;
+    items.push({
+      id: "ridge",
+      name: t.names.ridge ?? "Лунка",
+      icon: (side) => icon("icon_ridge", side),
+      price: () => (forSale > 0 ? this.rules.prices.ridge : null),
+      info: () => ({ body: text(t.ridge_desc), extra: forSale > 0 ? `Свободных мест: ${forSale}` : "Все места заняты" }),
+      buy: () => this.setPlacing({ kind: "ridge" }),
+    });
+    const building = (kind: BuildingKind, iconName: string, unit: string): ShopItem => {
+      const levels = this.rules.buildings[kind];
+      const next = g.levels[kind] + 1;
+      const key = `${kind}_1`;
+      return {
+        id: kind,
+        name: (t.building_names[key] ?? kind).replace(/%\w+_level%/, String(Math.min(next, levels.length - 1))),
+        icon: (side) => icon(iconName, side),
+        price: () => (next < levels.length ? levels[next].price : null),
+        info: () => ({
+          body: text(t.building_descs[key]),
+          extra: next < levels.length
+            ? `Уровень ${next}: ${kind === "well" ? "" : "+"}${levels[next].max_capacity} ${unit}`
+            : `Максимальный уровень (${g.levels[kind]})`,
+        }),
+        buy: () => {
+          g.levels[kind] = next;
+          if (kind === "water_storage") g.water = Math.min(g.water, g.waterMax);
+          this.renderBuildings();
+        },
+      };
+    };
+    items.push(building("product_storage", "icon_product_storage", "цветов"));
+    items.push(building("water_storage", "icon_water_storage", "л"));
+    items.push(building("well", "icon_well", "л"));
+    const missing = g.waterMax - g.water;
+    items.push({
+      id: "water",
+      name: t.names.water ?? "Вода",
+      icon: (side) => this.waterIcon(side),
+      price: () => (missing > 0 ? missing * this.rules.prices.water : null),
+      info: () => ({
+        body: text(t.building_descs.water_storage_1),
+        extra: `Вода: ${g.water} / ${g.waterMax} · ${this.rules.prices.water} за литр`,
+      }),
+      buy: () => {
+        g.water = g.waterMax;
+      },
+    });
+    return items;
+  }
+
+  private buildShop() {
+    this.shopPanel.removeChildren().forEach((c) => c.destroy({ children: true }));
+    if (this.mode !== "shop") return;
+    const items = this.shopItems();
+    const slotW = 100;
+    const width = items.length * slotW + 40;
+    const bg = frame("frame_blue", width, 132);
+    bg.position.set(-width / 2, 0);
+    this.shopPanel.addChild(bg);
+    items.forEach((item, i) => {
+      const slot = new Container();
+      slot.x = -width / 2 + 20 + slotW * i + slotW / 2;
+      const ic = item.icon(item.id in this.rules.vegetations ? 70 : 76);
+      ic.y = 52;
+      const cost = item.price();
+      const p = cost === null ? label("—", 20) : price(cost, 18);
+      if (cost === null) (p as Text).anchor.set(0.5);
+      p.position.set(cost === null ? 0 : -18, 106);
+      if (cost !== null && this.game.gold < cost) p.alpha = 0.65;
+      slot.addChild(ic, p);
+      slot.eventMode = "static";
+      slot.cursor = "pointer";
+      slot.hitArea = { contains: (x: number, y: number) => Math.abs(x) < slotW / 2 && y > 0 && y < 132 };
+      slot.on("pointertap", () => void this.showItem(item));
+      this.shopPanel.addChild(slot);
+    });
+    // панель магазина оригинала стоит внизу по центру (shop_items_control: 158; 661, 700×120)
+    this.shopPanel.position.set(W / 2, H - 138);
+    this.shopPanel.visible = !this.placing;
+  }
+
+  private async showItem(item: ShopItem) {
+    const cost = item.price();
+    const info = item.info();
+    const ok = cost !== null && this.game.gold >= cost;
+    const extra = new Container();
+    const line = new Text({ text: info.extra ?? "", style: style(20, { fill: 0xd8f5ff }) });
+    line.anchor.set(0.5, 0.5);
+    extra.addChild(line);
+    if (cost !== null) {
+      const p = price(cost, 22);
+      line.x = -60;
+      p.position.set(line.x + line.width / 2 + 40, 0);
+      extra.addChild(p);
+    }
+    const res = await dialog(this.ui, {
+      title: item.name,
+      body: info.body,
+      image: item.icon(item.id in this.rules.vegetations ? 150 : 120),
+      extra,
+      buttons: [
+        { text: cost === null ? "Недоступно" : this.rules.texts.buy || "Купить", value: "buy", red: cost !== null && !ok, enabled: cost !== null },
+        { text: "Отмена", value: "cancel" },
+      ],
+      width: 600,
+    });
+    if (res !== "buy" || cost === null) return;
+    if (!ok) return toast(this.ui, this.rules.texts.not_enough_money);
+    // лунка оплачивается после выбора места
+    if (item.id !== "ridge") this.game.gold -= cost;
+    item.buy();
+    this.game.changed();
+    this.buildShop();
+    this.hintEmptyRidges();
+    this.persist();
+  }
+
+  // ================================================================ прочее
+
+  private plantIcon(name: string, side: number) {
+    const s = sprite(PLANT(name), { play: false });
+    const b = s.getLocalBounds();
+    const k = side / Math.max(b.width, b.height);
+    s.scale.set(k);
+    s.position.set(-(b.x + b.width / 2) * k, -(b.y + b.height / 2) * k);
+    const c = new Container();
+    c.addChild(s);
+    return c;
+  }
+
+  private waterIcon(side: number) {
+    const c = new Container();
+    const s = sprite("prize_items_a3d/water", { play: false });
+    s.gotoAndStop(Math.floor(s.totalFrames / 2));
+    const b = s.getLocalBounds();
+    const k = (side * 0.8) / Math.max(b.width, b.height);
+    s.scale.set(k);
+    s.position.set(-(b.x + b.width / 2) * k, -(b.y + b.height / 2) * k);
+    c.addChild(s);
+    return c;
+  }
+
+  private burst(anim: string, x: number, y: number) {
+    const s = sprite(anim, { loop: false });
+    s.position.set(x, y);
+    s.onComplete = () => s.destroy();
+    this.ui.addChild(s);
+  }
+
+  private renderHud() {
+    const g = this.game;
+    const seeds = g.seedCount();
+    this.gold.text = String(g.gold);
+    this.hud.text = `Вода ${g.water}/${g.waterMax}   Корзина ${g.basketCount()}/${g.basketMax}${seeds ? `   Семян ${seeds}` : ""}`;
+    this.dayTitle.text = `День ${g.day} · ${g.dayLength} с`;
+  }
+
+  /** Между днями (в магазине) всё уже сохранено — страницу можно перезагрузить без потерь. */
+  idle() {
+    return this.mode === "shop";
+  }
+
+  persist() {
+    const plants: (PlantSave | null)[] = this.ridges.map((r) => r.savePlant());
+    this.game.save(plants);
+  }
+
+  /** Для отладки из консоли. */
+  debug() {
+    return { mode: this.mode, ridges: this.ridges, game: this.game };
+  }
+}

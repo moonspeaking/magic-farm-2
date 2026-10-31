@@ -1,0 +1,633 @@
+{
+ "vegetations": {
+  "fialka_1": {
+   "price_buy": 20,
+   "price_sell": 10,
+   "life": 6,
+   "hunger_min": 20.0,
+   "hunger_max": 35.0,
+   "min_product_delay": 15.0,
+   "max_product_delay": 25.0,
+   "upgrade_price": 40,
+   "upgrade_time_min": 75.0,
+   "upgrade_time_max": 125.0,
+   "upgrade_to_vegetation": "fialka_2_1",
+   "product_after_upgrate": "p_fialka_1",
+   "zoom": 0.6,
+   "image_offset": [
+    -38.0,
+    -120.0
+   ],
+   "height": 150.0,
+   "exp_for_pour": 1,
+   "producing": {
+    "min_product_delay": 5.0,
+    "max_product_delay": 25.0,
+    "fast_pour_producing": 0.2
+   },
+   "nodes": [
+    {
+     "name": "node_01",
+     "offset": [
+      46.0,
+      12.0
+     ]
+    }
+   ],
+   "products": [
+    "p_fialka_1"
+   ]
+  },
+  "fialka_2_1": {
+   "price_buy": 0,
+   "price_sell": 20,
+   "life": 7,
+   "hunger_min": 25.0,
+   "hunger_max": 37.0,
+   "min_product_delay": 17.0,
+   "max_product_delay": 23.0,
+   "upgrade_price": 80,
+   "upgrade_time_min": 150.0,
+   "upgrade_time_max": 200.0,
+   "upgrade_to_vegetation": "fialka_3_1",
+   "product_after_upgrate": "p_fialka_2_1",
+   "zoom": 0.45,
+   "image_offset": [
+    -48.0,
+    -76.0
+   ],
+   "height": 160.0,
+   "exp_for_pour": 1,
+   "producing": {
+    "min_product_delay": 5.0,
+    "max_product_delay": 25.0,
+    "fast_pour_producing": 0.2
+   },
+   "nodes": [
+    {
+     "name": "node_01",
+     "offset": [
+      54.0,
+      6.0
+     ]
+    },
+    {
+     "name": "node_02",
+     "offset": [
+      88.0,
+      38.0
+     ]
+    }
+   ],
+   "products": [
+    "p_fialka_1",
+    "p_fialka_2_1"
+   ]
+  },
+  "orhideya_1": {
+   "price_buy": 100,
+   "price_sell": 50,
+   "life": 7,
+   "hunger_min": 15.0,
+   "hunger_max": 40.0,
+   "min_product_delay": 10.0,
+   "max_product_delay": 16.0,
+   "upgrade_price": 100,
+   "upgrade_time_min": 90.0,
+   "upgrade_time_max": 225.0,
+   "upgrade_to_vegetation": "orhideya_2_1",
+   "product_after_upgrate": "p_orhideya_1",
+   "zoom": 0.33,
+   "image_offset": [
+    -52.0,
+    -78.0
+   ],
+   "height": 150.0,
+   "exp_for_pour": 3,
+   "producing": {
+    "min_product_delay": 5.0,
+    "max_product_delay": 25.0,
+    "fast_pour_producing": 0.2
+   },
+   "nodes": [
+    {
+     "name": "node_01",
+     "offset": [
+      46.0,
+      12.0
+     ]
+    }
+   ],
+   "products": [
+    "p_orhideya_1"
+   ]
+  },
+  "lotos_1": {
+   "price_buy": 50,
+   "price_sell": 25,
+   "life": 8,
+   "hunger_min": 25.0,
+   "hunger_max": 30.0,
+   "min_product_delay": 3.0,
+   "max_product_delay": 40.0,
+   "upgrade_price": 60,
+   "upgrade_time_min": 100.0,
+   "upgrade_time_max": 150.0,
+   "upgrade_to_vegetation": "lotos_2_1",
+   "product_after_upgrate": "p_lotos_1",
+   "zoom": 0.4,
+   "image_offset": [
+    -250.0,
+    -450.0
+   ],
+   "height": 150.0,
+   "exp_for_pour": 2,
+   "producing": {
+    "min_product_delay": 5.0,
+    "max_product_delay": 25.0,
+    "fast_pour_producing": 0.2
+   },
+   "nodes": [
+    {
+     "name": "node_01",
+     "offset": [
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "products": [
+    "p_lotos_1"
+   ]
+  }
+ },
+ "products": {
+  "p_fialka_1": {
+   "price": 2,
+   "exp": 1,
+   "height": 50.0,
+   "min_product_delay": 15.0,
+   "max_product_delay": 25.0
+  },
+  "p_fialka_2_1": {
+   "price": 3,
+   "exp": 1,
+   "height": 45.0,
+   "min_product_delay": 17.0,
+   "max_product_delay": 23.0
+  },
+  "p_orhideya_1": {
+   "price": 5,
+   "exp": 3,
+   "height": 75.0,
+   "min_product_delay": 20.0,
+   "max_product_delay": 40.0
+  },
+  "p_lotos_1": {
+   "price": 3,
+   "exp": 2,
+   "height": 70.0,
+   "min_product_delay": 3.0,
+   "max_product_delay": 40.0
+  }
+ },
+ "ridges": [
+  {
+   "name": "ridge_1",
+   "position": [
+    569.0,
+    607.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_2",
+   "position": [
+    415.0,
+    571.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_3",
+   "position": [
+    474.0,
+    315.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_4",
+   "position": [
+    688.0,
+    418.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_5",
+   "position": [
+    726.0,
+    582.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  }
+ ],
+ "ridges_for_sale": [
+  {
+   "name": "ridge_1",
+   "position": [
+    545.0,
+    491.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_2",
+   "position": [
+    109.0,
+    378.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_3",
+   "position": [
+    230.0,
+    462.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_4",
+   "position": [
+    260.0,
+    623.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  },
+  {
+   "name": "ridge_5",
+   "position": [
+    255.0,
+    345.0
+   ],
+   "dimensions": [
+    80.0,
+    65.0
+   ],
+   "ridge_offset": [
+    15.0,
+    20.0
+   ],
+   "image": "ridge_01"
+  }
+ ],
+ "start": {
+  "gold": 30,
+  "water": 8,
+  "vegetations": [
+   "fialka_1"
+  ]
+ },
+ "day": {
+  "min_time": 35.0,
+  "max_time": 50.0,
+  "inc_time": 1.0
+ },
+ "seeds": [
+  "fialka_1",
+  "orhideya_1",
+  "lotos_1"
+ ],
+ "buildings": {
+  "product_storage": [
+   {
+    "dimensions": [
+     0.0,
+     0.0
+    ],
+    "height": 250.0,
+    "max_capacity": 1.0,
+    "position": [
+     4.0,
+     -20.0
+    ],
+    "price": 0.0,
+    "quality": 0.0,
+    "sort_index": 0.0
+   },
+   {
+    "dimensions": [
+     62.0,
+     45.0
+    ],
+    "height": 45.0,
+    "max_capacity": 25.0,
+    "position": [
+     479.0,
+     196.0
+    ],
+    "price": 20.0,
+    "quality": 2.0,
+    "sort_index": 3.0
+   },
+   {
+    "dimensions": [
+     62.0,
+     45.0
+    ],
+    "height": 45.0,
+    "max_capacity": 25.0,
+    "position": [
+     437.0,
+     215.0
+    ],
+    "price": 100.0,
+    "quality": 10.0,
+    "sort_index": 4.0
+   },
+   {
+    "dimensions": [
+     62.0,
+     45.0
+    ],
+    "height": 45.0,
+    "max_capacity": 25.0,
+    "position": [
+     522.0,
+     214.0
+    ],
+    "price": 250.0,
+    "quality": 30.0,
+    "sort_index": 5.0
+   },
+   {
+    "dimensions": [
+     62.0,
+     45.0
+    ],
+    "height": 45.0,
+    "max_capacity": 25.0,
+    "position": [
+     478.0,
+     234.0
+    ],
+    "price": 500.0,
+    "quality": 75.0,
+    "sort_index": 6.0
+   }
+  ],
+  "water_storage": [
+   {
+    "dimensions": [
+     0.0,
+     0.0
+    ],
+    "height": 250.0,
+    "max_capacity": 1.0,
+    "position": [
+     0.0,
+     0.0
+    ],
+    "price": 0.0,
+    "quality": 0.0,
+    "sort_index": 0.0
+   },
+   {
+    "dimensions": [
+     87.0,
+     110.0
+    ],
+    "height": 110.0,
+    "max_capacity": 8.0,
+    "position": [
+     952.0,
+     389.0
+    ],
+    "price": 30.0,
+    "quality": 2.0,
+    "sort_index": 2.0
+   },
+   {
+    "dimensions": [
+     79.0,
+     100.0
+    ],
+    "height": 100.0,
+    "max_capacity": 8.0,
+    "position": [
+     904.0,
+     371.0
+    ],
+    "price": 75.0,
+    "quality": 10.0,
+    "sort_index": 2.0
+   },
+   {
+    "dimensions": [
+     106.0,
+     65.0
+    ],
+    "height": 65.0,
+    "max_capacity": 8.0,
+    "position": [
+     843.0,
+     365.0
+    ],
+    "price": 200.0,
+    "quality": 30.0,
+    "sort_index": 1.0
+   }
+  ],
+  "well": [
+   {
+    "delay": 1.0,
+    "dimensions": [
+     50.0,
+     50.0
+    ],
+    "fill_time": 1.0,
+    "height": 250.0,
+    "max_capacity": 1.0,
+    "position": [
+     621.0,
+     62.0
+    ],
+    "price": 0.0,
+    "quality": 0.0,
+    "sort_index": 0.0
+   },
+   {
+    "delay": 2.0,
+    "dimensions": [
+     216.0,
+     308.0
+    ],
+    "fill_time": 4.0,
+    "height": 308.0,
+    "max_capacity": 2.0,
+    "position": [
+     621.0,
+     62.0
+    ],
+    "price": 200.0,
+    "quality": 25.0,
+    "sort_index": 1.0
+   },
+   {
+    "delay": 4.0,
+    "dimensions": [
+     219.0,
+     308.0
+    ],
+    "fill_time": 8.0,
+    "height": 308.0,
+    "max_capacity": 4.0,
+    "position": [
+     621.0,
+     62.0
+    ],
+    "price": 300.0,
+    "quality": 40.0,
+    "sort_index": 2.0
+   },
+   {
+    "delay": 6.0,
+    "dimensions": [
+     209.0,
+     308.0
+    ],
+    "fill_time": 12.0,
+    "height": 308.0,
+    "max_capacity": 6.0,
+    "position": [
+     621.0,
+     62.0
+    ],
+    "price": 400.0,
+    "quality": 55.0,
+    "sort_index": 3.0
+   }
+  ]
+ },
+ "prices": {
+  "ridge": 50,
+  "water": 2
+ },
+ "texts": {
+  "names": {
+   "fialka_1": "Фиалка",
+   "fialka_2_1": "Ночная фиалка",
+   "lotos_1": "Лотос",
+   "orhideya_1": "Орхидея",
+   "ridge": "Лунка",
+   "water": "Вода для полива"
+  },
+  "descriptions": {
+   "fialka_1": "Фиалка у многих считается символом пробуждения природы, ее ежегодного обновления. Нежный аромат фиалки помогает успокоиться и расслабиться после тяжелого дня.",
+   "fialka_2_1": "description",
+   "orhideya_1": "Орхидея - очень хрупкое, требовательное в уходе растение. Однако ее прекрасные цветы любому поднимут настроение.",
+   "lotos_1": "Лотос - священный цветок Востока, символ чистоты."
+  },
+  "ridge_desc": "Лунка - это специально отведенное место для посадки цветка. Количество лунок на участке ограничено.",
+  "apply_buy_ridge": "Вы действительно хотите купить лунку?",
+  "not_enough_money": "Недостаточно значков",
+  "building_names": {
+   "product_storage_1": "Корзина - Уровень %product_storage_level%",
+   "water_storage_1": "Резервуар для воды - Уровень %water_storage_level%",
+   "well_1": "Фонтан - Уровень %well_level%"
+  },
+  "building_descs": {
+   "product_storage_1": "Корзина нужна для сбора цветов и последующего их хранения перед продажей. Ограничена по вместимости. Необходимо следить за тем, чтобы в корзине всегда оставалось место для следующего урожая.",
+   "water_storage_1": "Ограниченная по объему емкость, в которой хранится вода для полива. Перед началом игрового дня можно полностью заполнить водой все резервуары, а во время дня - только по 1 литру. Следует помнить, что без воды растения могут засохнуть.",
+   "well_1": "Фонтан - старинное сооружение. Обладает не только привлекательным видом, но и добывает влагу из воздуха и накапливает ее для полива цветов."
+  },
+  "warnings": {
+   "full_storage": " Нет места на складе. \\n\\nВсе равно начать день?",
+   "low_storage_capacity": " Мало места на складе. \\n\\nВсе равно начать день?",
+   "low_water": "Мало воды!\\n\\nВсе равно начать день?"
+  },
+  "shop_item": {
+   "count": "Количество: %count%",
+   "level": "Уровень: %level%",
+   "max_count": "Максимум (%count%)",
+   "money": "Деньги: %money%",
+   "price": "Цена: %price%"
+  },
+  "buy": "Купить",
+  "start_day_tutorial": "Теперь, нажав на эту кнопку, можно начать новый день."
+ }
+}
