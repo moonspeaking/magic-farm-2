@@ -39,6 +39,7 @@ async function main() {
 
   // сцена 1024×768 вписывается в окно с полями
   const world = new Container();
+  world.eventMode = "static";
   app.stage.addChild(world);
   const fit = () => {
     const k = Math.min(app.screen.width / WIDTH, app.screen.height / HEIGHT);
@@ -50,6 +51,7 @@ async function main() {
 
   // за краем экрана оригинала лежат части сцены (блики, декор) — обрезаем по 1024×768
   const frame = new Graphics().rect(0, 0, WIDTH, HEIGHT).fill(0xffffff);
+  frame.eventMode = "none";
   world.addChild(frame);
   world.mask = frame;
 

@@ -49,6 +49,7 @@ export class Farm extends Container {
 
   constructor(private readonly rules: Rules, private readonly game: Game) {
     super();
+    this.eventMode = "static";
     const bg = sprite("game/farms/a3d/location_1/location_1", { loop: false });
     this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.ui);
 
