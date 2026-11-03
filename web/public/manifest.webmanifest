@@ -1,7 +1,7 @@
 {
-  "name": "Волшебная ферма 2",
-  "short_name": "Ферма 2",
-  "description": "Волшебная ферма 2 (Magic Farm 2) в браузере",
+  "name": "Ферма Айрис 2",
+  "short_name": "Айрис 2",
+  "description": "Ферма Айрис 2 (Magic Farm 2) в браузере",
   "lang": "ru",
   "start_url": ".",
   "scope": ".",

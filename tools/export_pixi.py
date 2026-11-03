@@ -12,6 +12,7 @@
 Запуск:
   python3 export_pixi.py <data> <out> [путь/внутри/data.a3d[:кадров] ...]   — выбранные анимации
                                                   (:1 — только первый кадр, например для фона)
+  MF_CLIP=1 python3 export_pixi.py …                                — обрезать кадры по экрану 1024×768
   python3 export_pixi.py <data> <out> --all                         — все 595
 """
 import hashlib
@@ -45,6 +46,8 @@ def bake(path, max_frames=MAX_FRAMES):
         return None
     lo = np.floor(np.min([b[0] for b in boxes], axis=0)) - 1
     hi = np.ceil(np.max([b[1] for b in boxes], axis=0)) + 1
+    if os.environ.get("MF_CLIP"):  # экранные сцены (загрузка, меню): всё за пределами 1024×768 не видно
+        lo, hi = np.maximum(lo, 0), np.minimum(hi, (1024, 768))
     size = (int(hi[0] - lo[0]), int(hi[1] - lo[1]))
     return sc, duration, n, draws, lo, size
 

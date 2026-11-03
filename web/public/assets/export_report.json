@@ -1,167 +1,57 @@
 [
  {
-  "file": "game/farms/ChangeCapacity/location_1/product_storage/product_storage_1",
-  "frames": 100,
-  "unique": 43,
-  "page": [
-   2045,
-   233
-  ],
-  "scale": 1.0,
-  "seconds": 75.8
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/product_storage/product_storage_2",
-  "frames": 100,
-  "unique": 43,
-  "page": [
-   2045,
-   233
-  ],
-  "scale": 1.0,
-  "seconds": 76.0
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/product_storage/product_storage_3",
-  "frames": 100,
-  "unique": 43,
-  "page": [
-   2045,
-   233
-  ],
-  "scale": 1.0,
-  "seconds": 75.6
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/product_storage/product_storage_4",
-  "frames": 100,
-  "unique": 43,
-  "page": [
-   2045,
-   233
-  ],
-  "scale": 1.0,
-  "seconds": 76.0
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/water_storage/water_storage_1",
-  "frames": 100,
-  "unique": 32,
-  "page": [
-   1995,
-   234
-  ],
-  "scale": 1.0,
-  "seconds": 53.9
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/water_storage/water_storage_2",
-  "frames": 100,
-  "unique": 32,
-  "page": [
-   1995,
-   234
-  ],
-  "scale": 1.0,
-  "seconds": 54.8
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/water_storage/water_storage_3",
-  "frames": 100,
-  "unique": 1,
-  "page": [
-   134,
-   83
-  ],
-  "scale": 1.0,
-  "seconds": 18.3
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/well/well_1",
-  "frames": 80,
-  "unique": 1,
-  "page": [
-   251,
-   358
-  ],
-  "scale": 1.0,
-  "seconds": 89.9
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/well/well_2",
+  "file": "load_a3d/load_0",
   "frames": 120,
-  "unique": 120,
-  "page": [
-   2033,
-   1499
-  ],
-  "scale": 0.421875,
-  "seconds": 153.8
- },
- {
-  "file": "game/farms/ChangeCapacity/location_1/well/well_3",
-  "frames": 160,
-  "unique": 48,
-  "page": [
-   2035,
-   1996
-  ],
-  "scale": 0.75,
-  "seconds": 200.8
- },
- {
-  "file": "game/whether_time_ctrl/a3dtimer/timer",
-  "frames": 100,
-  "unique": 100,
+  "unique": 108,
   "page": [
    2016,
-   451
+   1548
+  ],
+  "scale": 0.421875,
+  "seconds": 43.9
+ },
+ {
+  "file": "load_a3d/load_1",
+  "frames": 300,
+  "unique": 284,
+  "page": [
+   2025,
+   1994
+  ],
+  "scale": 0.177978515625,
+  "seconds": 411.2
+ },
+ {
+  "file": "load_a3d/load_2",
+  "frames": 50,
+  "unique": 1,
+  "page": [
+   411,
+   411
   ],
   "scale": 1.0,
-  "seconds": 83.0
+  "seconds": 17.3
  },
  {
-  "file": "products_a3d/p_lotos_1/p_lotos_1",
-  "frames": 100,
-  "unique": 100,
+  "file": "load_a3d/load_progress",
+  "frames": 120,
+  "unique": 79,
   "page": [
-   2046,
-   1157
+   1890,
+   876
   ],
   "scale": 1.0,
-  "seconds": 168.2
+  "seconds": 8.9
  },
  {
-  "file": "products_a3d/p_orhideya_1/p_orhideya_1",
-  "frames": 100,
-  "unique": 48,
+  "file": "loading/loading",
+  "frames": 30,
+  "unique": 1,
   "page": [
-   2033,
-   345
+   1026,
+   770
   ],
   "scale": 1.0,
-  "seconds": 62.6
- },
- {
-  "file": "vegetations_a3d/lotos_1/lotos_1",
-  "frames": 100,
-  "unique": 95,
-  "page": [
-   1995,
-   1222
-  ],
-  "scale": 0.5625,
-  "seconds": 109.9
- },
- {
-  "file": "vegetations_a3d/orhideya_1/orhideya_1",
-  "frames": 100,
-  "unique": 91,
-  "page": [
-   2044,
-   1814
-  ],
-  "scale": 0.75,
-  "seconds": 148.0
+  "seconds": 23.0
  }
 ]
