@@ -142,6 +142,31 @@ export class RidgeView extends Container {
     return true;
   }
 
+  /** Укус вредителя: снимает жизнь; при нуле растение гибнет. true — погибло. */
+  bite(dmg: number): boolean {
+    const p = this.plant;
+    if (!p) return false;
+    p.life -= dmg;
+    if (p.life > 0) return false;
+    sfx.play("die");
+    this.clearPlant();
+    this.events.say("Растение съедено вредителями");
+    return true;
+  }
+
+  /** Вредитель съедает первый готовый продукт. Возвращает его имя или null. */
+  stealProduct(): string | null {
+    const p = this.plant;
+    if (!p) return null;
+    const i = p.products.findIndex((s) => s !== null);
+    if (i < 0) return null;
+    const name = p.products[i]!;
+    p.views[i]?.destroy();
+    p.views[i] = null;
+    p.products[i] = null;
+    return name;
+  }
+
   private collect(i: number) {
     const p = this.plant;
     const name = p?.products[i];

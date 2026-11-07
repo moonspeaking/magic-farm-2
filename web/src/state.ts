@@ -24,6 +24,8 @@ export interface Save {
   boughtRidges: number[];
   /** Растения по грядкам: сначала стартовые, затем купленные (в порядке покупки). */
   plants: (PlantSave | null)[];
+  /** Предметы из вредителей (mandible, tendon…). Пока копятся — пригодятся букетам и квестам. */
+  bugItems?: Record<string, number>;
 }
 
 const KEY = "magicfarm2-save-v1";
@@ -43,6 +45,8 @@ export class Game {
   seeds: Record<string, number> = {};
   boughtRidges: number[] = [];
   basket = new Map<string, number>();
+  /** Предметы из вредителей (mandible, tendon…). */
+  bugItems: Record<string, number> = {};
   private listeners: Listener[] = [];
 
   constructor(readonly rules: Rules) {
@@ -95,6 +99,7 @@ export class Game {
     const data: Save = {
       version: 1, day: this.day, dayLength: this.dayLength, gold: this.gold, water: this.water,
       levels: this.levels, seeds: this.seeds, boughtRidges: this.boughtRidges, plants,
+      bugItems: this.bugItems,
     };
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
@@ -129,5 +134,12 @@ export class Game {
     this.levels = s.levels;
     this.seeds = s.seeds;
     this.boughtRidges = s.boughtRidges;
+    this.bugItems = s.bugItems ?? {};
+  }
+
+  /** Предмет, выпавший из вредителя (mandible, tendon…). */
+  addBugItem(name: string) {
+    this.bugItems[name] = (this.bugItems[name] ?? 0) + 1;
+    this.changed();
   }
 }

@@ -1,6 +1,7 @@
 // Ферма первой локации: подготовка к дню (магазин) → игровой день → итоги.
 import { AnimatedSprite, Container, Sprite, Text } from "pixi.js";
 import { sprite } from "./anim";
+import { Bugs } from "./bugs";
 import { RidgeView } from "./ridge";
 import { BuildingKind, RidgeDef, Rules, text } from "./rules";
 import { SfxName, sfx } from "./sound";
@@ -36,6 +37,7 @@ export class Farm extends Container {
   private readonly ridgeLayer = new Container();
   private readonly buildingLayer = new Container();
   private readonly ghostLayer = new Container();
+  private readonly bugs: Bugs;
   private readonly ui = new Container();
   private readonly shopPanel = new Container();
   private readonly hud: Text;
@@ -55,7 +57,8 @@ export class Farm extends Container {
     super();
     this.eventMode = "static";
     const bg = sprite("game/farms/a3d/location_1/location_1", { loop: false });
-    this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.ui);
+    this.bugs = new Bugs(game, () => this.ridges);
+    this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.bugs.layer, this.ui);
 
     // ---------------- верх: деньги, вода, корзина; день и кнопка «Начать день»
     const holder = new Sprite(tex("money_holder"));
@@ -162,6 +165,7 @@ export class Farm extends Container {
     this.setPlacing(null);
     sfx.play("dayStart");
     this.mode = "day";
+    this.bugs.beginDay();
     this.dayLeft = this.game.dayLength;
     this.startBtn.visible = false;
     this.dayTitle.visible = false;
@@ -175,6 +179,7 @@ export class Farm extends Container {
   private async endDay() {
     this.mode = "shop";
     for (const r of this.ridges) r.pause();
+    this.bugs.endDay();
     this.timer.visible = false;
     this.timerText.visible = false;
     sfx.play("dayEnd");
@@ -216,9 +221,10 @@ export class Farm extends Container {
     sfx.ambient(dt);
     if (this.mode !== "day") return;
     for (const r of this.ridges) r.update(dt);
+    this.bugs.update(dt);
     this.updateWell(dt);
     this.dayLeft -= dt;
-    const k = 1 - Math.max(0, this.dayLeft) / this.game.dayLength;
+    const k = Math.min(1, Math.max(0, 1 - Math.max(0, this.dayLeft) / this.game.dayLength));
     this.timer.gotoAndStop(Math.min(this.timer.totalFrames - 1, Math.floor(k * this.timer.totalFrames)));
     this.timerText.text = `${Math.ceil(Math.max(0, this.dayLeft))} с`;
     if (this.dayLeft <= 0) void this.endDay();

@@ -1,6 +1,7 @@
 // Magic Farm 2 на PixiJS: ферма первой локации с подготовкой к дню и игровыми днями.
 import { Application, Container, Graphics } from "pixi.js";
 import { loadAnims } from "./anim";
+import { BUG_ANIMS, BUGS } from "./bugs";
 import { Farm } from "./farm";
 import { offerInstall } from "./install";
 import { loadRules } from "./rules";
@@ -28,6 +29,7 @@ const ANIMS = [
   "game/whether_time_ctrl/a3dtimer/timer",
   "prize_items_a3d/gold",
   "prize_items_a3d/water",
+  ...BUG_ANIMS,
 ];
 
 async function main() {
@@ -65,7 +67,7 @@ async function main() {
   window.addEventListener("pointerdown", () => sfx.unlock());
   watchUpdates({ idle: () => farm.idle(), beforeReload: () => farm.persist() });
   offerInstall();
-  if (import.meta.env.DEV) Object.assign(window, { __game: { app, farm, game, sfx } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { app, farm, game, sfx, BUGS } });
 
   // ?speed=10 ускоряет игровые таймеры (для отладки), анимации идут как обычно
   const speed = Number(new URLSearchParams(location.search).get("speed")) || 1;
