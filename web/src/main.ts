@@ -4,6 +4,7 @@ import { loadAnims } from "./anim";
 import { Farm } from "./farm";
 import { offerInstall } from "./install";
 import { loadRules } from "./rules";
+import { sfx } from "./sound";
 import { Game } from "./state";
 import { loadUi } from "./ui";
 import { watchUpdates } from "./update";
@@ -34,7 +35,7 @@ async function main() {
   await app.init({ background: 0x10140c, resizeTo: window, antialias: true, autoDensity: true, resolution: devicePixelRatio });
   document.getElementById("game")!.appendChild(app.canvas);
 
-  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi()]);
+  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), sfx.load()]);
   document.getElementById("loading")!.remove();
 
   // сцена 1024×768 вписывается в окно с полями
@@ -58,9 +59,13 @@ async function main() {
   const game = new Game(rules);
   const farm = new Farm(rules, game);
   world.addChild(farm);
+
+  // музыка фермы — плейлист game_list.txt оригинала; браузер разрешает звук после первого клика
+  sfx.playMusic();
+  window.addEventListener("pointerdown", () => sfx.unlock());
   watchUpdates({ idle: () => farm.idle(), beforeReload: () => farm.persist() });
   offerInstall();
-  if (import.meta.env.DEV) Object.assign(window, { __game: { app, farm, game } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { app, farm, game, sfx } });
 
   // ?speed=10 ускоряет игровые таймеры (для отладки), анимации идут как обычно
   const speed = Number(new URLSearchParams(location.search).get("speed")) || 1;

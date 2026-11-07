@@ -1,5 +1,6 @@
 // Элементы интерфейса на графике оригинала (tools/export_ui.py → public/ui).
 import { Assets, Container, Graphics, NineSliceSprite, Sprite, Text, TextStyleOptions, Texture } from "pixi.js";
+import { sfx } from "./sound";
 
 export const UI_IMAGES = [
   "button_big", "button_big_selected", "button_big_disable", "button", "button_selected", "button_disable",
@@ -74,7 +75,10 @@ export function imageButton(kind: "big" | "medium", text: string, onTap: () => v
   c.on("pointertap", (e) => {
     e.stopPropagation();
     skin(false);
-    if (enabled) onTap();
+    if (enabled) {
+      sfx.play("button");
+      onTap();
+    }
   });
   return c;
 }

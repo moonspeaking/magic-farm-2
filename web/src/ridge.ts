@@ -2,6 +2,7 @@
 import { AnimatedSprite, Container, Text, Texture } from "pixi.js";
 import { point, sprite } from "./anim";
 import { rand, RidgeDef, Rules, Vegetation } from "./rules";
+import { sfx } from "./sound";
 import type { Game, PlantSave } from "./state";
 import { style } from "./ui";
 
@@ -145,7 +146,11 @@ export class RidgeView extends Container {
     const p = this.plant;
     const name = p?.products[i];
     if (!p || !name) return;
-    if (this.game.basketCount() >= this.game.basketMax) return this.events.say("Корзина полна");
+    if (this.game.basketCount() >= this.game.basketMax) {
+      sfx.play("noRoom");
+      return this.events.say("Корзина полна");
+    }
+    sfx.play("harvest");
     this.game.basket.set(name, (this.game.basket.get(name) ?? 0) + 1);
     this.game.changed();
     p.views[i]?.destroy();
@@ -160,6 +165,7 @@ export class RidgeView extends Container {
     const name = p.def.products[Math.floor(Math.random() * p.def.products.length)];
     p.products[free] = name;
     this.showProduct(free, name);
+    sfx.play("productAppear");
     return true;
   }
 
@@ -193,6 +199,7 @@ export class RidgeView extends Container {
     };
     this.fxLayer.addChild(fx);
     this.thirstFx = fx;
+    sfx.play("hunger", 0.5);
   }
 
   private removeThirstFx(animated: boolean) {
@@ -231,6 +238,7 @@ export class RidgeView extends Container {
         p.thirstyFor -= LIFE_LOSS_EVERY;
         p.life -= 1;
         if (p.life <= 0) {
+          sfx.play("die");
           this.clearPlant();
           this.events.say("Растение засохло");
           return;

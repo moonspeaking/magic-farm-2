@@ -3,6 +3,7 @@ import { AnimatedSprite, Container, Sprite, Text } from "pixi.js";
 import { sprite } from "./anim";
 import { RidgeView } from "./ridge";
 import { BuildingKind, RidgeDef, Rules, text } from "./rules";
+import { SfxName, sfx } from "./sound";
 import { Game, PlantSave } from "./state";
 import { dialog, frame, icon, imageButton, ImageButton, label, price, style, tex, toast } from "./ui";
 
@@ -24,6 +25,8 @@ interface ShopItem {
   price: () => number | null;
   info: () => { body: string; extra?: string };
   buy: () => void;
+  /** Звук покупки (sounds/... оригинала). */
+  sound: SfxName;
 }
 
 export class Farm extends Container {
@@ -45,6 +48,7 @@ export class Farm extends Container {
   private readonly timerText: Text;
   private dayLeft = 0;
   private wellWater = 0;
+  private wellFull = false;
   private wellView: AnimatedSprite | null = null;
 
   constructor(private readonly rules: Rules, private readonly game: Game) {
@@ -84,6 +88,15 @@ export class Farm extends Container {
     restart.scale.set(0.7);
     restart.position.set(W - 80, 28);
     this.ui.addChild(restart);
+
+    // экран настроек оригинала не перенесён — пока одна кнопка звука
+    const soundBtn = imageButton("medium", sfx.muted ? "Звук: выкл" : "Звук: вкл", () => {
+      sfx.setMuted(!sfx.muted);
+      soundBtn.setText(sfx.muted ? "Звук: выкл" : "Звук: вкл");
+    }, 16);
+    soundBtn.scale.set(0.55);
+    soundBtn.position.set(W - 208, 28);
+    this.ui.addChild(soundBtn);
 
     // ---------------- баннер режима размещения
     const bannerBg = frame("frame_blue", 720, 70);
@@ -139,6 +152,7 @@ export class Farm extends Container {
     else if (free < planted) warning = w.low_storage_capacity;
     else if (this.game.water < planted) warning = w.low_water;
     if (warning) {
+      sfx.play("hint");
       const r = await dialog(this.ui, {
         title: "Начать день", body: text(warning),
         buttons: [{ text: "Начать", value: "ok" }, { text: "Отмена", value: "cancel" }],
@@ -146,6 +160,7 @@ export class Farm extends Container {
       if (r !== "ok") return;
     }
     this.setPlacing(null);
+    sfx.play("dayStart");
     this.mode = "day";
     this.dayLeft = this.game.dayLength;
     this.startBtn.visible = false;
@@ -162,6 +177,7 @@ export class Farm extends Container {
     for (const r of this.ridges) r.pause();
     this.timer.visible = false;
     this.timerText.visible = false;
+    sfx.play("dayEnd");
     // упрощение прототипа: собранные цветы продаются в конце дня по цене продукта
     let revenue = 0;
     let count = 0;
@@ -169,12 +185,14 @@ export class Farm extends Container {
       revenue += (this.rules.products[name]?.price ?? 0) * n;
       count += n;
     }
+    if (count) sfx.play("sellAll");
     this.game.basket.clear();
     this.game.gold += revenue;
     const finished = this.game.day;
     this.game.day += 1;
     this.game.dayLength = Math.min(this.rules.day.max_time, this.game.dayLength + this.rules.day.inc_time);
     this.game.changed();
+    if (revenue > 0) sfx.play("money");
     await dialog(this.ui, {
       title: `День ${finished} окончен`,
       body: `Собрано цветов: ${count}\nВыручка:`,
@@ -195,6 +213,7 @@ export class Farm extends Container {
   }
 
   update(dt: number) {
+    sfx.ambient(dt);
     if (this.mode !== "day") return;
     for (const r of this.ridges) r.update(dt);
     this.updateWell(dt);
@@ -231,8 +250,12 @@ export class Farm extends Container {
     if (this.mode === "day") {
       if (!r.plant) return toast(this.ui, "Сажать цветы можно перед началом дня");
       if (r.plant.thirstIn > 0) return;
-      if (this.game.water <= 0) return toast(this.ui, "Нет воды!");
+      if (this.game.water <= 0) {
+        sfx.play("noWater");
+        return toast(this.ui, "Нет воды!");
+      }
       if (r.water()) {
+        sfx.play("pour");
         this.game.water -= 1;
         this.game.changed();
       }
@@ -263,7 +286,11 @@ export class Farm extends Container {
         buttons: [{ text: "Улучшить", value: "up", red: !ok }, { text: "Продать", value: "sell" }, { text: "Отмена", value: "cancel" }],
       });
       if (res === "up") {
-        if (!ok) return toast(this.ui, this.rules.texts.not_enough_money);
+        if (!ok) {
+          sfx.play("miss");
+          return toast(this.ui, this.rules.texts.not_enough_money);
+        }
+        sfx.play("upgradePlant");
         this.game.gold -= p.def.upgrade_price;
         r.upgrade();
         this.game.changed();
@@ -280,6 +307,7 @@ export class Farm extends Container {
       buttons: [{ text: "Продать", value: "sell" }, { text: "Отмена", value: "cancel" }],
     });
     if (res !== "sell") return;
+    sfx.play("sellPlant");
     this.game.gold += p.def.price_sell;
     r.clearPlant();
     this.game.changed();
@@ -289,6 +317,7 @@ export class Farm extends Container {
 
   private plantSeed(r: RidgeView, seed: string) {
     if ((this.game.seeds[seed] ?? 0) <= 0) return;
+    sfx.play("buySeed");
     this.game.seeds[seed] -= 1;
     r.setPlant(seed);
     r.setHint("");
@@ -352,7 +381,11 @@ export class Farm extends Container {
       buttons: [{ text: this.rules.texts.buy || "Купить", value: "ok" }, { text: "Отмена", value: "cancel" }],
     });
     if (res !== "ok") return;
-    if (this.game.gold < cost) return toast(this.ui, this.rules.texts.not_enough_money);
+    if (this.game.gold < cost) {
+      sfx.play("miss");
+      return toast(this.ui, this.rules.texts.not_enough_money);
+    }
+    sfx.play("buyRidge");
     this.game.gold -= cost;
     this.game.boughtRidges.push(i);
     this.addRidge(this.rules.ridges_for_sale[i]);
@@ -394,8 +427,15 @@ export class Farm extends Container {
     }
     if (kind === "water_storage") {
       // «во время дня — только по 1 литру»
-      if (this.game.water >= this.game.waterMax) return toast(this.ui, "Резервуар полон");
-      if (this.game.gold < this.rules.prices.water) return toast(this.ui, this.rules.texts.not_enough_money);
+      if (this.game.water >= this.game.waterMax) {
+        sfx.play("noRoomWater");
+        return toast(this.ui, "Резервуар полон");
+      }
+      if (this.game.gold < this.rules.prices.water) {
+        sfx.play("miss");
+        return toast(this.ui, this.rules.texts.not_enough_money);
+      }
+      sfx.play("buyWaterOne");
       this.game.gold -= this.rules.prices.water;
       this.game.water += 1;
       this.game.changed();
@@ -405,10 +445,18 @@ export class Farm extends Container {
     if (kind === "well") {
       const liters = Math.floor(this.wellWater);
       const room = this.game.waterMax - this.game.water;
-      if (!liters) return toast(this.ui, "Фонтан ещё набирает воду");
-      if (room <= 0) return toast(this.ui, "Резервуар полон");
+      if (!liters) {
+        sfx.play("miss");
+        return toast(this.ui, "Фонтан ещё набирает воду");
+      }
+      if (room <= 0) {
+        sfx.play("noRoomWater");
+        return toast(this.ui, "Резервуар полон");
+      }
       const n = Math.min(liters, room);
+      sfx.play("wellUse");
       this.wellWater -= n;
+      this.wellFull = false;
       this.game.water += n;
       this.game.changed();
       this.burst("prize_items_a3d/water", 720, 200);
@@ -425,6 +473,9 @@ export class Farm extends Container {
     const def = this.rules.buildings.well[lv];
     const rate = def.max_capacity / ((def.delay ?? 1) + (def.fill_time ?? 1));
     this.wellWater = Math.min(def.max_capacity, this.wellWater + rate * dt);
+    const full = this.wellWater >= def.max_capacity;
+    if (full && !this.wellFull) sfx.play("recharged");
+    this.wellFull = full;
     if (this.wellView) this.wellView.alpha = 0.75 + 0.25 * (this.wellWater / def.max_capacity);
   }
 
@@ -443,6 +494,7 @@ export class Farm extends Container {
         g.seeds[seed] = (g.seeds[seed] ?? 0) + 1;
         this.setPlacing({ kind: "plant", seed });
       },
+      sound: "buySeed",
     }));
     const forSale = this.rules.ridges_for_sale.length - g.boughtRidges.length;
     items.push({
@@ -452,8 +504,9 @@ export class Farm extends Container {
       price: () => (forSale > 0 ? this.rules.prices.ridge : null),
       info: () => ({ body: text(t.ridge_desc), extra: forSale > 0 ? `Свободных мест: ${forSale}` : "Все места заняты" }),
       buy: () => this.setPlacing({ kind: "ridge" }),
+      sound: "buyRidge", // играется в buyRidgeAt, после выбора места
     });
-    const building = (kind: BuildingKind, iconName: string, unit: string): ShopItem => {
+    const building = (kind: BuildingKind, iconName: string, unit: string, sound: SfxName): ShopItem => {
       const levels = this.rules.buildings[kind];
       const next = g.levels[kind] + 1;
       const key = `${kind}_1`;
@@ -473,11 +526,12 @@ export class Farm extends Container {
           if (kind === "water_storage") g.water = Math.min(g.water, g.waterMax);
           this.renderBuildings();
         },
+        sound,
       };
     };
-    items.push(building("product_storage", "icon_product_storage", "цветов"));
-    items.push(building("water_storage", "icon_water_storage", "л"));
-    items.push(building("well", "icon_well", "л"));
+    items.push(building("product_storage", "icon_product_storage", "цветов", "buyProductStorage"));
+    items.push(building("water_storage", "icon_water_storage", "л", "buyWaterStorage"));
+    items.push(building("well", "icon_well", "л", "buyWell"));
     const missing = g.waterMax - g.water;
     items.push({
       id: "water",
@@ -491,6 +545,7 @@ export class Farm extends Container {
       buy: () => {
         g.water = g.waterMax;
       },
+      sound: "buyWaterAll",
     });
     return items;
   }
@@ -552,9 +607,13 @@ export class Farm extends Container {
       width: 600,
     });
     if (res !== "buy" || cost === null) return;
-    if (!ok) return toast(this.ui, this.rules.texts.not_enough_money);
+    if (!ok) {
+      sfx.play("miss");
+      return toast(this.ui, this.rules.texts.not_enough_money);
+    }
     // лунка оплачивается после выбора места
     if (item.id !== "ridge") this.game.gold -= cost;
+    if (item.id !== "ridge") sfx.play(item.sound);
     item.buy();
     this.game.changed();
     this.buildShop();
