@@ -142,6 +142,25 @@ export class RidgeView extends Container {
     return true;
   }
 
+  /** Растение хочет пить — цель помощника для полива. */
+  get thirsty() {
+    return !!this.plant && this.plant.thirstIn <= 0;
+  }
+
+  /** Основание растения в координатах фермы (для помощника). */
+  get plantPos(): [number, number] | null {
+    const p = this.plant;
+    return p ? [this.x + p.view.x, this.y + p.view.y] : null;
+  }
+
+  /** Помощник собирает первый готовый продукт. Имя — если собран, null — нечего или корзина полна. */
+  harvestOne(): string | null {
+    const p = this.plant;
+    if (!p) return null;
+    const i = p.products.findIndex((s) => s !== null);
+    return i < 0 ? null : this.collect(i);
+  }
+
   /** Укус вредителя: снимает жизнь; при нуле растение гибнет. true — погибло. */
   bite(dmg: number): boolean {
     const p = this.plant;
@@ -167,13 +186,15 @@ export class RidgeView extends Container {
     return name;
   }
 
-  private collect(i: number) {
+  /** Сбор продукта (клик или помощник). Имя — если собран, null — корзина полна/нечего. */
+  private collect(i: number): string | null {
     const p = this.plant;
     const name = p?.products[i];
-    if (!p || !name) return;
+    if (!p || !name) return null;
     if (this.game.basketCount() >= this.game.basketMax) {
       sfx.play("noRoom");
-      return this.events.say("Корзина полна");
+      this.events.say("Корзина полна");
+      return null;
     }
     sfx.play("harvest");
     this.game.basket.set(name, (this.game.basket.get(name) ?? 0) + 1);
@@ -181,6 +202,7 @@ export class RidgeView extends Container {
     p.views[i]?.destroy();
     p.views[i] = null;
     p.products[i] = null;
+    return name;
   }
 
   private spawnProduct() {

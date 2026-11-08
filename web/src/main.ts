@@ -3,6 +3,7 @@ import { Application, Container, Graphics } from "pixi.js";
 import { loadAnims } from "./anim";
 import { BUG_ANIMS, BUGS } from "./bugs";
 import { Farm } from "./farm";
+import { HELPER_ANIMS, loadHelperIcons } from "./helper";
 import { offerInstall } from "./install";
 import { loadRules } from "./rules";
 import { sfx } from "./sound";
@@ -29,6 +30,7 @@ const ANIMS = [
   "game/whether_time_ctrl/a3dtimer/timer",
   "prize_items_a3d/gold",
   "prize_items_a3d/water",
+  ...HELPER_ANIMS,
   ...BUG_ANIMS,
 ];
 
@@ -37,7 +39,7 @@ async function main() {
   await app.init({ background: 0x10140c, resizeTo: window, antialias: true, autoDensity: true, resolution: devicePixelRatio });
   document.getElementById("game")!.appendChild(app.canvas);
 
-  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), sfx.load()]);
+  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), sfx.load(), loadHelperIcons()]);
   document.getElementById("loading")!.remove();
 
   // сцена 1024×768 вписывается в окно с полями

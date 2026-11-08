@@ -427,5 +427,60 @@
   ],
   "scale": 1.0,
   "seconds": 0.2
+ },
+ {
+  "file": "bugs/helper/eat_right",
+  "frames": 40,
+  "unique": 20,
+  "page": [
+   2043,
+   287
+  ],
+  "scale": 1.0,
+  "seconds": 16.3
+ },
+ {
+  "file": "bugs/helper/fire_right",
+  "frames": 40,
+  "unique": 20,
+  "page": [
+   1991,
+   412
+  ],
+  "scale": 1.0,
+  "seconds": 13.7
+ },
+ {
+  "file": "bugs/helper/move_right",
+  "frames": 40,
+  "unique": 20,
+  "page": [
+   2023,
+   254
+  ],
+  "scale": 1.0,
+  "seconds": 14.7
+ },
+ {
+  "file": "bugs/helper/pour_right",
+  "frames": 40,
+  "unique": 20,
+  "page": [
+   1928,
+   257
+  ],
+  "scale": 1.0,
+  "seconds": 14.8
+ },
+ {
+  "file": "bugs/helper/stand_right",
+  "frames": 40,
+  "unique": 20,
+  "page": [
+   2012,
+   252
+  ],
+  "scale": 1.0,
+  "seconds": 14.8
  }
 ]

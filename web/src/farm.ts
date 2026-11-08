@@ -2,6 +2,7 @@
 import { AnimatedSprite, Container, Sprite, Text } from "pixi.js";
 import { sprite } from "./anim";
 import { Bugs } from "./bugs";
+import { Helper } from "./helper";
 import { RidgeView } from "./ridge";
 import { BuildingKind, RidgeDef, Rules, text } from "./rules";
 import { SfxName, sfx } from "./sound";
@@ -38,6 +39,7 @@ export class Farm extends Container {
   private readonly buildingLayer = new Container();
   private readonly ghostLayer = new Container();
   private readonly bugs: Bugs;
+  private readonly helper: Helper;
   private readonly ui = new Container();
   private readonly shopPanel = new Container();
   private readonly hud: Text;
@@ -58,7 +60,19 @@ export class Farm extends Container {
     this.eventMode = "static";
     const bg = sprite("game/farms/a3d/location_1/location_1", { loop: false });
     this.bugs = new Bugs(game, () => this.ridges);
-    this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.bugs.layer, this.ui);
+    this.helper = new Helper({
+      ridges: () => this.ridges,
+      bugs: this.bugs,
+      hasWater: () => this.game.water > 0,
+      water: (r) => this.waterRidge(r),
+      harvest: (r) => {
+        const name = r.harvestOne();
+        if (name) return name;
+        return this.game.basketCount() >= this.game.basketMax ? "full" : null;
+      },
+    });
+    // насест — под жуками, летающая птица — над ними
+    this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.helper.perch, this.bugs.layer, this.helper, this.ui);
 
     // ---------------- верх: деньги, вода, корзина; день и кнопка «Начать день»
     const holder = new Sprite(tex("money_holder"));
@@ -166,6 +180,7 @@ export class Farm extends Container {
     sfx.play("dayStart");
     this.mode = "day";
     this.bugs.beginDay();
+    this.helper.beginDay();
     this.dayLeft = this.game.dayLength;
     this.startBtn.visible = false;
     this.dayTitle.visible = false;
@@ -180,6 +195,7 @@ export class Farm extends Container {
     this.mode = "shop";
     for (const r of this.ridges) r.pause();
     this.bugs.endDay();
+    this.helper.endDay();
     this.timer.visible = false;
     this.timerText.visible = false;
     sfx.play("dayEnd");
@@ -222,6 +238,7 @@ export class Farm extends Container {
     if (this.mode !== "day") return;
     for (const r of this.ridges) r.update(dt);
     this.bugs.update(dt);
+    this.helper.update(dt);
     this.updateWell(dt);
     this.dayLeft -= dt;
     const k = Math.min(1, Math.max(0, 1 - Math.max(0, this.dayLeft) / this.game.dayLength));
@@ -255,16 +272,7 @@ export class Farm extends Container {
   private async tapRidge(r: RidgeView) {
     if (this.mode === "day") {
       if (!r.plant) return toast(this.ui, "Сажать цветы можно перед началом дня");
-      if (r.plant.thirstIn > 0) return;
-      if (this.game.water <= 0) {
-        sfx.play("noWater");
-        return toast(this.ui, "Нет воды!");
-      }
-      if (r.water()) {
-        sfx.play("pour");
-        this.game.water -= 1;
-        this.game.changed();
-      }
+      this.waterRidge(r);
       return;
     }
     if (this.placing?.kind === "plant") {
@@ -319,6 +327,21 @@ export class Farm extends Container {
     this.game.changed();
     this.hintEmptyRidges();
     this.persist();
+  }
+
+  /** Полив одной грядки (игрок или помощник): true — растение полито. */
+  private waterRidge(r: RidgeView): boolean {
+    if (!r.plant || r.plant.thirstIn > 0) return false;
+    if (this.game.water <= 0) {
+      sfx.play("noWater");
+      toast(this.ui, "Нет воды!");
+      return false;
+    }
+    if (!r.water()) return false;
+    sfx.play("pour");
+    this.game.water -= 1;
+    this.game.changed();
+    return true;
   }
 
   private plantSeed(r: RidgeView, seed: string) {
@@ -679,6 +702,6 @@ export class Farm extends Container {
 
   /** Для отладки из консоли. */
   debug() {
-    return { mode: this.mode, ridges: this.ridges, game: this.game };
+    return { mode: this.mode, ridges: this.ridges, game: this.game, helper: this.helper, bugs: this.bugs };
   }
 }

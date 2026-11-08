@@ -158,6 +158,13 @@ export class BugView extends Container {
     this.face(dx);
   }
 
+  /** Урон без звука и стана — клюв и огонь помощника. */
+  hurt(dmg: number) {
+    if (this.destroyed || this.state === "dead") return;
+    this.life -= dmg;
+    if (this.life <= 0) this.die();
+  }
+
   /** Удар игрока: −1 жизнь и стан (bug_stun_time_hero). */
   hit() {
     if (this.destroyed || this.state === "dead") return;
@@ -353,6 +360,11 @@ export class Bugs {
 
   constructor(private readonly game: Game, private readonly ridges: () => RidgeView[]) {
     this.layer.addChild(this.items);
+  }
+
+  /** Живые вредители — цели помощника. */
+  get all(): readonly BugView[] {
+    return this.list.filter((b) => !b.destroyed && b.state !== "dead");
   }
 
   beginDay() {
