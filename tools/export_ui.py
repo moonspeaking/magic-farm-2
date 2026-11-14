@@ -34,6 +34,16 @@ UI = {
     "icon_well": "shop_items/location_1/well_1.webp",
     "veg_card": "game/buy_vegetation/b_buy_veg.ilnk",
     "veg_card_glare": "game/buy_vegetation/f_buy_veg.ilnk",
+    # главное меню и опции
+    "menu_title": "ru/main_menu/title.webp",
+    "menu_button_normal": "buttons/button_menu_normal.webp",
+    "menu_button_active": "buttons/button_menu_active.webp",
+    "menu_button_selected": "buttons/button_menu_selected.webp",
+    "menu_button_disable": "buttons/button_menu_disable.webp",
+    "options_checked": "options/checked-normal.webp",
+    "options_normal": "options/normal-normal.webp",
+    "options_bar": "options/sound_progress_bar.webp",
+    "options_thumb": "options/thumb.webp",
 }
 
 

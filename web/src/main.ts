@@ -1,13 +1,18 @@
-// Magic Farm 2 на PixiJS: ферма первой локации с подготовкой к дню и игровыми днями.
+// Magic Farm 2 на PixiJS: главное меню с опциями, затем ферма первой локации
+// с подготовкой к дню и игровыми днями.
 import { Application, Container, Graphics } from "pixi.js";
 import { loadAnims } from "./anim";
+import { BOUQUET_ANIMS, BouquetScreen } from "./bouquet";
 import { BUG_ANIMS, BUGS } from "./bugs";
 import { Farm } from "./farm";
 import { HELPER_ANIMS, loadHelperIcons } from "./helper";
 import { offerInstall } from "./install";
-import { loadRules } from "./rules";
+import { loadMenu, Menu } from "./menu";
+import { options } from "./options";
+import { loadRules, Rules } from "./rules";
 import { sfx } from "./sound";
 import { Game } from "./state";
+import { TOWN_ANIMS, TownScreen } from "./town";
 import { loadUi } from "./ui";
 import { watchUpdates } from "./update";
 
@@ -32,6 +37,8 @@ const ANIMS = [
   "prize_items_a3d/water",
   ...HELPER_ANIMS,
   ...BUG_ANIMS,
+  ...BOUQUET_ANIMS,
+  ...TOWN_ANIMS,
 ];
 
 async function main() {
@@ -39,9 +46,8 @@ async function main() {
   await app.init({ background: 0x10140c, resizeTo: window, antialias: true, autoDensity: true, resolution: devicePixelRatio });
   document.getElementById("game")!.appendChild(app.canvas);
 
-  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), sfx.load(), loadHelperIcons()]);
+  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), loadMenu(), sfx.load(), loadHelperIcons()]);
   document.getElementById("loading")!.remove();
-
   // сцена 1024×768 вписывается в окно с полями
   const world = new Container();
   world.eventMode = "static";
@@ -60,20 +66,85 @@ async function main() {
   world.addChild(frame);
   world.mask = frame;
 
-  const game = new Game(rules);
-  const farm = new Farm(rules, game);
-  world.addChild(farm);
+  // громкости из сохранённых настроек экрана «Опции»
+  sfx.setVolumes(options.music / 100, options.sound / 100);
 
-  // музыка фермы — плейлист game_list.txt оригинала; браузер разрешает звук после первого клика
-  sfx.playMusic();
+  // мост для отладки в консоли (window.__game)
+  const bridge = {
+    app, sfx, BUGS, rules: null as Rules | null,
+    menu: null as Menu | null, farm: null as Farm | null, game: null as Game | null,
+    bouquet: null as BouquetScreen | null, town: null as TownScreen | null,
+    startFarm: (_fresh: boolean) => {},
+  };
+  bridge.rules = rules;
+
+  // ферма создаётся лениво, после выбора в меню: конструктор Farm сам читает сохранение,
+  // поэтому «Новая игра» — это clearSave() перед созданием.
+  // Между днями ферма прячется, но живёт: магазин букетов → город → снова ферма.
+  const showBouquets = (game: Game) => {
+    if (bridge.bouquet) return;
+    if (bridge.farm) bridge.farm.visible = false;
+    const screen = new BouquetScreen(rules, game, () => {
+      screen.dispose();
+      bridge.bouquet = null;
+      showTown(game);
+    });
+    bridge.bouquet = screen;
+    world.addChild(screen);
+  };
+
+  const showTown = (game: Game) => {
+    if (bridge.town) return;
+    if (bridge.bouquet) {
+      bridge.bouquet.dispose();
+      bridge.bouquet = null;
+    }
+    if (bridge.farm) bridge.farm.visible = false;
+    const screen = new TownScreen(rules, game, {
+      onFarm: () => {
+        screen.destroy({ children: true });
+        bridge.town = null;
+        if (bridge.farm) bridge.farm.visible = true;
+      },
+    });
+    bridge.town = screen;
+    world.addChild(screen);
+  };
+
+  const startFarm = (fresh: boolean) => {
+    if (bridge.farm) return;
+    if (fresh) Game.clearSave();
+    const game = new Game(rules);
+    const farm = new Farm(rules, game, {
+      onBouquets: () => showBouquets(game),
+      onTown: () => showTown(game),
+    });
+    world.addChild(farm);
+    menu.destroy({ children: true });
+    sfx.playMusic("game");
+    bridge.farm = farm;
+    bridge.game = game;
+  };
+
+  const menu = new Menu(startFarm);
+  world.addChild(menu);
+  bridge.menu = menu;
+  bridge.startFarm = startFarm;
+
+  // музыка меню — menu.ogg; музыка фермы включится при старте фермы; звук — после первого клика
+  sfx.playMusic("menu");
   window.addEventListener("pointerdown", () => sfx.unlock());
-  watchUpdates({ idle: () => farm.idle(), beforeReload: () => farm.persist() });
+  watchUpdates({ idle: () => !bridge.farm || bridge.farm.idle(), beforeReload: () => bridge.farm?.persist() });
   offerInstall();
-  if (import.meta.env.DEV) Object.assign(window, { __game: { app, farm, game, sfx, BUGS } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: bridge });
 
   // ?speed=10 ускоряет игровые таймеры (для отладки), анимации идут как обычно
   const speed = Number(new URLSearchParams(location.search).get("speed")) || 1;
-  app.ticker.add((t) => farm.update((Math.min(t.deltaMS, 100) / 1000) * speed));
+  app.ticker.add((t) => {
+    const dt = (Math.min(t.deltaMS, 100) / 1000) * speed;
+    bridge.farm?.update(dt);
+    bridge.bouquet?.update(dt);
+  });
 }
 
 main().catch((e) => {

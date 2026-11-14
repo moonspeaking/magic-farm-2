@@ -24,8 +24,20 @@ export interface Save {
   boughtRidges: number[];
   /** Растения по грядкам: сначала стартовые, затем купленные (в порядке покупки). */
   plants: (PlantSave | null)[];
+  /** Корзина с собранными цветами: теперь живёт между днями (продаётся букетами). */
+  basket?: Record<string, number>;
   /** Предметы из вредителей (mandible, tendon…). Пока копятся — пригодятся букетам и квестам. */
   bugItems?: Record<string, number>;
+  /** Сколько цветов всего продано в букетах (прогресс авто-букета). */
+  soldFlowers?: number;
+  /** Уровень авто-букета 0…3 (levels_array 80;100;150). */
+  autoBouquet?: number;
+  /** Обучение экрана букетов уже показано. */
+  bouquetTutorial?: boolean;
+  /** Обучение украшениям уже показано. */
+  decorTutorial?: boolean;
+  /** Обучение таймерным букетам уже показано. */
+  timedTutorial?: boolean;
 }
 
 const KEY = "magicfarm2-save-v1";
@@ -47,6 +59,13 @@ export class Game {
   basket = new Map<string, number>();
   /** Предметы из вредителей (mandible, tendon…). */
   bugItems: Record<string, number> = {};
+  /** Цветов продано в букетах за всё время; растёт и на продажах «всё сразу». */
+  soldFlowers = 0;
+  /** Уровень авто-букета (0 — нет). */
+  autoBouquet = 0;
+  bouquetTutorial = false;
+  decorTutorial = false;
+  timedTutorial = false;
   private listeners: Listener[] = [];
 
   constructor(readonly rules: Rules) {
@@ -89,6 +108,35 @@ export class Game {
     return n;
   }
 
+  /** Забирает n штук продукта из корзины (продажа собранного букета). */
+  takeBasket(name: string, n: number) {
+    const left = (this.basket.get(name) ?? 0) - n;
+    if (left > 0) this.basket.set(name, left);
+    else this.basket.delete(name);
+    this.changed();
+  }
+
+  /**
+   * Цветы, отложенные в недособранные букеты: лежат в корзине, но продать их
+   * как сырьё уже нельзя (иначе тот же цветок можно продать дважды).
+   */
+  readonly reserved = new Map<string, number>();
+
+  reserve(name: string, n = 1) {
+    this.reserved.set(name, (this.reserved.get(name) ?? 0) + n);
+  }
+
+  unreserve(name: string, n = 1) {
+    const left = (this.reserved.get(name) ?? 0) - n;
+    if (left > 0) this.reserved.set(name, left);
+    else this.reserved.delete(name);
+  }
+
+  /** Сколько штук продукта можно взять прямо сейчас (корзина минус резерв букетов). */
+  available(name: string) {
+    return (this.basket.get(name) ?? 0) - (this.reserved.get(name) ?? 0);
+  }
+
   seedCount() {
     let n = 0;
     for (const v of Object.values(this.seeds)) n += v;
@@ -99,7 +147,10 @@ export class Game {
     const data: Save = {
       version: 1, day: this.day, dayLength: this.dayLength, gold: this.gold, water: this.water,
       levels: this.levels, seeds: this.seeds, boughtRidges: this.boughtRidges, plants,
-      bugItems: this.bugItems,
+      basket: Object.fromEntries(this.basket),
+      bugItems: this.bugItems, soldFlowers: this.soldFlowers,
+      autoBouquet: this.autoBouquet, bouquetTutorial: this.bouquetTutorial,
+      decorTutorial: this.decorTutorial, timedTutorial: this.timedTutorial,
     };
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
@@ -134,12 +185,50 @@ export class Game {
     this.levels = s.levels;
     this.seeds = s.seeds;
     this.boughtRidges = s.boughtRidges;
+    for (const [k, v] of Object.entries(s.basket ?? {})) this.basket.set(k, v);
     this.bugItems = s.bugItems ?? {};
+    this.soldFlowers = s.soldFlowers ?? 0;
+    this.autoBouquet = s.autoBouquet ?? 0;
+    this.bouquetTutorial = s.bouquetTutorial ?? false;
+    this.decorTutorial = s.decorTutorial ?? false;
+    this.timedTutorial = s.timedTutorial ?? false;
+  }
+
+  /** Уровень авто-букета для количества проданных цветов (80;100;150 — накопительные). */
+  autoBouquetLevelFor(sold: number, thresholds: number[]) {
+    let lvl = 0;
+    for (const t of thresholds) if (sold >= t) lvl += 1;
+    return lvl;
+  }
+
+  /** Сколько цветов осталось до следующего уровня авто-букета (null — максимум). */
+  autoBouquetRemain(thresholds: number[]) {
+    for (const t of thresholds) if (this.soldFlowers < t) return t - this.soldFlowers;
+    return null;
+  }
+
+  /** Учёт продажи цветов в букетах и пересчёт уровня авто-букета. */
+  addSoldFlowers(n: number, thresholds: number[]) {
+    this.soldFlowers += n;
+    const lvl = this.autoBouquetLevelFor(this.soldFlowers, thresholds);
+    const up = lvl > this.autoBouquet;
+    this.autoBouquet = lvl;
+    this.changed();
+    return up;
   }
 
   /** Предмет, выпавший из вредителя (mandible, tendon…). */
   addBugItem(name: string) {
     this.bugItems[name] = (this.bugItems[name] ?? 0) + 1;
+    this.changed();
+  }
+
+  /** Списать одно украшение (вставлено в букет). */
+  takeBugItem(name: string) {
+    const have = this.bugItems[name] ?? 0;
+    if (have <= 0) return;
+    if (have === 1) delete this.bugItems[name];
+    else this.bugItems[name] = have - 1;
     this.changed();
   }
 }

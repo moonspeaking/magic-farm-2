@@ -1,12 +1,16 @@
 // Звук оригинала: короткие эффекты — через Web Audio, музыка — плейлист HTMLAudio.
 // Файлы лежат в public/audio с теми же именами, что внутри main.pak (data/...).
-// Плейлист музыки — data/music/game_list.txt оригинала (музыка фермы).
+// Плейлисты: музыка фермы — data/music/game_list.txt оригинала, музыка меню — menu.ogg.
 
 const BASE = "audio/";
 
 /** Имя → файл внутри public/audio (без .ogg). */
 const SFX = {
   button: "sounds/buttons/simple_button_selected",
+  menuSelected: "sounds/main_menu/button_selected",
+  menuDeselected: "sounds/main_menu/button_deselected",
+  menuActivated: "sounds/main_menu/button_activated",
+  menuDeactivated: "sounds/main_menu/button_deactivated",
   buySeed: "sounds/vegetation_buy",
   buyRidge: "sounds/ridge_install",
   buyProductStorage: "sounds/change_capacity/location_1/buy_product_storage",
@@ -22,6 +26,10 @@ const SFX = {
   upgradePlant: "sounds/vegetation_upgrade",
   sellPlant: "sounds/vegetation_sell",
   sellAll: "sounds/sell_all",
+  sellOne: "sounds/sell_one",
+  bouquetSubmited: "sounds/bouquet_submited",
+  placeProduct: "sounds/bouquet_shop/place_in_bouquet_product",
+  placeBugItem: "sounds/bouquet_shop/place_in_bouquet_bug_item",
   die: "sounds/vegetation_die",
   hunger: "sounds/vegetation_hunger",
   dayStart: "sounds/day_start",
@@ -68,8 +76,13 @@ const SFX = {
 
 export type SfxName = keyof typeof SFX;
 
-/** Музыка фермы — содержимое data/music/game_list.txt оригинала. */
-const MUSIC = ["game1", "game2", "game3", "game5", "game6", "game7", "game10", "game11", "game12", "game13"];
+/** Плейлисты оригинала: музыка фермы — содержимое data/music/game_list.txt, музыка меню — menu.ogg. */
+const PLAYLISTS = {
+  menu: ["menu"],
+  game: ["game1", "game2", "game3", "game5", "game6", "game7", "game10", "game11", "game12", "game13"],
+} as const;
+
+type MusicList = keyof typeof PLAYLISTS;
 
 const MUSIC_VOLUME = 0.45;
 const AMBIENT_VOLUME = 0.25;
@@ -79,9 +92,13 @@ class Sound {
   private ctx: AudioContext | null = null;
   private readonly buffers = new Map<SfxName, AudioBuffer>();
   private music: HTMLAudioElement | null = null;
-  private track = Math.floor(Math.random() * MUSIC.length);
+  private list: MusicList = "game";
+  private track = Math.floor(Math.random() * PLAYLISTS.game.length);
   private musicWanted = false;
   private ambientIn = 6;
+  /** Множители громкости из экрана «Опции» (0..1). */
+  private musicVolume = 1;
+  private soundVolume = 1;
   muted = localStorage.getItem(KEY) === "off";
 
   /** Загружает и декодирует все эффекты. Вызывается один раз при старте. */
@@ -103,12 +120,25 @@ class Sound {
   unlock() {
     if (!this.ctx) return;
     if (this.ctx.state === "suspended") void this.ctx.resume();
-    if (this.musicWanted) this.startMusic();
+    if (this.musicWanted) this.resumeMusic();
   }
 
-  playMusic() {
+  /** Включает плейлист экрана: menu — в главном меню, game — на ферме. */
+  playMusic(list: MusicList = "game") {
     this.musicWanted = true;
+    if (this.list !== list) {
+      this.list = list;
+      this.track = Math.floor(Math.random() * PLAYLISTS[list].length);
+      if (this.music) this.playTrack(); // смена экрана — музыка меняется сразу
+    }
     this.startMusic();
+  }
+
+  /** Громкости из экрана «Опции» (0..1): музыка — множитель к MUSIC_VOLUME, звуки — к эффектам. */
+  setVolumes(music: number, sound: number) {
+    this.musicVolume = music;
+    this.soundVolume = sound;
+    if (this.music) this.music.volume = MUSIC_VOLUME * music;
   }
 
   setMuted(m: boolean) {
@@ -117,7 +147,7 @@ class Sound {
     if (m) this.music?.pause();
     else {
       void this.ctx?.resume();
-      if (this.musicWanted) this.startMusic();
+      if (this.musicWanted) this.resumeMusic();
     }
   }
 
@@ -126,7 +156,7 @@ class Sound {
     if (!buf || this.muted || !this.ctx || this.ctx.state !== "running") return;
     const src = this.ctx.createBufferSource();
     const gain = this.ctx.createGain();
-    gain.gain.value = volume;
+    gain.gain.value = volume * this.soundVolume;
     src.buffer = buf;
     src.connect(gain).connect(this.ctx.destination);
     src.start();
@@ -143,9 +173,9 @@ class Sound {
   private startMusic() {
     if (this.music || this.muted || !this.musicWanted) return;
     const a = new Audio();
-    a.volume = MUSIC_VOLUME;
+    a.volume = MUSIC_VOLUME * this.musicVolume;
     a.addEventListener("ended", () => {
-      this.track = (this.track + 1) % MUSIC.length;
+      this.track = (this.track + 1) % PLAYLISTS[this.list].length;
       this.playTrack();
     });
     this.music = a;
@@ -155,10 +185,16 @@ class Sound {
   private playTrack() {
     const a = this.music;
     if (!a) return;
-    a.src = `${BASE}music/${MUSIC[this.track]}.ogg`;
+    a.src = `${BASE}music/${PLAYLISTS[this.list][this.track]}.ogg`;
     a.play().catch(() => {
       // autoplay ещё не разрешён — музыка начнёт играть после первого клика (unlock)
     });
+  }
+
+  /** Музыка уже создана, но autoplay был отклонён — повторяем попытку после жеста пользователя. */
+  private resumeMusic() {
+    if (this.music) void this.music.play().catch(() => undefined);
+    else this.startMusic();
   }
 }
 

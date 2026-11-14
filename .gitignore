@@ -9,4 +9,5 @@ __pycache__/
 # распакованные и запечённые целиком ресурсы игры — пересобираются инструментами из tools/
 extracted/
 export_all/
+preview/
 tools/ghidra-work/

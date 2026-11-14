@@ -46,6 +46,7 @@ export class Farm extends Container {
   private readonly gold: Text;
   private readonly dayTitle: Text;
   private readonly startBtn: ImageButton;
+  private readonly townBtn: ImageButton;
   private readonly banner = new Container();
   private readonly bannerText: Text;
   private readonly timer: AnimatedSprite;
@@ -55,7 +56,11 @@ export class Farm extends Container {
   private wellFull = false;
   private wellView: AnimatedSprite | null = null;
 
-  constructor(private readonly rules: Rules, private readonly game: Game) {
+  constructor(
+    private readonly rules: Rules,
+    private readonly game: Game,
+    private readonly hooks: { onBouquets: () => void; onTown: () => void },
+  ) {
     super();
     this.eventMode = "static";
     const bg = sprite("game/farms/a3d/location_1/location_1", { loop: false });
@@ -115,6 +120,13 @@ export class Farm extends Container {
     soundBtn.position.set(W - 208, 28);
     this.ui.addChild(soundBtn);
 
+    // «В Город» — уход в город между днями (кнопка экрана магазина в оригинале)
+    this.townBtn = imageButton("medium", text(this.rules.texts.labels.to_town_from_shop), () => this.hooks.onTown(), 20);
+    this.townBtn.scale.set(0.7);
+    this.townBtn.position.set(W - 80, 88);
+    this.townBtn.visible = false;
+    this.ui.addChild(this.townBtn);
+
     // ---------------- баннер режима размещения
     const bannerBg = frame("frame_blue", 720, 70);
     bannerBg.position.set(-360, -35);
@@ -147,6 +159,7 @@ export class Farm extends Container {
     this.mode = "shop";
     for (const r of this.ridges) r.pause();
     this.startBtn.visible = true;
+    this.townBtn.visible = true;
     this.timer.visible = false;
     this.timerText.visible = false;
     this.dayTitle.visible = true;
@@ -183,6 +196,7 @@ export class Farm extends Container {
     this.helper.beginDay();
     this.dayLeft = this.game.dayLength;
     this.startBtn.visible = false;
+    this.townBtn.visible = false;
     this.dayTitle.visible = false;
     this.shopPanel.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.timer.visible = true;
@@ -199,28 +213,18 @@ export class Farm extends Container {
     this.timer.visible = false;
     this.timerText.visible = false;
     sfx.play("dayEnd");
-    // упрощение прототипа: собранные цветы продаются в конце дня по цене продукта
-    let revenue = 0;
-    let count = 0;
-    for (const [name, n] of this.game.basket) {
-      revenue += (this.rules.products[name]?.price ?? 0) * n;
-      count += n;
-    }
-    if (count) sfx.play("sellAll");
-    this.game.basket.clear();
-    this.game.gold += revenue;
+    // собранные цветы остаются в корзине — их продаём букетами на следующем экране
     const finished = this.game.day;
     this.game.day += 1;
     this.game.dayLength = Math.min(this.rules.day.max_time, this.game.dayLength + this.rules.day.inc_time);
     this.game.changed();
-    if (revenue > 0) sfx.play("money");
+    this.persist();
     await dialog(this.ui, {
       title: `День ${finished} окончен`,
-      body: `Собрано цветов: ${count}\nВыручка:`,
-      extra: price(revenue, 26),
+      body: "Собранные цветы ждут в магазине букетов.",
       buttons: [{ text: "Дальше", value: "ok" }],
     });
-    this.enterShop();
+    this.hooks.onBouquets();
   }
 
   private async newGame() {

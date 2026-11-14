@@ -41,6 +41,78 @@ export interface BuildingLevel {
 
 export type BuildingKind = "product_storage" | "water_storage" | "well";
 
+/** Прямоугольник элемента интерфейса оригинала (position; dimensions из properties_ru.xml). */
+export interface UiRect {
+  position: [number, number];
+  dimensions: [number, number];
+}
+
+/** Класс букета (c2…c7): слоты цветов, слот украшения, коэффициент цены. */
+export interface BouquetClass {
+  price_k: number;
+  zoom: number;
+  /** Точки слотов относительно начала координат букета. */
+  slots: [number, number][];
+  /** Слот украшения из вредителя (bi1), если есть. */
+  bug_slot?: [number, number];
+  animation_name?: string;
+  bug_items_count: number;
+  price_dim: [number, number];
+}
+
+/** Предмет из вредителя, который можно вставить в букет (q_dye, q_mustaches…). */
+export interface BugItemDef {
+  name: string;
+  price: number;
+  exp: number;
+  bonuses: { type: "money" | "exp"; add: number; multiply: number }[];
+}
+
+export interface BouquetsRules {
+  screen: { bouquets_bonus: number; zoom_selected: number };
+  /** Корзины с цветами (box_1…box_4). */
+  boxes: UiRect[];
+  timed: {
+    max_size: number;
+    max_time_for_one: number;
+    min_products_in_busket: number;
+    min_size: number;
+    min_time_for_one: number;
+    probability: number;
+  };
+  random_set: { products: string[]; weights: Record<string, number>; sizes: Record<string, number> };
+  dropped_bug_items: BugItemDef[];
+  /** Пороги цветов для уровней авто-букета (80; 100; 150 — накопительные). */
+  auto_bouquet_levels: number[];
+  points: Record<string, BouquetClass>;
+  timed_points: Record<string, BouquetClass>;
+  layout: {
+    orders: UiRect[];
+    queue: UiRect[];
+    sell_one_bi: UiRect;
+    sell_all_bi: UiRect;
+    coner_image: UiRect;
+    items_info_control: UiRect;
+    money_holder: UiRect;
+    sell_zone: { position: [number, number]; radius: number };
+    timed_panel: UiRect & { timer: UiRect };
+    exit: UiRect;
+    quest_button: UiRect;
+  };
+}
+
+export interface TownRules {
+  quest_panel_control: UiRect;
+  shop_screen_farm: UiRect;
+  to_global_map: UiRect;
+  items_trader: UiRect;
+  large_quest_holder: UiRect;
+  product_trader: UiRect;
+  quest_info: UiRect;
+  to_farm: UiRect;
+  vegetation_trader: UiRect;
+}
+
 export interface Rules {
   vegetations: Record<string, Vegetation>;
   products: Record<string, Product>;
@@ -51,6 +123,8 @@ export interface Rules {
   seeds: string[];
   buildings: Record<BuildingKind, BuildingLevel[]>;
   prices: { ridge: number; water: number };
+  bouquets: BouquetsRules;
+  town: TownRules;
   texts: {
     names: Record<string, string>;
     descriptions: Record<string, string>;
@@ -63,6 +137,17 @@ export interface Rules {
     shop_item: Record<string, string>;
     buy: string;
     start_day_tutorial: string;
+    /** Подписи кнопок (sell_all_bouquets, to_town_from_shop, town_to_farm…). */
+    labels: Record<string, string>;
+    /** Обучающие подсказки экрана букетов. */
+    tutorials: Record<string, string>;
+    /** Тексты уровней авто-букета (level_1…, auto_bouquet_count). */
+    auto_bouquet: Record<string, string>;
+    /** Шабло «Цена: %count% %money%» и т. п. */
+    items_info: Record<string, string>;
+    bug_item_names: Record<string, string>;
+    bug_item_descs: Record<string, string>;
+    bouquet_hint: string;
   };
 }
 

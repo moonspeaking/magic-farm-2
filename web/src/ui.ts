@@ -184,6 +184,7 @@ export function toast(parent: Container, message: string, y = 330) {
   parent.addChild(t);
   let life = 1.6;
   const tick = () => {
+    if (t.destroyed) return; // экран закрыли, пока тост жил
     life -= 1 / 60;
     t.alpha = Math.min(1, life / 0.4);
     t.y -= 0.3;

@@ -24,6 +24,8 @@ export interface BugDef {
   attackSpeed: number; // укусов в секунду
   zoom: number;
   item: string | null; // выпадающий предмет (quest_items_a3d)
+  /** Декор для букетов (items_set из bugs.xml): шанс k на предмет. */
+  drops?: { name: string; k: number }[];
   flies: boolean;
   steals: boolean; // can_destroy_product: съедает продукт с растения
   hole: boolean; // муравейник: стоит на месте и рождает муравьёв
@@ -32,12 +34,12 @@ export interface BugDef {
 }
 
 export const BUGS: BugDef[] = [
-  { name: "ant", life: 3, speed: 125, attack: 0.3, attackSpeed: 1, zoom: 0.7, item: "mandible", flies: false, steals: false, hole: false, fromDay: 1, weight: 3 },
-  { name: "butterfly", life: 5, speed: 150, attack: 0.4, attackSpeed: 0.8, zoom: 1, item: null, flies: true, steals: false, hole: false, fromDay: 2, weight: 2 },
-  { name: "slug", life: 5, speed: 80, attack: 0.27, attackSpeed: 0.8, zoom: 1, item: "slug_sleep", flies: false, steals: false, hole: false, fromDay: 3, weight: 2 },
-  { name: "cockroach", life: 7, speed: 120, attack: 1.25, attackSpeed: 2, zoom: 1, item: "cockroach_sleep", flies: false, steals: false, hole: false, fromDay: 4, weight: 2 },
-  { name: "centipede", life: 10, speed: 120, attack: 1.15, attackSpeed: 1.73, zoom: 1, item: "spine", flies: false, steals: false, hole: false, fromDay: 5, weight: 1.5 },
-  { name: "bat", life: 15, speed: 80, attack: 0.99, attackSpeed: 1.33, zoom: 1, item: "tendon", flies: true, steals: true, hole: false, fromDay: 6, weight: 1 },
+  { name: "ant", life: 3, speed: 125, attack: 0.3, attackSpeed: 1, zoom: 0.7, item: "mandible", flies: false, steals: false, hole: false, fromDay: 1, weight: 3, drops: [{ name: "q_branch_1", k: 0.08 }, { name: "q_branch_2", k: 0.06 }, { name: "q_branch_3", k: 0.04 }] },
+  { name: "butterfly", life: 5, speed: 150, attack: 0.4, attackSpeed: 0.8, zoom: 1, item: null, flies: true, steals: false, hole: false, fromDay: 2, weight: 2, drops: [{ name: "q_butterfly_wings", k: 0.07 }, { name: "q_butterfly_wings_2", k: 0.05 }, { name: "q_butterfly_wings_3", k: 0.03 }] },
+  { name: "slug", life: 5, speed: 80, attack: 0.27, attackSpeed: 0.8, zoom: 1, item: "slug_sleep", flies: false, steals: false, hole: false, fromDay: 3, weight: 2, drops: [{ name: "q_dye", k: 0.1 }, { name: "q_dye_2", k: 0.075 }, { name: "q_dye_3", k: 0.05 }] },
+  { name: "cockroach", life: 7, speed: 120, attack: 1.25, attackSpeed: 2, zoom: 1, item: "cockroach_sleep", flies: false, steals: false, hole: false, fromDay: 4, weight: 2, drops: [{ name: "q_mustaches", k: 0.08 }, { name: "q_mustaches_2", k: 0.06 }, { name: "q_mustaches_3", k: 0.04 }] },
+  { name: "centipede", life: 10, speed: 120, attack: 1.15, attackSpeed: 1.73, zoom: 1, item: "spine", flies: false, steals: false, hole: false, fromDay: 5, weight: 1.5, drops: [{ name: "q_chitinous_armor_1", k: 0.08 }, { name: "q_chitinous_armor_2", k: 0.06 }, { name: "q_chitinous_armor_3", k: 0.04 }] },
+  { name: "bat", life: 15, speed: 80, attack: 0.99, attackSpeed: 1.33, zoom: 1, item: "tendon", flies: true, steals: true, hole: false, fromDay: 6, weight: 1, drops: [{ name: "q_bat_wing_1", k: 0.07 }, { name: "q_bat_wing_2", k: 0.05 }, { name: "q_bat_wing_3", k: 0.03 }] },
   { name: "ant_hole", life: 18, speed: 50, attack: 0, attackSpeed: 1, zoom: 0.56, item: null, flies: false, steals: false, hole: true, fromDay: 4, weight: 0.7 },
 ];
 
@@ -320,7 +322,7 @@ class DroppedItem extends Container {
   constructor(name: string, x: number, y: number, collect: (name: string) => void) {
     super();
     this.position.set(x, y);
-    const s = sprite(`quest_items_a3d/${name}/${name}`, { loop: true });
+    const s = sprite(`${name.startsWith("q_") ? "bug_items_a3d" : "quest_items_a3d"}/${name}`, { loop: true });
     // низ-центр предмета — в точке падения
     const t = s.texture;
     const trim = t.trim ?? { x: 0, y: 0, width: t.orig.width, height: t.orig.height };
@@ -426,10 +428,24 @@ export class Bugs {
   }
 
   private drop(bug: BugView) {
-    if (!bug.def.item) return;
-    this.items.addChild(new DroppedItem(bug.def.item, bug.x, bug.y - 20, (name) => {
-      this.game.addBugItem(name);
-    }));
+    if (bug.def.item) {
+      this.items.addChild(new DroppedItem(bug.def.item, bug.x, bug.y - 20, (name) => {
+        this.game.addBugItem(name);
+      }));
+    }
+    // декор для букетов (items_set из bugs.xml) — только предметы текущей локации
+    let r = Math.random();
+    for (const d of bug.def.drops ?? []) {
+      r -= d.k;
+      if (r < 0) {
+        if (this.game.rules.bouquets.dropped_bug_items.some((i) => i.name === d.name)) {
+          this.items.addChild(new DroppedItem(d.name, bug.x + 14, bug.y - 20, (name) => {
+            this.game.addBugItem(name);
+          }));
+        }
+        return;
+      }
+    }
   }
 
   private spawnAnt(x: number, y: number) {
