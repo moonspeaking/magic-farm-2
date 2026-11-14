@@ -369,6 +369,11 @@ export class Bugs {
     return this.list.filter((b) => !b.destroyed && b.state !== "dead");
   }
 
+  /** Выпавших предметов ждёт на земле (для квестовых условий). */
+  get droppedCount(): number {
+    return this.items.children.length;
+  }
+
   beginDay() {
     this.active = true;
     this.spawnIn = 2.5;

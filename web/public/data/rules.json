@@ -1654,6 +1654,8025 @@
    ]
   }
  },
+ "quests": {
+  "basket": {
+   "title": "Корзина",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "have_items",
+     "count": "3",
+     "location": "location_1",
+     "name": "product_storage"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_6",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [
+    {
+     "a": "start_dialog",
+     "name": "talk"
+    }
+   ],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "trademan",
+       "text": "Скоро у вас будет выпускной вечер, и мне доверили заняться украшением банкетного зала. А для такого события нужны лучшие цветы. А кто, как не ты, может их вырастить? Принеси мне 15 фиалок полнолуния, 10 сапфировых лотосов и 7 золотистых орхидей, а в награду я дам тебе еще одну корзину."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_flowers": {
+     "holder": "trademan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "15",
+       "location": "location_1",
+       "name": "p_fialka_3_1"
+      },
+      {
+       "c": "have_items_2",
+       "count": "10",
+       "location": "location_1",
+       "name": "p_lotos_3_1"
+      },
+      {
+       "c": "have_items_3",
+       "count": "7",
+       "location": "location_1",
+       "name": "p_orhideya_3_1"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "1",
+       "location": "",
+       "name": "product_storage"
+      },
+      {
+       "a": "remove_items",
+       "count": "15",
+       "name": "p_fialka_3_1"
+      },
+      {
+       "a": "remove_items_2",
+       "count": "10",
+       "name": "p_lotos_3_1"
+      },
+      {
+       "a": "remove_items_3",
+       "count": "7",
+       "name": "p_orhideya_3_1"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Корзина",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_flowers"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Вы выглядите обеспокоенным, что-то случилось?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Да. Скоро выпускной бал, и мне поручили украсить банкетный зал, а для этого нужно много довольно редких цветов. Я хотел бы попросить тебя принести мне 15 фиалок полнолуния, 10 сапфировых лотосов и 7 золотистых орхидей, а я дам тебе еще одну корзину."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу цветы.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Что там нужно для бала?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Корзина",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Ну поторопитесь. Или я предложу кому-нибудь другому эту сделку."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну, как обстоят дела с цветами для банкетного зала?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "А что там нужно?",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да! Вот все, что вы просили!",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "basket/wait_flowers"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Мы пока собираем. Все-таки их немало нужно.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Вот спасибо! Айрис и Робин, вы, как всегда, спасли меня. Теперь я могу великолепно украсить банкетный зал. Ну а вы в свою очередь получаете в награду эту волшебную корзинку!"
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "common_actions": {
+   "title": "quest_header",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "in_town",
+     "location": "location_1"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "disable_buy_vegetation",
+     "name": "muholovka_1;lotos_1; orhideya_1"
+    },
+    {
+     "a": "enable_farm",
+     "name": "location_1"
+    },
+    {
+     "a": "play_music_playlist",
+     "play_list_name": "data/music/intro_list.txt",
+     "play_type": "random"
+    },
+    {
+     "a": "set_bouquets_count",
+     "count": "0",
+     "location": "location_1"
+    },
+    {
+     "a": "set_mark",
+     "name": "cant_buy_water"
+    },
+    {
+     "a": "set_mark_2",
+     "name": "cant_sell_items"
+    },
+    {
+     "a": "set_no_bugs",
+     "count": "1"
+    },
+    {
+     "a": "set_quest_status_by_path",
+     "location": "location_1",
+     "quest_path": "common_actions",
+     "quest_status": "quest_status_done"
+    },
+    {
+     "a": "start_dialog",
+     "name": "intro"
+    },
+    {
+     "a": "start_dialog_2",
+     "name": "intro_animation"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "intro": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Здравствуйте! Я поздравляю всех студентов с началом выпускного экзамена нашей академии и возможностью стать учеником самого профессора Имериуса!  Экзамен будет состоять из нескольких заданий, каждое из которых покажет, насколько прилежно вы изучили пройденные темы. Лучшего студента ждет золотой диплом и особая награда - участие в Турнире флористов!"
+      }
+     },
+     {
+      "say": {
+       "person": "robin_mirrored",
+       "text": "А что будет, если студент не справится с заданиями?"
+      }
+     },
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Я надеюсь, такого не случится, иначе студенту придется остаться на второй год."
+      }
+     },
+     {
+      "say": {
+       "person": "robin_mirrored",
+       "text": "Айрис, разумеется, это не грозит, ведь она лучшая!"
+      }
+     },
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Итак, начнем экзамен! Проходить он будет в оранжерее академии, которую все прекрасно знают, кроме тех, разумеется, кто прогуливал занятия..."
+      },
+      "actions": [
+       {
+        "a": "set_mark",
+        "name": "active_tutorial"
+       }
+      ]
+     }
+    ],
+    "intro_animation": [
+     {
+      "actions": [
+       {
+        "a": "play_music_playlist",
+        "play_list_name": "data/music/intro_list.txt",
+        "play_type": "random"
+       }
+      ]
+     },
+     {},
+     {},
+     {},
+     {},
+     {
+      "actions": [
+       {
+        "a": "play_music_playlist",
+        "play_list_name": "data/music/global_map_town_shop_list.txt",
+        "play_type": "random"
+       }
+      ]
+     }
+    ]
+   },
+   "tasks": {},
+   "sub_quests": {}
+  },
+  "etap_1": {
+   "title": "Первое задание экзамена",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "common_actions",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Я дам вам семена фиалки - вы должны посадить растение, а затем дождаться момента цветения и собрать 3 цветка."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_flowers": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "3",
+       "location": "location_1",
+       "name": "p_fialka_1"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "30",
+       "location": "",
+       "name": "money"
+      },
+      {
+       "a": "add_items_2",
+       "count": "8",
+       "location": "",
+       "name": "water"
+      },
+      {
+       "a": "remove_items",
+       "count": "3",
+       "name": "p_fialka_1"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Первое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [
+      {
+       "c": "in_farm",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_flowers"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Первым заданием экзамена мы проверим вашу сообразительность и расторопность. Вырастите как можно быстрее 3 цветка фиалки."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": ""
+        },
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу цветы.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "А ты, Робин, останешься здесь!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin",
+         "text": "..."
+        },
+        "buttons": {
+         "caption": "",
+         "list": [
+          {
+           "label": "",
+           "can_skip": false,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_1"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "actions": [
+         {
+          "a": "set_mark",
+          "name": "after_dialog"
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Первое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поторопись, некоторые студенты уже близки к выполнению задания!"
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну, как успехи по первому заданию? Ты принесла 3 цветка фиалки?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Расскажите еще раз о первом задании экзамена.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да, вот цветы.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_flowers"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Пока нет.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Молодец! Я не думал, что ты так быстро справишься с этим заданием! Вот тебе награда - 30 значков."
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_2": {
+   "title": "Второе задание экзамена",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_1",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Покажите, что вы умеете зарабатывать значков. Сделать это можно, продав цветы на рынке. Думаю, вам не составит труда заработать 50 значков. И не забывайте поливать свои цветы!"
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_money": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "50",
+       "location": "location_1",
+       "name": "money"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "99",
+       "location": "",
+       "name": "water"
+      },
+      {
+       "a": "remove_items",
+       "count": "50",
+       "name": "money"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Второе задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "reset_mark",
+       "name": "cant_buy_water"
+      },
+      {
+       "a": "reset_mark_2",
+       "name": "cant_sell_items"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_money"
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": ""
+      },
+      {
+       "a": "reset_mark",
+       "name": ""
+      },
+      {
+       "a": "reset_mark_2",
+       "name": ""
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": ""
+      },
+      {
+       "a": "start_dialog",
+       "name": ""
+      },
+      {
+       "a": "start_task_path",
+       "location": "",
+       "name": "",
+       "path": ""
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поздравляю с переходом на второе задание, которое проверит ваш навык торговли. Вам необходимо принести 50 значков."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу 50 значков.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Можно узнать подробнее о втором задании?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Второе задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Не стоит мешкать, одна из твоих сокурсниц уже почти собрала всю сумму."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Как успехи? У тебя уже есть 50 значков?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Повторите еще раз, что надо сделать.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да! Я принесла 50 значков",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_money"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Еще нет.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ты отлично справилась со вторым заданием! Даже не дала обойти себя студентам, которые углубленно изучают экономику! Продолжай в том же духе."
+        }
+       },
+       {},
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_3": {
+   "title": "Задание по алхимии",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_2",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Мы хотели дать всем особое удобрение, ускоряющее рост растений. Однако оно закончилось, поэтому вам придется сделать его самим. Инструкцию и необходимые ингредиенты вы найдете в нашей лаборатории."
+      }
+     }
+    ],
+    "result_dialog": [
+     {
+      "actions": [
+       {
+        "a": "set_quest_status_by_path",
+        "location": "location_1",
+        "quest_path": "etap_3",
+        "quest_status": "quest_status_done"
+       }
+      ]
+     }
+    ]
+   },
+   "tasks": {
+    "wait_money": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "350",
+       "location": "location_1",
+       "name": "money"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_exp",
+       "count": "50"
+      },
+      {
+       "a": "add_items",
+       "count": "99",
+       "location": "",
+       "name": "water"
+      },
+      {
+       "a": "remove_items",
+       "count": "350",
+       "name": "money"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Задание по алхимии",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "enable_buy_vegetation",
+       "name": "lotos_1"
+      },
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_bouquets_count",
+       "count": "2",
+       "location": "location_1"
+      },
+      {
+       "a": "set_mark",
+       "name": "product_storage_2"
+      },
+      {
+       "a": "set_mark_2",
+       "name": "shop_ridges"
+      },
+      {
+       "a": "set_mark_4",
+       "name": "water_storage_2"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_money"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Прежде чем перейти к следующему этапу, вам придется выполнить небольшое задание по алхимии. Необходимо приготовить удобрение, которое пригодится вам в дальнейшем."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу удобрение.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object"
+            }
+           ]
+          },
+          {
+           "label": "Можно поточнее насчет создания удобрения?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_3",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "Мне нужно подготовиться.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Задание по алхимии",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Некоторые студенты не забыли, как ты обошла их в прошлом задании, поэтому сейчас они всеми силами стремятся одержать победу. Покажи им, что прошлый выигрыш не случайность!"
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ты готова приступить к изготовлению удобрения?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно узнать подробнее о задании по алхимии?",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да. Я готова приступить.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "etap_3/wait_money"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            },
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object"
+            }
+           ]
+          },
+          {
+           "label": "Нет, я должна подготовиться.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "text"
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_3_next_part": {
+   "title": "Третье задание экзамена\n",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_3",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Третий этап будет нелегким. Мы хотим узнать, как хорошо вы справляетесь с разными видами растений, причем в больших количествах. Вы получите семена нового цветка, а ваши участки будут расширены, чтобы там уместилось больше растений. От вас требуется собрать 350 значков. Составляя букеты для нового ботанического музея и обменивая их на значки академии, вы гораздо быстрее наберете нужную сумму. "
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_money": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "350",
+       "location": "location_1",
+       "name": "money"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_exp",
+       "count": "50"
+      },
+      {
+       "a": "remove_items",
+       "count": "350",
+       "name": "money"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Третье задание экзамена\n",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_money"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Третий этап будет еще сложнее.  Вам нужно показать, что вы неплохо справляетесь с разными видами растений. Для этого соберите 350 значков академии."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я готова приступить.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object"
+            }
+           ]
+          },
+          {
+           "label": "Можно узнать поподробнее?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_3_next_part",
+             "screen": ""
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Третье задание экзамена\n",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поторопись. Некоторые студенты уже принесли нужную сумму."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ты принесла 350 значков?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно узнать подробнее об экзамене?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да. Вот необходимое количество.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_money"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            },
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object"
+            }
+           ]
+          },
+          {
+           "label": "Нет, пока собираю.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Молодец! Ты довольно быстро справилась. Вот тебе в награду книга, думаю, ты найдешь в ней много полезного для себя."
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_4": {
+   "title": "quest_header",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_3_next_part",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "compleated_mini_game_flycatcher": [
+     {
+      "actions": [
+       {
+        "a": "set_mark",
+        "name": "flycatcher_trophy",
+        "conds": [
+         {
+          "c": "have_not_marks",
+          "marks": "flycathcer_skipped"
+         }
+        ]
+       },
+       {
+        "a": "set_quest_status_by_path",
+        "location": "location_1",
+        "quest_path": "etap_4",
+        "quest_status": "quest_status_done"
+       }
+      ]
+     }
+    ],
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Недавно к нам попало редкое растение - мухоловка. Оно знаменито тем, что приманивает и поедает насекомых, тем самым избавляя от проблем с вредителями."
+      }
+     },
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Однако этот экземпляр не встречался с нашими вредителями, а значит, не может их приманивать. И вам предстоит решить этот вопрос. Успеть желательно до цветения, чтобы можно было собрать семена уже адаптированной к нашим условиям мухоловки. Приучить же цветок к нашим насекомым можно, накормив его ими, и для этого вам придется самим приманивать к нему вредителей."
+      }
+     },
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Мы дадим всем студентам особый цветок, который одурманивает вредителей и заставляет ползти к мухоловке. С его помощью вы сможете подманивать насекомых к цветку, чтобы тот их съел. Но следует учитывать, каких насекомых предпочитает мухоловка, иначе вам не добиться ее приучения."
+      }
+     }
+    ]
+   },
+   "tasks": {},
+   "sub_quests": {
+    "talk": {
+     "title": "quest_header",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "play_music_playlist",
+       "play_list_name": "data/music/flycatcher_clip_playlist.txt",
+       "play_type": "random"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "start_dialog_1",
+       "name": "talk_2",
+       "conds": [
+        {
+         "c": "have_marks",
+         "marks": "etap_4_intro"
+        }
+       ]
+      },
+      {
+       "a": "start_dialog_2",
+       "name": "talk_1",
+       "conds": [
+        {
+         "c": "have_marks",
+         "marks": "etap_4_intro"
+        }
+       ]
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {},
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Из-за этого нам пришлось изменить условия четвертого задания. Теперь вам необходимо приручить особый цветок - мухоловку, накормив его вредителями до стадии привыкания."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Продолжайте",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "set_mark",
+             "name": "etap_4_intro"
+            },
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "talk_2",
+             "quest_path": "etap_4/talk",
+             "screen": ""
+            },
+            {
+             "a": "start_dialog_path_1",
+             "location": "location_1",
+             "name": "talk_1",
+             "quest_path": "etap_4/talk"
+            }
+           ]
+          },
+          {
+           "label": "Можно подробнее про мухоловку?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "talk_1": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "text"
+        }
+       }
+      ],
+      "talk_2": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Скажите, когда будете готовы приступить к заданию.  Я дам вам цветок, который поможет приручить мухоловку."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я готова, можно приступать!",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "flycathcer"
+            }
+           ]
+          },
+          {
+           "label": "Мне нужно подготовиться.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          }
+         ]
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {
+      "break_day_loop": {
+       "title": "quest_header",
+       "enabled_at_start": false,
+       "conditions": [
+        {
+         "c": "have_not_vegetations",
+         "count": "1",
+         "name": "muholovka_for_quest"
+        },
+        {
+         "c": "have_not_vegetations_2",
+         "count": "1",
+         "name": "muholovka_1"
+        }
+       ],
+       "actions": [],
+       "activate_actions": [
+        {
+         "a": "set_enciting_mode",
+         "enable": "false"
+        },
+        {
+         "a": "set_farm_day_loop",
+         "value": "false"
+        },
+        {
+         "a": "set_no_producing_flowers_mode",
+         "enable": "false",
+         "location": "location_1"
+        },
+        {
+         "a": "set_no_want_water_flowers_mode",
+         "enable": "false",
+         "location": "location_1"
+        },
+        {
+         "a": "set_pests_key",
+         "key": ""
+        },
+        {
+         "a": "set_quest_status",
+         "name": "break_day_loop_winner",
+         "quest_status": "quest_status_done"
+        },
+        {
+         "a": "set_quest_status_2",
+         "name": "break_day_loop",
+         "quest_status": "quest_status_done"
+        },
+        {
+         "a": "start_dialog_path",
+         "location": "location_1",
+         "name": "not_completed",
+         "quest_path": "etap_4/talk/break_day_loop",
+         "screen": ""
+        }
+       ],
+       "select_actions": [],
+       "dialogs": {
+        "not_completed": [
+         {
+          "say": {
+           "person": "dekan",
+           "text": "text"
+          },
+          "actions": [
+           {
+            "a": "brake_day_loop"
+           }
+          ]
+         }
+        ]
+       },
+       "tasks": {},
+       "sub_quests": {}
+      },
+      "break_day_loop_winner": {
+       "title": "quest_header",
+       "enabled_at_start": false,
+       "conditions": [
+        {
+         "c": "have_vegetations",
+         "count": "1",
+         "name": "muholovka_1"
+        }
+       ],
+       "actions": [],
+       "activate_actions": [
+        {
+         "a": "enable_buy_vegetation",
+         "name": "muholovka_1"
+        },
+        {
+         "a": "set_enciting_mode",
+         "enable": "false"
+        },
+        {
+         "a": "set_farm_day_loop",
+         "value": "false"
+        },
+        {
+         "a": "set_no_producing_flowers_mode",
+         "enable": "false",
+         "location": "location_1"
+        },
+        {
+         "a": "set_no_want_water_flowers_mode",
+         "enable": "false",
+         "location": "location_1"
+        },
+        {
+         "a": "set_pests_key",
+         "key": ""
+        },
+        {
+         "a": "set_quest_status",
+         "name": "break_day_loop_winner",
+         "quest_status": "quest_status_done"
+        },
+        {
+         "a": "set_quest_status_2",
+         "name": "break_day_loop",
+         "quest_status": "quest_status_done"
+        },
+        {
+         "a": "set_quest_status_by_path",
+         "location": "location_1",
+         "quest_path": "etap_4",
+         "quest_status": "quest_status_done"
+        },
+        {
+         "a": "start_dialog_path",
+         "location": "location_1",
+         "name": "finish",
+         "quest_path": "etap_4/talk/break_day_loop_winner",
+         "screen": ""
+        }
+       ],
+       "select_actions": [],
+       "dialogs": {
+        "finish": [
+         {
+          "say": {
+           "person": "dekan",
+           "text": "text"
+          },
+          "actions": [
+           {
+            "a": "brake_day_loop"
+           }
+          ]
+         }
+        ]
+       },
+       "tasks": {},
+       "sub_quests": {}
+      }
+     }
+    },
+    "wait": {
+     "title": "",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_4_1": {
+   "title": "Букеты",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_2",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "student",
+       "text": "На факультете дизайнеров мне задали собрать 7 букетов. У меня пока это плохо получается, а ты обещала помочь."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_bouquets": {
+     "holder": "student",
+     "need": [
+      {
+       "c": "bouqets_selled_counts",
+       "count": "7",
+       "id": "etap_4_1",
+       "location": "location_1"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "2",
+       "location": "",
+       "name": "q_mustaches"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Букеты",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "student"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_bouquets"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "student",
+         "text": "Привет, Айрис!"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Привет."
+        }
+       },
+       {
+        "say": {
+         "person": "student",
+         "text": "Извини, что отвлекаю, но не могла бы ты мне помочь? На факультете дизайнеров задали собрать 7 букетов, а у меня это пока плохо выходит. Поможешь?"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Хорошо, я помогу тебе. Но пора бы уже начать самому собирать букеты!"
+        }
+       },
+       {
+        "say": {
+         "person": "student",
+         "text": "Спасибо. В следующий раз я постараюсь сам справиться."
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "student",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Букеты",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "student"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поторопись, пожалуйста, пока преподаватель не заметил, что это не я собираю."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "student",
+         "text": "Ну как успехи? Ты уже собрала 7 букетов?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Напомни мне про букеты.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "can_complete_task_path",
+             "location": "",
+             "path": ""
+            },
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_bouquets"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_bouquets"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_bouquets"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Пока нет.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "student",
+         "text": "Спасибо тебе большое! Не знаю, чтобы я без тебя делал! Вот, возьми эти усики, которые я недавно нашел, думаю, тебе они больше пригодятся."
+        },
+        "actions": [
+         {
+          "a": "complete_task_path",
+          "location": "location_1",
+          "path": "etap_4_1/wait/wait_bouquets"
+         }
+        ]
+       },
+       {}
+      ]
+     },
+     "tasks": {
+      "wait_bouquets": {
+       "holder": "student",
+       "need": [
+        {
+         "c": "bouqets_selled_counts",
+         "count": "7",
+         "id": "etap_4_1",
+         "location": "location_1"
+        }
+       ],
+       "activate": [],
+       "complete": [
+        {
+         "a": "add_items",
+         "count": "2",
+         "location": "",
+         "name": "q_mustaches"
+        },
+        {
+         "a": "set_quest_status_by_path",
+         "location": "location_1",
+         "quest_path": "etap_4_1",
+         "quest_status": "quest_status_done"
+        }
+       ]
+      }
+     },
+     "holder": "student",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_4_2": {
+   "title": "Дизайнер",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_3",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "trademan",
+       "text": "Да вот я решил заняться еще чем-нибудь, помимо торговли, например, украшением помещений."
+      }
+     },
+     {
+      "say": {
+       "person": "hero",
+       "text": "Надо же! Как интересно. Ну и как успехи?"
+      }
+     },
+     {
+      "say": {
+       "person": "trademan",
+       "text": "Вот решил украсить свою лавку живыми цветами для дня открытия. Мне нужно 10 ночных фиалок и 5 лотосов. А взамен я подарю тебе гидраликус."
+      }
+     },
+     {
+      "say": {
+       "person": "hero",
+       "text": "Интересное предложение! Я принесу вам цветы: очень не терпится увидеть, как вы все украсите."
+      }
+     }
+    ]
+   },
+   "tasks": {},
+   "sub_quests": {
+    "talk": {
+     "title": "Дизайнер",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Приветствую тебя, Айрис! Давно не виделись."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Здравствуйте! А вы к нам какими судьбами?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Понадобилась твоя помощь садовода. Принеси мне, пожалуйста, 10 фиалок полнолуния и 5 голубых лотосов."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу цветы.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите, зачем вам цветы.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_4_2",
+             "screen": ""
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Дизайнер",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "start_task",
+       "name": "wait_flowers"
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Поторопись, пожалуйста! Скоро открытие, и я боюсь, что лавка останется неукрашенной."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Ты принесла 10 ночных фиалок и 5 лотосов для украшения?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Повторите еще раз, зачем вам цветы.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task",
+             "name": "wait_flowers"
+            },
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да! Вот вам цветы, можете украшать и смело открываться!",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task",
+             "name": "wait_flowers"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Пока нет, но я работаю над этим.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Спасибо тебе, Айрис, большое! Я не сомневался, что ты успеешь. Теперь моя лавка привлечет еще больше внимания. Даю тебе в награду гидраликус, как и обещал. В дальнейшем ты сможешь покупать новые улучшения, весьма полезные."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Спасибо, я обязательно к вам загляну!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "А как насчет скидки?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Гм... Ну... ну, конечно же, вам будет скидка! Как постоянным клиентам!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Вот это другое дело! А то хотел отделаться одной мелочью... Эх, торговцы - они и в Африке торговцы! Только и думают, что о выгоде."
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {
+      "wait_flowers": {
+       "holder": "trademan",
+       "need": [
+        {
+         "c": "have_items",
+         "count": "10",
+         "location": "location_1",
+         "name": "p_fialka_2_1"
+        },
+        {
+         "c": "have_items_2",
+         "count": "5",
+         "location": "location_1",
+         "name": "p_lotos_1"
+        }
+       ],
+       "activate": [],
+       "complete": [
+        {
+         "a": "remove_items",
+         "count": "10",
+         "name": "p_fialka_2_1"
+        },
+        {
+         "a": "remove_items_2",
+         "count": "5",
+         "name": "p_lotos_1"
+        },
+        {
+         "a": "set_decoration_level",
+         "level": "1",
+         "location": "location_1",
+         "name": "tree"
+        },
+        {
+         "a": "set_mark",
+         "name": "tree_decoration_by_quest"
+        }
+       ]
+      }
+     },
+     "holder": "trademan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_5": {
+   "title": "Пятое задание",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_4",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    },
+    {
+     "a": "enable_sub_quest_1",
+     "name": "talk_2"
+    },
+    {
+     "a": "set_mark",
+     "name": "need_udobrenie"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {},
+   "sub_quests": {
+    "talk": {
+     "title": "Пятое задание",
+     "enabled_at_start": false,
+     "conditions": [
+      {
+       "c": "have_marks",
+       "marks": "casual"
+      },
+      {
+       "c": "in_town",
+       "location": "location_1"
+      }
+     ],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "С приручением мухоловки, как оказалось, проблем не возникло, однако нам срочно требуется удобрение, которое есть только у дриад. Быстро попасть к ним можно с помощью нашей новой повозки. Если вы согласитесь отправиться к дриадам, то мы дадим вам повозку."
+        }
+       },
+       {
+        "say": {
+         "person": "robin_m",
+         "text": "Хорошо, мы полетим."
+        },
+        "actions": [
+         {
+          "a": "disable_town",
+          "name": "location_1"
+         },
+         {
+          "a": "enable_town",
+          "name": "location_2"
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    },
+    "talk_2": {
+     "title": "Пятое задание",
+     "enabled_at_start": false,
+     "conditions": [
+      {
+       "c": "have_marks",
+       "marks": "hardcore"
+      },
+      {
+       "c": "in_town",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "enable_quest_2",
+       "name": "trademan"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Что ж, приручение мухоловки оказалось делом нетрудным, однако нам срочно требуется удобрение, которое есть только у дриад. К ним можно быстро добраться на нашей новой повозке, но в ней нехватает одной детали."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "И как же нам быть?"
+        }
+       },
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Попробуйте поспрашивать у приезжего торговца: может, он чем-то поможет."
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "trademan": {
+     "title": "Пятое задание",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "enable_sub_quest",
+       "name": "talk"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {
+      "talk": {
+       "title": "Пятое задание",
+       "enabled_at_start": false,
+       "conditions": [],
+       "actions": [
+        {
+         "a": "reg_quest_on_holder",
+         "holder_name": "trademan"
+        }
+       ],
+       "activate_actions": [],
+       "select_actions": [
+        {
+         "a": "enable_quest",
+         "name": "wait"
+        },
+        {
+         "a": "set_this_quest_status",
+         "quest_status": "quest_status_done"
+        },
+        {
+         "a": "start_dialog",
+         "name": "talk"
+        }
+       ],
+       "dialogs": {
+        "talk": [
+         {
+          "say": {
+           "person": "hero",
+           "text": "Мне сказали, что у вас может быть необходимая деталь для новой экспериментальной повозки?"
+          }
+         },
+         {
+          "say": {
+           "person": "trademan",
+           "text": "Да. Однако я хочу за нее 750 значков. Собираюсь выменять их на кое-какой товар."
+          }
+         }
+        ]
+       },
+       "tasks": {},
+       "holder": "trademan",
+       "sub_quests": {}
+      },
+      "wait": {
+       "title": "Пятое задание",
+       "enabled_at_start": false,
+       "conditions": [],
+       "actions": [
+        {
+         "a": "reg_quest_on_holder",
+         "holder_name": "trademan"
+        }
+       ],
+       "activate_actions": [
+        {
+         "a": "start_task",
+         "name": "wait_money"
+        }
+       ],
+       "select_actions": [
+        {
+         "a": "start_dialog",
+         "name": "wait"
+        }
+       ],
+       "dialogs": {
+        "no": [
+         {
+          "say": {
+           "person": "trademan",
+           "text": "Думаю, вам стоит поторопиться."
+          }
+         }
+        ],
+        "wait": [
+         {
+          "say": {
+           "person": "trademan",
+           "text": "Ты принесла 750 значков?"
+          }
+         },
+         {
+          "buttons": {
+           "caption": "Выберите вариант:",
+           "list": [
+            {
+             "label": "Вот деньги.",
+             "can_skip": true,
+             "conds": [
+              {
+               "c": "can_complete_task",
+               "name": "wait_money"
+              }
+             ],
+             "actions": [
+              {
+               "a": "complete_task",
+               "name": "wait_money"
+              },
+              {
+               "a": "set_quest_status_by_path",
+               "location": "location_1",
+               "quest_path": "etap_5/trademan",
+               "quest_status": "quest_status_done"
+              },
+              {
+               "a": "start_dialog",
+               "name": "yes"
+              }
+             ]
+            },
+            {
+             "label": "Еще нет.",
+             "can_skip": true,
+             "conds": [],
+             "actions": [
+              {
+               "a": "start_dialog",
+               "name": "no"
+              }
+             ]
+            }
+           ]
+          }
+         }
+        ],
+        "yes": [
+         {
+          "say": {
+           "person": "trademan",
+           "text": "Замечательно! Вот ваша деталь, теперь можете починить повозку."
+          },
+          "actions": [
+           {
+            "a": "disable_town",
+            "name": "location_1"
+           },
+           {
+            "a": "enable_town",
+            "name": "location_2"
+           }
+          ]
+         }
+        ]
+       },
+       "tasks": {
+        "wait_money": {
+         "holder": "trademan",
+         "need": [
+          {
+           "c": "have_items",
+           "count": "750",
+           "location": "location_1",
+           "name": "money"
+          }
+         ],
+         "activate": [],
+         "complete": [
+          {
+           "a": "add_items",
+           "count": "99",
+           "location": "",
+           "name": "water"
+          },
+          {
+           "a": "remove_items",
+           "count": "750",
+           "name": "money"
+          }
+         ]
+        }
+       },
+       "holder": "trademan",
+       "sub_quests": {}
+      }
+     }
+    },
+    "wait": {
+     "title": "Пятое задание",
+     "enabled_at_start": false,
+     "conditions": [
+      {
+       "c": "have_marks",
+       "marks": "udobrenie_done"
+      },
+      {
+       "c": "in_town",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "wait": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Вот и мы, и с нужным вам удобрением."
+        }
+       },
+       {
+        "say": {
+         "person": "dekan_mirrored",
+         "text": "Молодцы! Даром времени не теряли и все необходимое доставили в срок. Теперь семена мигом прорастут."
+        },
+        "actions": [
+         {
+          "a": "set_quest_status_by_path",
+          "location": "location_1",
+          "quest_path": "etap_5",
+          "quest_status": "quest_status_done"
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {
+      "udobrenie": {
+       "holder": "dekan",
+       "need": [],
+       "activate": [],
+       "complete": []
+      }
+     },
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_6": {
+   "title": "Шестое задание экзамена",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_5",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Это задание экзаменов будет сложным. Не всех вредителей поймали, поэтому ожидайте непрошенных гостей. Ну а значков пойдут  на восстановление клеток, в которых жили насекомые, а также участков, которым был нанесен ущерб."
+      }
+     },
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Всем студентам необходимо сдать по 500 значков. Помимо этого, мы хотим проверить ваши дизайнерские навыки. Теперь вы сможете украшать букеты, и тем самым увеличивать их стоимость. Думаю также, вам не помешают семена еще одного  растения, цветы которого очень ценятся. Из них получаются красивые букеты."
+      }
+     }
+    ],
+    "more_1": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Это задание экзамена будет сложным: поймали  не всех  вредителей, поэтому ожидайте непрошенных гостей. Кроме того, нужно восстановить клетки, в которых они жили, а также некоторые участки, которым был нанесен ущерб."
+      }
+     },
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Поэтому всем студентам необходимо сдать по 500 значков. Так как тебе, Айрис, помогает Робин, для вас требования удваиваются. Вдобавок мы хотим проверить ваши дизайнерские навыки, поэтому  у вас появится возможность украшать букеты, а это, в свою очередь, увеличит их стоимость. Думаю также, вам не помешают семена еще одного  растения, цветы которого очень ценятся. Из них выходят красивые букеты."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_money": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "1000",
+       "location": "location_1",
+       "name": "money"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "1",
+       "location": "",
+       "name": "q_butterfly_wings"
+      },
+      {
+       "a": "add_items_2",
+       "count": "1",
+       "location": "",
+       "name": "q_butterfly_wings_2"
+      },
+      {
+       "a": "add_items_3",
+       "count": "1",
+       "location": "",
+       "name": "q_butterfly_wings_3"
+      },
+      {
+       "a": "add_items_4",
+       "count": "99",
+       "location": "",
+       "name": "water"
+      },
+      {
+       "a": "remove_items",
+       "count": "1000",
+       "name": "money"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Шестое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "disable_buy_vegetation",
+       "name": "muholovka_1"
+      },
+      {
+       "a": "enable_buy_vegetation",
+       "name": "orhideya_1"
+      },
+      {
+       "a": "enable_buy_vegetation_2",
+       "name": "muholovka_1"
+      },
+      {
+       "a": "enable_helper"
+      },
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_bouquets_count",
+       "count": "4",
+       "location": "location_1"
+      },
+      {
+       "a": "set_decoration_level",
+       "level": "1",
+       "location": "location_1",
+       "name": "robin_relax"
+      },
+      {
+       "a": "set_mark",
+       "name": "water_storage_3"
+      },
+      {
+       "a": "set_mark_2",
+       "name": "product_storage_3"
+      },
+      {
+       "a": "set_mark_3",
+       "name": "shop_dropped_bug_items"
+      },
+      {
+       "a": "set_mark_4",
+       "name": "timed_bouquet_enabled"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_task_path",
+       "location": "location_1",
+       "name": "wait_money",
+       "path": "etap_6"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поздравляю всех участников с получением в свою коллекцию мухоловки, но вас ждет следующее, пятое, задание. Вам нужно заработать 500 значков в условиях повышенной активности вредителей."
+        }
+       },
+       {},
+       {},
+       {
+        "say": {
+         "person": "dekan",
+         "text": ""
+        },
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я справлюсь и с этим заданием.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_6",
+             "screen": ""
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Робин, а  ты что здесь делаешь?"
+        }
+       },
+       {
+        "say": {
+         "person": "robin",
+         "text": "Я прилетел тебе помогать!"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Но кто тебе разрешил? Это же экзамены, тебе нельзя!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin",
+         "text": "Спокойно! Я договорился! Во-первых, я сказал, что ты боишься слизняков, а во-вторых, чтобы было честно, для тебя удвоили требования к выполнению заданий!"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "ЧТО?"
+        }
+       },
+       {
+        "say": {
+         "person": "robin",
+         "text": "Да ладно, мы же вдвоем - быстренько справимся!"
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Шестое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну, не медли с этим, покажи всем, как ты справляешься с вредителями. А насчет инцидента с вредителями, думаю, скоро все прояснится."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну как дела, Айрис и Робин? Вы  принесли 1000 значков академии?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите варианты:",
+         "list": [
+          {
+           "label": "Расскажите еще раз, что надо сделать.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more_1"
+            }
+           ]
+          },
+          {
+           "label": "Вот необходимая сумма!",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_money"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Собираем пока. Вредители сильно мешают.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            },
+            {
+             "a": "start_root_dialog",
+             "name": ""
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Молодцы, быстро справились! И показали всем, что вам не страшны вредители в любых количествах! Но, прежде чем начать финальное задание, хочу сказать тебе, Айрис, что один из преподавателей разглядел в тебе скрытые возможности и хочет провести кое-какой тест. Преподавателя зовут Пелегений. Отыщи его, и тогда узнаешь все подробности. А за успешное выполнение пятого задания возьми эти крылья. Думаю, ты найдешь им применение."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Спасибо большое! Я найду преподавателя."
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_6_1": {
+   "title": "Эксклюзивное оружие",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_5",
+     "status": "quest_status_done"
+    },
+    {
+     "c": "quest_status_2",
+     "location": "location_1",
+     "path": "etap_4_2",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "trademan",
+       "text": "Одному из клиентов понравилось, как украшена моя лавка, и он захотел себе нечто подобное. А для этого мне понадобятся 5 фиалок полнолуния, 5 голубых лотосов и 10 орхидей. А в награду ты получишь эксклюзивное оружие."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_flowers": {
+     "holder": "trademan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "5",
+       "location": "location_1",
+       "name": "p_fialka_3_1"
+      },
+      {
+       "c": "have_items_2",
+       "count": "5",
+       "location": "location_1",
+       "name": "p_lotos_2_1"
+      },
+      {
+       "c": "have_items_3",
+       "count": "10",
+       "location": "location_1",
+       "name": "p_orhideya_1"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_weapon",
+       "name": "rogatina"
+      },
+      {
+       "a": "remove_items",
+       "count": "5",
+       "name": "p_fialka_3_1"
+      },
+      {
+       "a": "remove_items_2",
+       "count": "5",
+       "name": "p_lotos_2_1"
+      },
+      {
+       "a": "remove_items_3",
+       "count": "10",
+       "name": "p_orhideya_1"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Эксклюзивное оружие",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_flowers"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Ну как там дела с открытием?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Все хорошо! Однако снова нужна твоя помощь, теперь мне необходимо 5  фиалок полнолуния, 5 голубых лотосов и 10 орхидей. В награду ты получишь эксклюзивное оружие."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу цветы.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Эксклюзивное оружие",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "more": [
+       {}
+      ],
+      "no": [
+       {
+        "say": {
+         "person": "trademan_mirrored",
+         "text": "Как будет все - приносите."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "trademan_mirrored",
+         "text": "У тебя уже есть 5 фиалок полнолуния, 5 голубых лотосов и 10 орхидей?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Вот, возьмите.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "auto_apply": "true",
+             "location": "location_1",
+             "path": "etap_6_1/wait_flowers"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Нет. Возникли некоторые трудности.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "trademan_mirrored",
+         "text": "Замечательно! Теперь я могу выполнить заказ. А вот и ваше эксклюзивное оружие - рогатина!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "ЧТО?! РОГАТИНА?! И ЭТО ВЫ НАЗЫВАЕТЕ ЭКСКЛЮЗИВНЫМ ОРУЖИЕМ?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan_mirrored",
+         "text": "Конечно! Я не понимаю, что вы имеете против рогатины? В древние времена с ней успешно охотились на медведей!"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Ну ладно, не будем спорить - посмотрим эту рогатину в деле."
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "В древности... в глубокой древности мамонтов вообще камнями  забивали... Так что теперь? Переходить на это антикварное оружие? Эх... торговцы... этим все сказано!"
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_6_2": {
+   "title": "Поймать вредителей!",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_5",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "traveller",
+       "text": "Я хотел бы получить несколько экземпляров слизней и тараканов. Думаю, штуки по 4 хватит. Для этого я обработаю твое оружие  специальной жидкостью, которая будет усыплять насекомых, после того как ты нанесешь несколько ударов."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "sleep_bugs": {
+     "holder": "traveller",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "4",
+       "location": "location_1",
+       "name": "cockroach_sleep"
+      },
+      {
+       "c": "have_items_2",
+       "count": "4",
+       "location": "location_1",
+       "name": "slug_sleep"
+      }
+     ],
+     "activate": [
+      {
+       "a": "enable_bug_item",
+       "count": "4",
+       "item": "cockroach_sleep"
+      },
+      {
+       "a": "enable_bug_item_2",
+       "count": "4",
+       "item": "slug_sleep"
+      },
+      {
+       "a": "set_pests_key",
+       "key": "vred"
+      }
+     ],
+     "complete": [
+      {
+       "a": "remove_items",
+       "count": "4",
+       "name": "cockroach_sleep"
+      },
+      {
+       "a": "remove_items_2",
+       "count": "4",
+       "name": "slug_sleep"
+      },
+      {
+       "a": "set_mark",
+       "name": "well_1"
+      },
+      {
+       "a": "set_mark_2",
+       "name": "well_2"
+      },
+      {
+       "a": "set_mark_3",
+       "name": "well_3"
+      },
+      {
+       "a": "set_pests_key",
+       "key": ""
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Поймать вредителей!",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "traveller"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "sleep_bugs"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "traveller",
+         "text": "Айрис! Какая встреча! Рад тебя видеть!"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Я тоже рада вас видеть! Какими судьбами к нам?"
+        }
+       },
+       {
+        "say": {
+         "person": "traveller",
+         "text": "Я тут проездом. А к тебе заглянул за помощью. Мне нужны слизни и тараканы, по 4 шт. каждого."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я добуду вам необходимые экземпляры.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "traveller",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Поймать вредителей!",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "traveller"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Но мы обязательно справимся!"
+        }
+       },
+       {
+        "say": {
+         "person": "traveller",
+         "text": "Жду вас с необходимыми экземплярами."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "traveller",
+         "text": "Ну, как обстоят дела с поимкой насекомых? У вас уже есть по 4 таракана и слизня?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно узнать поподробнее?",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "sleep_bugs"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да! Вот ваши вредители.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "sleep_bugs"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "etap_6_2/sleep_bugs"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Пока собираем. Это оказалось не так уж и просто.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "А зачем они вам понадобились?"
+        }
+       },
+       {
+        "say": {
+         "person": "traveller",
+         "text": "Спасибо вам большое, Айрис и Робин. Вредители мне нужны для одних экспериментов, о которых я расскажу вам позже. А в награду возьмите эти чертежи, которые я нашел в своих путешествиях. По ним вы сможет построить у себя на участке фонтан."
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "traveller",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_6_3": {
+   "title": "Огненный кристалл",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_5",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "gremlin",
+       "text": "Я много путешествую и занимаюсь торговлей эксклюзивными, можно даже сказать, магическими товарами. Недавно я достал огненный кристалл. По преданиям, дракон, который проглотит его, обретет особую силу. Вот я и решил отдать его вам за небольшую услугу."
+      }
+     },
+     {
+      "say": {
+       "person": "gremlin",
+       "text": "Я достал рецепт одного специфического эликсира. Для его изготовления мне необходимы следующие цветы: 7 сапфировых лотосов и 5 желтых орхидей. Принесете мне все необходимое - получите кристалл."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_flowers": {
+     "holder": "gremlin",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "5",
+       "location": "location_1",
+       "name": "p_orhideya_2_1"
+      },
+      {
+       "c": "have_items_2",
+       "count": "7",
+       "location": "location_1",
+       "name": "p_lotos_3_1"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "remove_items",
+       "count": "5",
+       "name": "p_orhideya_2_1"
+      },
+      {
+       "a": "remove_items_2",
+       "count": "7",
+       "name": "p_lotos_3_1"
+      },
+      {
+       "a": "set_mark",
+       "name": "have_global_shop"
+      },
+      {
+       "a": "set_robin_fire",
+       "value": "true"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Огненный кристалл",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "gremlin"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_flowers"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Приветствую тебя, Айрис."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Здравствуйте. Мы знакомы?"
+        }
+       },
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Я Тоби, торговец антикварными вещичками. Мне сказали, что ты можешь помочь. Будь добра, вырасти для меня 7 сапфировых лотосов и 5 желтых орхидей. А уж я в долгу не останусь."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, я принесу цветы.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "gremlin",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Огненный кристалл",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "gremlin"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Поторопитесь. Скоро поменяется ветер - и мне нужно будет улетать."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Вы принесли мне 7 сапфировых лотосов и 5 желтых орхидей?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Повторите еще раз задание.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да. Вот все необходимое.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "etap_6_3/wait_flowers"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Нет. Еще выращиваем.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Вот спасибо! Вы мне очень помогли, но и я в долгу не останусь. Вот вам кристалл, Робину от него будет гораздо больше пользы, чем мне. Кстати, после экзаменов можете заглянуть в мой летающий магазин, думаю, вы там найдете много чего интересного!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Спасибо за кристалл! Теперь я стану еще сильнее!"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Спасибо Тоби, мы обязательно заглянем. Робин!  Осторожнее! Не глотай целиком, а прожуй сначала! Не хватало тебя еще откачивать здесь, после того как подавишься!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin",
+         "text": "Фсе хофошо! Не вофнуйся! Я остофожно буду гвотать!"
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "gremlin",
+     "sub_quests": {}
+    }
+   }
+  },
+  "etap_7": {
+   "title": "Седьмое задание экзамена",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_6",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "have_empty_ridge": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Я посадил у вас на участке энгимус, пожалуйста, будьте с ним осторожнее."
+      },
+      "actions": [
+       {
+        "a": "add_vegetation",
+        "name": "engimus_1"
+       }
+      ]
+     }
+    ],
+    "have_not_empty_ridge": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "К сожалению, у тебя нет свободной грядки. Возвращайся ко мне, как освободишь одну."
+      }
+     }
+    ],
+    "lost_engimus": [
+     {
+      "say": {
+       "person": "dekan_mirrored",
+       "text": "Не расстраивайся, вот тебе новый цветок, только, пожалуйста, с этим будь предельно осторожна."
+      },
+      "actions": [
+       {
+        "a": "add_vegetation",
+        "name": "engimus_1"
+       }
+      ]
+     }
+    ],
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Вам предстоит вырастить уникальный цветок - энгимус.  Это довольно требовательное к уходу растение. Чтобы оно расцвело, его нужно часто поливать, - иначе ждать придется очень долго. Поэтому советую запасти побольше воды и не скупиться на полив энгимуса."
+      }
+     }
+    ],
+    "more_1": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "Ой, я старый растяпа! Я забыл, что этот хрупкий и капризный цветок быстро вянет и портится, если его не поместить в специальную хрустальную сферу. Ее можно обменять на 750 значков академии. Ну а для вас - на 1500 соответственно."
+      }
+     }
+    ],
+    "new_engimus": [
+     {}
+    ],
+    "wait_1": [
+     {}
+    ]
+   },
+   "tasks": {
+    "wait_flower_1": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_marks",
+       "marks": "engimus_product_fake"
+      }
+     ],
+     "activate": [
+      {
+       "a": "set_grab_product_mark_mode",
+       "value": "true"
+      },
+      {
+       "a": "set_pests_key",
+       "key": "engimus"
+      }
+     ],
+     "complete": [
+      {
+       "a": "remove_vegetation",
+       "name": "engimus_1"
+      },
+      {
+       "a": "remove_vegetation_2",
+       "name": "engimus_2"
+      },
+      {
+       "a": "remove_vegetation_3",
+       "name": "engimus_3"
+      },
+      {
+       "a": "set_grab_product_mark_mode",
+       "value": "false"
+      },
+      {
+       "a": "set_pests_key",
+       "key": ""
+      }
+     ]
+    },
+    "wait_flowers": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_marks",
+       "marks": "engimus_product_fake"
+      }
+     ],
+     "activate": [
+      {
+       "a": "add_vegetation",
+       "name": "engimus_1"
+      },
+      {
+       "a": "quest_enable_by_path",
+       "location": "location_1",
+       "quest_path": "etap_7/wait"
+      },
+      {
+       "a": "set_grab_product_mark_mode",
+       "value": "true"
+      },
+      {
+       "a": "set_pests_key",
+       "key": "engimus"
+      }
+     ],
+     "complete": [
+      {
+       "a": "quest_enable_by_path",
+       "location": "location_1",
+       "quest_path": "etap_7/wait_1"
+      },
+      {
+       "a": "remove_vegetation",
+       "name": "engimus_1"
+      },
+      {
+       "a": "remove_vegetation_2",
+       "name": "engimus_2"
+      },
+      {
+       "a": "remove_vegetation_3",
+       "name": "engimus_3"
+      },
+      {
+       "a": "reset_mark",
+       "name": "engimus_product_fake"
+      },
+      {
+       "a": "set_grab_product_mark_mode",
+       "value": "false"
+      },
+      {
+       "a": "set_pests_key",
+       "key": ""
+      },
+      {
+       "a": "set_quest_status_by_path",
+       "location": "location_1",
+       "quest_path": "etap_7/wait",
+       "quest_status": "quest_status_done"
+      }
+     ]
+    },
+    "wait_money": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "1500",
+       "location": "location_1",
+       "name": "money"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "99",
+       "location": "",
+       "name": "water"
+      },
+      {
+       "a": "quest_enable_by_path",
+       "location": "location_1",
+       "quest_path": "etap_7/wait_2"
+      },
+      {
+       "a": "remove_items",
+       "count": "1500",
+       "name": "money"
+      },
+      {
+       "a": "reset_mark",
+       "name": "engimus_product_fake"
+      },
+      {
+       "a": "set_quest_status_by_path",
+       "location": "location_1",
+       "quest_path": "etap_7/wait_1",
+       "quest_status": "quest_status_done"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Седьмое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "quest_enable_by_path",
+       "location": "location_1",
+       "quest_path": "etap_7/wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_root_dialog",
+       "name": "have_empty_ridge"
+      },
+      {
+       "a": "start_root_dialog_2",
+       "name": "have_not_empty_ridge"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_flowers"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Молодцы все, кто справился с этим заданием! Мы провели небольшое расследование и пришли к выводу, что вредителей выпустил вовсе не кто-то из студентов, а, скорее всего, некое животное. Приношу всем свои извинения за подозрения."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "..."
+        }
+       },
+       {
+        "say": {
+         "person": "dekan",
+         "text": "..."
+        }
+       },
+       {
+        "say": {
+         "person": "dekan_mirrored",
+         "text": "Итак, вы дошли до финального задания нашего экзамена! Вам необходимо вырастить особое растение - цветок энгимус."
+        },
+        "buttons": {
+         "caption": "",
+         "list": [
+          {
+           "label": "",
+           "can_skip": false,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_1"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": ""
+        },
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я принесу энгимус.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Расскажите подробнее.",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_7",
+             "screen": ""
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "say": {
+         "person": "robin",
+         "text": "А воду, видимо, придется таскать мне…"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Ну, думаю, ты же не допустишь того, чтобы девушка сама носила тяжелые ведра с водой? Кроме того, ты сам напросился мне в помощники."
+        }
+       },
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Вы готовы приступить к финальному заданию экзамена?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Да, я готова",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "do_select"
+            }
+           ]
+          },
+          {
+           "label": "Нет, мне нужно немного времени.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Седьмое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Я с нетерпением жду от вас хороших результатов! Некоторые из студентов хотят обойти тебя хотя бы в финальном задании, стараются изо всех сил."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Вы принесли энгимус?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно подробнее о финальном задании экзамена?",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_7",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "Да, мы вырастили его и сорвали, но он почему-то сразу завял!",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_path",
+             "location": "location_1",
+             "path": "etap_7/wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "etap_7/wait_flowers"
+            },
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "talk",
+             "quest_path": "etap_7/wait_1",
+             "screen": ""
+            },
+            {
+             "a": "start_task_path",
+             "location": "location_1",
+             "name": "wait_money",
+             "path": "etap_7"
+            }
+           ]
+          },
+          {
+           "label": "Цветок погиб. Что мне делать?",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "no",
+             "quest_path": "etap_7/wait",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "have_not_vegetations",
+             "count": "1",
+             "name": "engimus_1"
+            },
+            {
+             "c": "have_not_vegetations_all_from_list",
+             "count": "1",
+             "name": "engimus_1; engimus_2; engimus_3"
+            }
+           ],
+           "actions": [
+            {
+             "a": "add_vegetation",
+             "name": "engimus_1"
+            },
+            {
+             "a": "start_root_dialog",
+             "name": "lost_engimus"
+            },
+            {
+             "a": "start_root_dialog_1",
+             "name": "have_not_empty_ridge"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "wait_1": [
+       {}
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "text"
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    },
+    "wait_1": {
+     "title": "Седьмое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait_1"
+      },
+      {
+       "a": "start_task_path",
+       "location": "location_1",
+       "name": "wait_money",
+       "path": "etap_7"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Надеюсь, эта трудность вас не остановит!"
+        }
+       }
+      ],
+      "talk": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ой, я старый растяпа! Забыл, что этот хрупкий и капризный цветок быстро вянет и портится, если его не поместить в специальную хрустальную сферу. Вы с Робином можете получить ее за 1500значков."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Хорошо, мы соберем значков для сферы."
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Надеюсь, вы больше ничего не забыли!"
+        }
+       }
+      ],
+      "wait_1": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Вы принесли 1500 значков?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно повторить задание?",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more_1",
+             "quest_path": "etap_7",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "Да, вот они!",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_path",
+             "location": "location_1",
+             "path": "etap_7/wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "etap_7/wait_money"
+            },
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "yes",
+             "quest_path": "etap_7/wait_1",
+             "screen": ""
+            },
+            {
+             "a": "start_task_path",
+             "location": "location_1",
+             "name": "wait_flower_1",
+             "path": "etap_7"
+            }
+           ]
+          },
+          {
+           "label": "Пока собираем!",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "no",
+             "quest_path": "etap_7/wait_1",
+             "screen": ""
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Молодцы! Айрис, возьми эту сферу и принеси мне цветок энгимуса."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Хорошо, мы скоро принесем его."
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Вы и моргнуть не успеете!"
+        },
+        "actions": [
+         {
+          "a": "add_vegetation",
+          "name": "engimus_1"
+         },
+         {
+          "a": "start_dialog_path",
+          "location": "location_1",
+          "name": "have_empty_ridge",
+          "quest_path": "etap_7",
+          "screen": ""
+         },
+         {
+          "a": "start_dialog_path_2",
+          "location": "location_1",
+          "name": "have_not_empty_ridge",
+          "quest_path": "etap_7",
+          "screen": ""
+         },
+         {
+          "a": "start_script_func",
+          "name": "start_engiums_quest_part_two"
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    },
+    "wait_2": {
+     "title": "Седьмое задание экзамена",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait_2"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_flower_1"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поторопись, Айрис, ты же гордость академии!"
+        }
+       }
+      ],
+      "wait_2": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну, как теперь обстоят дела с энгимусом?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Повторите задание еще раз.",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flower_1"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "more",
+             "quest_path": "etap_7",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "Все хорошо - вот цветок!",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_flower_1"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_flower_1"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "yes",
+             "quest_path": "etap_7/wait_2",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "Пока еще нет, это оказалась чуть сложнее, чем мы предполагали!",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog_path",
+             "location": "location_1",
+             "name": "no",
+             "quest_path": "etap_7/wait_2",
+             "screen": ""
+            }
+           ]
+          },
+          {
+           "label": "Мы потеряли цветок, что нам делать?",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "have_not_vegetations_all_from_list",
+             "count": "1",
+             "name": "engimus_1; engimus_2; engimus_3"
+            }
+           ],
+           "actions": [
+            {
+             "a": "add_vegetation",
+             "name": "engimus_1"
+            },
+            {
+             "a": "start_root_dialog",
+             "name": "lost_engimus"
+            },
+            {
+             "a": "start_root_dialog_1",
+             "name": "have_not_empty_ridge"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Я же говорил, что мы лучшие!"
+        }
+       },
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Поздравляю! Вы вдвоем, несмотря на трудности и повышенные требования, показали, что действительно являетесь лучшими цветоводами, а ты, Айрис, лучшая выпускница нашей академии в этом году."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Спасибо вам большое. Я старалась."
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "И я тоже!"
+        },
+        "actions": [
+         {
+          "a": "close_app",
+          "conds": [
+           {
+            "c": "is_survey",
+            "enable": "true"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "for_cart": {
+   "title": "Повозка",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "have_marks",
+     "marks": "casual; need_cart_loc2"
+    },
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_2",
+     "path": "cart",
+     "status": "quest_status_active"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {},
+   "sub_quests": {
+    "talk": {
+     "title": "Повозка",
+     "enabled_at_start": true,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "set_mark",
+       "name": "cart"
+      },
+      {
+       "a": "set_root_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Здравствуйте! Я снова к вам. Дриадам очень понравилась повозка, на которой мы к ним приезжали, и они захотели себе такую же. Поможете нам в этом?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Хорошо"
+        },
+        "actions": [
+         {
+          "a": "set_mark",
+          "name": "cart"
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "for_cart_hardcore": {
+   "title": "Повозка",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "have_marks",
+     "marks": "hardcore; need_cart_loc2"
+    },
+    {
+     "c": "in_town",
+     "location": "location_1"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_2",
+     "path": "cart",
+     "status": "quest_status_active"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "hero",
+       "text": "Дриадам очень понравилась повозка, на которой мы к ним приезжали, и они захотели такую и себе. Могли бы вы нам помочь в этом?"
+      }
+     },
+     {
+      "say": {
+       "person": "trademan",
+       "text": "Почему бы и нет? Правда, обойдется это вам в 3000 значков академии. Такие повозки нынче редкость."
+      }
+     },
+     {
+      "say": {
+       "person": "robin_mirrored",
+       "text": "Сколько?! Мы же за прошлую в 3 раза меньше платили!"
+      }
+     },
+     {
+      "say": {
+       "person": "trademan",
+       "text": "Ну, спрос диктует цену. Товар очень редкий, как я уже говорил."
+      }
+     },
+     {
+      "say": {
+       "person": "hero",
+       "text": "Хорошо, мы принесем вам необходимую сумму."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_money": {
+     "holder": "trademan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "3000",
+       "location": "location_1",
+       "name": "money"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "remove_items",
+       "count": "3000",
+       "name": "money"
+      },
+      {
+       "a": "set_mark",
+       "name": "cart"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Повозка",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_money"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Здравствуйте! Я снова к вам. Дриадам очень понравилась повозка, на которой мы к ним приезжали, и они захотели себе такую же. Поможете нам в этом?"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Почему бы и нет? Правда, обойдется это вам в 3000 значков академии. Такие повозки нынче редкость."
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "Сколько?! Мы же за прошлую в 3 раза меньше платили!"
+        }
+       },
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Ну, спрос диктует цену. Товар очень редкий, как я уже говорил."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Хорошо, мы принесем вам необходимую сумму.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Можно узнать подробнее?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Повозка",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "trademan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "trademan",
+         "text": "Не мешкайте. На такой товар покупателя сейчас найти очень легко."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну как? Вы принесли значки?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно поподробнее?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Да, вот вся необходимая сумма.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_money"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "wait_money"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "К сожалению, пока нет.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Замечательно, вот ваша повозка!"
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "trademan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "global_shop": {
+   "title": "Летающий магазин",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_7",
+     "status": "quest_status_done"
+    },
+    {
+     "c": "quest_status_2",
+     "location": "location_1",
+     "path": "etap_6_3",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "gremlin",
+       "text": "Так как я много путешествую и редко бываю на одном месте, для удобства связи со мной есть особое зеркало. С помощью него ты всегда сможешь заказать нужный тебе предмет. И цена у него пустяковая - всего 1,000 значков. Насобирав всю сумму, отправляйся на мой корабль и там сможешь купить его."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "magic_mirror": {
+     "holder": "gremlin",
+     "need": [
+      {
+       "c": "have_global_shop_item",
+       "item_name": "magic_mirror"
+      }
+     ],
+     "activate": [
+      {
+       "a": "set_mark",
+       "name": "have_global_shop"
+      }
+     ],
+     "complete": []
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Летающий магазин",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "gremlin"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_mark",
+       "name": "have_global_shop"
+      },
+      {
+       "a": "set_quest_status_by_path",
+       "location": "location_1",
+       "quest_path": "global_shop",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "magic_mirror"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Айрис, поздравляю со cдачей экзамена!"
+        }
+       },
+       {},
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "gremlin",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Летающий магазин",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "gremlin"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "wait": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Ты купила зеркало?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Да.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "magic_mirror"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_root_task",
+             "name": "magic_mirror"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "А можно поподробнее?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Пока что нет.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "gremlin",
+         "text": "Поздравляю с удачным приобретением! Теперь ты всегда сможешь связаться со мной и купить нужный тебе предмет."
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "gremlin",
+     "sub_quests": {}
+    }
+   }
+  },
+  "hidden_potential": {
+   "title": "Скрытый потенциал",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_6",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {
+    "more": [
+     {
+      "say": {
+       "person": "dekan",
+       "text": "В записке, найденной мною, говорится, что тебе нужно сделать. Собери 10 цветков золотистой орхидеи, затем завари из них чай и выпей. Если Пелегений не ошибся, это выявит твои скрытые возможности."
+      }
+     }
+    ]
+   },
+   "tasks": {
+    "wait_flowers": {
+     "holder": "dekan",
+     "need": [
+      {
+       "c": "have_items",
+       "count": "10",
+       "location": "location_1",
+       "name": "p_orhideya_3_1"
+      }
+     ],
+     "activate": [],
+     "complete": [
+      {
+       "a": "remove_items",
+       "count": "10",
+       "name": "p_orhideya_3_1"
+      },
+      {
+       "a": "set_geather_magic",
+       "value": "true"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Скрытый потенциал",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_task_path",
+       "location": "location_1",
+       "name": "wait_flowers",
+       "path": "hidden_potential"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Прошу прощения, декан, но я не могу найти преподавателя Пелегения."
+        }
+       },
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Я сам его уже не видел некоторое время. Но я нашел его записку, где он объясняет, что тебе нужно сделать. Собери 10 цветков золотистой орхидеи, затем завари из них чай и выпей. Если Пелегений не ошибся, это выявит твои скрытые возможности."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я выполню все указания.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Можно повторить задание?",
+           "can_skip": false,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Скрытый потенциал",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "start_dialog",
+       "name": "wait"
+      }
+     ],
+     "dialogs": {
+      "no": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну, торопить не буду, это лишь предположения Пелегения. Хотя он обычно оказывается прав..."
+        }
+       }
+      ],
+      "wait": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Ну, как успехи?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Можно повторить задание?",
+           "can_skip": false,
+           "conds": [
+            {
+             "c": "cant_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "start_root_dialog",
+             "name": "more"
+            }
+           ]
+          },
+          {
+           "label": "Я собрала цветы, заварила чай и выпила.",
+           "can_skip": true,
+           "conds": [
+            {
+             "c": "can_complete_task_root",
+             "name": "wait_flowers"
+            }
+           ],
+           "actions": [
+            {
+             "a": "complete_task_path",
+             "location": "location_1",
+             "path": "hidden_potential/wait_flowers"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            },
+            {
+             "a": "start_dialog",
+             "name": "yes"
+            }
+           ]
+          },
+          {
+           "label": "Пока еще никак.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_dialog",
+             "name": "no"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "yes": [
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Да? Ну и как? Что-нибудь произошло? Ты чувствуешь изменения?"
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Знаете... Мне кажется, как бы дико это не звучало,  я научилась собирать цветы силой мысли... Правда, это довольно утомительное занятие."
+        }
+       },
+       {
+        "say": {
+         "person": "dekan",
+         "text": "Надо же! В тебе был скрыт древний дар, позволяющий контактировать с цветами с помощью мысли! Это ценный дар - развивай его, и ты сможешь достичь новых возможностей, к тому же с опытом это не будет тебя так утомлять."
+        }
+       },
+       {
+        "say": {
+         "person": "hero",
+         "text": "Спасибо, я постараюсь раскрыть весь свой потенциал!"
+        }
+       },
+       {
+        "say": {
+         "person": "robin_mirrored",
+         "text": "А я прослежу за этим!"
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "hos_quest_1": {
+   "title": "Первая карта",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_4",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {
+    "wait_mark": {
+     "holder": "pirat",
+     "need": [
+      {
+       "c": "have_marks",
+       "marks": "hos_1_completed"
+      }
+     ],
+     "activate": [
+      {
+       "a": "set_mark",
+       "name": "hos_1_opened"
+      }
+     ],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "200",
+       "location": "",
+       "name": "money"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Первая карта",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "pirat"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_mark"
+      },
+      {
+       "a": "start_task",
+       "name": "wait_mark"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "hero",
+         "text": "Какая встреча! Надеюсь, в этот раз Робина не будешь воровать?"
+        }
+       },
+       {},
+       {},
+       {},
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я прямо сейчас займусь поиском сокровищ.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object_hos_1"
+            }
+           ]
+          },
+          {
+           "label": "Я займусь поиском позже.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object_hos_1"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "pirat",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Первая карта",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "pirat",
+       "conds": [
+        {
+         "c": "can_complete_task_path",
+         "location": "location_1",
+         "path": "hos_quest_1/wait_mark"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "complete_task_path",
+       "location": "location_1",
+       "path": "hos_quest_1/wait_mark"
+      },
+      {
+       "a": "set_quest_status_by_path",
+       "location": "location_1",
+       "quest_path": "hos_quest_1",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "completed"
+      }
+     ],
+     "dialogs": {
+      "completed": [
+       {
+        "say": {
+         "person": "pirat",
+         "text": "Хм, не знаю, как тебе это удалось! Но спасибо - вот твоя награда."
+        }
+       },
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "pirat",
+     "sub_quests": {}
+    }
+   }
+  },
+  "hos_quest_2": {
+   "title": "Вторая карта",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "have_marks",
+     "marks": "hos_1_completed"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_6",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {
+    "wait_mark": {
+     "holder": "pirat",
+     "need": [
+      {
+       "c": "have_marks",
+       "marks": "hos_2_completed"
+      }
+     ],
+     "activate": [
+      {
+       "a": "set_mark",
+       "name": "hos_2_opened"
+      }
+     ],
+     "complete": [
+      {
+       "a": "add_items",
+       "count": "500",
+       "location": "",
+       "name": "money"
+      }
+     ]
+    }
+   },
+   "sub_quests": {
+    "talk": {
+     "title": "Первая карта",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "pirat"
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "enable_quest",
+       "name": "wait"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "talk"
+      },
+      {
+       "a": "start_root_task",
+       "name": "wait_mark"
+      },
+      {
+       "a": "start_task",
+       "name": "wait_mark"
+      }
+     ],
+     "dialogs": {
+      "talk": [
+       {
+        "say": {
+         "person": "pirat",
+         "text": "Я героически раздобыл вторую карту, думаю, тут спрятано еще больше сокровищ. Вот карта."
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Я прямо сейчас займусь поиском сокровищ.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object_hos_2"
+            }
+           ]
+          },
+          {
+           "label": "Я займусь поиском позже.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object_hos_1"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "pirat",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "Первая карта",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "pirat",
+       "conds": [
+        {
+         "c": "can_complete_task_path",
+         "location": "location_1",
+         "path": "hos_quest_2/wait_mark"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [
+      {
+       "a": "complete_task_path",
+       "location": "location_1",
+       "path": "hos_quest_2/wait_mark"
+      },
+      {
+       "a": "set_quest_status_by_path",
+       "location": "location_1",
+       "quest_path": "hos_quest_2",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_dialog",
+       "name": "completed"
+      }
+     ],
+     "dialogs": {
+      "completed": [
+       {
+        "say": {
+         "person": "pirat",
+         "text": "Хорошо, что ты нашла сокровища, - возьми свою награду! Но в следующий раз я отыщу все сам: ты меня прямо-таки грабишь."
+        }
+       },
+       {},
+       {}
+      ]
+     },
+     "tasks": {},
+     "holder": "pirat",
+     "sub_quests": {}
+    }
+   }
+  },
+  "intro": {
+   "title": "quest_header",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "have_marks",
+     "marks": "debug"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "talk"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {},
+   "sub_quests": {
+    "talk": {
+     "title": "quest_header",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "opener"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_debug"
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "add_items",
+       "count": "1",
+       "name": "p_fialka_1; p_fialka_2_1; p_fialka_3_1; p_lotos_1; p_lotos_2_1; p_lotos_3_1; p_orhideya_1; p_orhideya_2_1; p_orhideya_3_1"
+      },
+      {
+       "a": "enable_buy_vegetation",
+       "name": "muholovka_1; muholovka_2; muholovka_3; muholovka_for_quest"
+      },
+      {
+       "a": "enable_farm",
+       "name": "location_1; location_2; location_3; location_4; location_5"
+      },
+      {
+       "a": "enable_town",
+       "name": "location_1; location_2; location_3; location_4; location_5"
+      },
+      {
+       "a": "start_dialog",
+       "name": "test"
+      }
+     ],
+     "dialogs": {
+      "hello": [
+       {
+        "say": {
+         "person": "",
+         "text": "Привет! Как дела, что нового слышно?"
+        }
+       },
+       {
+        "say": {
+         "person": "",
+         "text": "Привет!"
+        }
+       }
+      ],
+      "test": [
+       {
+        "say": {
+         "person": "boy",
+         "text": "Чё будем открывать?"
+        },
+        "buttons": {
+         "caption": "caption",
+         "list": [
+          {
+           "label": "Все локации",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "enable_farm",
+             "name": "location_1; location_2; location_3; location_4; location_5"
+            },
+            {
+             "a": "enable_town",
+             "name": "location_1; location_2; location_3; location_4; location_5"
+            },
+            {
+             "a": "start_script_func",
+             "name": "open_all"
+            }
+           ]
+          },
+          {
+           "label": "Денги",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "add_items",
+             "count": "100000",
+             "location": "",
+             "name": "money"
+            }
+           ]
+          },
+          {
+           "label": "Опыт",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "add_exp",
+             "count": "100000"
+            }
+           ]
+          },
+          {
+           "label": "Робин",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "enable_helper"
+            }
+           ]
+          },
+          {
+           "label": "Мухоловки",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "enable_buy_vegetation",
+             "name": "muholovka_1; muholovka_2; muholovka_3; muholovka_for_quest"
+            }
+           ]
+          },
+          {
+           "label": "Цветы дать",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "add_items",
+             "count": "1",
+             "location": "",
+             "name": "p_fialka_1; p_fialka_2_1; p_fialka_3_1; p_lotos_1; p_lotos_2_1; p_lotos_3_1; p_orhideya_1; p_orhideya_2_1; p_orhideya_3_1; q_butterfly_wings; q_butterfly_wings_2; q_butterfly_wings_3; q_dye; q_dye_2; q_dye_3; q_mustaches; q_mustaches_2; q_mustaches_3"
+            },
+            {
+             "a": "add_shop_items",
+             "count": "1",
+             "name": "product_storage"
+            },
+            {
+             "a": "set_mark",
+             "name": "product_storage_4"
+            }
+           ]
+          },
+          {
+           "label": "Способности",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "set_geather_magic",
+             "value": "true"
+            },
+            {
+             "a": "set_robin_fire",
+             "value": "true"
+            }
+           ]
+          },
+          {
+           "label": "Мини-игра",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "Оружие рогатина",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "hidden_object"
+            }
+           ]
+          },
+          {
+           "label": "Оружие рогатина",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "add_weapon",
+             "name": "rogatina"
+            }
+           ]
+          },
+          {
+           "label": "Все жуки",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "set_waves_name_key",
+             "key": "all_bugs_test"
+            }
+           ]
+          },
+          {
+           "label": "Мини-игра мухоловка",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "start_mini_game",
+             "name": "flycathcer"
+            }
+           ]
+          },
+          {
+           "label": "Мега жук",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "quest_enable_by_path",
+             "location": "",
+             "quest_path": ""
+            },
+            {
+             "a": "set_boss_bug",
+             "boss_name": "boss_bigmama"
+            },
+            {
+             "a": "set_farm_day_loop",
+             "value": "true"
+            }
+           ]
+          },
+          {
+           "label": "Открыть все ХОСЫ",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "reset_mark",
+             "name": "hos_1_completed"
+            },
+            {
+             "a": "reset_mark_2",
+             "name": "hos_2_completed"
+            },
+            {
+             "a": "reset_mark_3",
+             "name": "hos_3_completed"
+            },
+            {
+             "a": "reset_mark_4",
+             "name": "hos_4_completed"
+            },
+            {
+             "a": "reset_mark_5",
+             "name": "hos_5_completed"
+            },
+            {
+             "a": "reset_mark_6",
+             "name": "hos_6_completed"
+            },
+            {
+             "a": "set_mark",
+             "name": "hos_1_opened"
+            },
+            {
+             "a": "set_mark_2",
+             "name": "hos_2_opened"
+            },
+            {
+             "a": "set_mark_3",
+             "name": "hos_3_opened"
+            },
+            {
+             "a": "set_mark_4",
+             "name": "hos_4_opened"
+            },
+            {
+             "a": "set_mark_5",
+             "name": "hos_5_opened"
+            },
+            {
+             "a": "set_mark_6",
+             "name": "hos_6_opened"
+            }
+           ]
+          },
+          {
+           "label": "Включить всех персонажей",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "quest_enable_by_path",
+             "location": "location_1",
+             "quest_path": "person_quest_test"
+            },
+            {
+             "a": "quest_enable_by_path_2",
+             "location": "location_2",
+             "quest_path": "person_test_quest"
+            },
+            {
+             "a": "set_quest_status_by_path",
+             "location": "location_1",
+             "quest_path": "person_quest_test",
+             "quest_status": "quest_status_debug"
+            },
+            {
+             "a": "set_quest_status_by_path_2",
+             "location": "location_2",
+             "quest_path": "person_test_quest",
+             "quest_status": "quest_status_debug"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "opener",
+     "sub_quests": {}
+    },
+    "wait": {
+     "title": "quest_header",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "dekan"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "start_task",
+       "name": "wait_money"
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "set_quest_status_by_path",
+       "location": "location_1",
+       "quest_path": "intro",
+       "quest_status": "quest_status_done",
+       "conds": [
+        {
+         "c": "can_complete_task_path",
+         "location": "location_1",
+         "path": "intro/wait/wait_money"
+        }
+       ]
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done",
+       "conds": [
+        {
+         "c": "can_complete_task_path",
+         "location": "location_1",
+         "path": "intro/wait/wait_money"
+        }
+       ]
+      },
+      {
+       "a": "start_dialog",
+       "name": "open_location",
+       "conds": [
+        {
+         "c": "can_complete_task_path",
+         "location": "location_1",
+         "path": "intro/wait/wait_money"
+        }
+       ]
+      }
+     ],
+     "dialogs": {
+      "open_location": [
+       {
+        "actions": [
+         {
+          "a": "enable_farm",
+          "name": "location_1"
+         }
+        ]
+       }
+      ]
+     },
+     "tasks": {
+      "wait_money": {
+       "holder": "dekan",
+       "need": [],
+       "activate": [],
+       "complete": []
+      }
+     },
+     "holder": "dekan",
+     "sub_quests": {}
+    }
+   }
+  },
+  "outro": {
+   "title": "quest_header",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "is_survey",
+     "enable": "false"
+    },
+    {
+     "c": "quest_status",
+     "location": "location_1",
+     "path": "etap_7",
+     "status": "quest_status_done"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [
+    {
+     "a": "enable_sub_quest",
+     "name": "wait"
+    },
+    {
+     "a": "start_root_task",
+     "name": "talk_herlad"
+    }
+   ],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {
+    "talk_herlad": {
+     "holder": "",
+     "need": [],
+     "activate": [],
+     "complete": []
+    }
+   },
+   "sub_quests": {
+    "wait": {
+     "title": "quest_header",
+     "enabled_at_start": false,
+     "conditions": [],
+     "actions": [
+      {
+       "a": "reg_quest_on_holder",
+       "holder_name": "herald"
+      }
+     ],
+     "activate_actions": [
+      {
+       "a": "complete_root_task",
+       "name": ""
+      }
+     ],
+     "select_actions": [
+      {
+       "a": "complete_root_task",
+       "name": "talk_herlad"
+      },
+      {
+       "a": "start_dialog",
+       "name": "choose"
+      }
+     ],
+     "dialogs": {
+      "choose": [
+       {
+        "say": {
+         "person": "herald_mirrored",
+         "text": "Я рад сообщить, что некоторые студенты академии, которые хорошо справились с выпускными экзаменами, как было раньше сказано, получают доступ на участие во Всемирном турнире флористов. Мы можем дать вам время на сбор, по завершении которого отправимся на место проведения первого этапа турнира, где вас уже ждет руководитель. Итак, вы готовы отправиться в путь?"
+        }
+       },
+       {
+        "buttons": {
+         "caption": "Выберите вариант:",
+         "list": [
+          {
+           "label": "Да. Можно ехать.",
+           "can_skip": true,
+           "conds": [],
+           "actions": [
+            {
+             "a": "enable_town",
+             "name": "location_2"
+            },
+            {
+             "a": "set_root_quest_status",
+             "quest_status": "quest_status_done"
+            }
+           ]
+          },
+          {
+           "label": "Пока нет. Мне нужно уладить некоторые дела.",
+           "can_skip": true,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "",
+           "can_skip": false,
+           "conds": [],
+           "actions": []
+          },
+          {
+           "label": "",
+           "can_skip": false,
+           "conds": [],
+           "actions": []
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "tasks": {},
+     "holder": "herald",
+     "sub_quests": {}
+    }
+   }
+  },
+  "person_quest_test": {
+   "title": "quest_header",
+   "enabled_at_start": false,
+   "conditions": [],
+   "actions": [
+    {
+     "a": "reg_quest_on_holder",
+     "holder_name": "driada_warrior;gremlin;hero;imerius;lead;main_driada;pirat;robin;student;studentgirl;traveller"
+    }
+   ],
+   "activate_actions": [],
+   "select_actions": [
+    {
+     "a": "start_task",
+     "name": "fake"
+    }
+   ],
+   "dialogs": {},
+   "tasks": {
+    "fake": {
+     "holder": "driada_warrior;gremlin;hero;imerius;lead;main_driada;pirat;robin;student;studentgirl;traveller",
+     "need": [
+      {
+       "c": "have_marks",
+       "marks": "faked_mark"
+      }
+     ],
+     "activate": [],
+     "complete": []
+    }
+   },
+   "holder": "driada_warrior;gremlin;hero;imerius;lead;main_driada;pirat;robin;student;studentgirl;traveller",
+   "sub_quests": {}
+  },
+  "tutorial": {
+   "title": "quest_header",
+   "enabled_at_start": true,
+   "conditions": [
+    {
+     "c": "have_marks",
+     "marks": "tutorial_enabled"
+    }
+   ],
+   "actions": [],
+   "activate_actions": [],
+   "select_actions": [],
+   "dialogs": {},
+   "tasks": {},
+   "sub_quests": {
+    "bouquet_screen_dropped_bug_item": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "quest_status",
+       "location": "location_1",
+       "path": "tutorial/bouquet_screen_sell_bouquet",
+       "status": "quest_status_done"
+      }
+     ],
+     "actions": [
+      {
+       "a": "start_script_func",
+       "name": "bouquet_screen_dropped_bug_item",
+       "conds": [
+        {
+         "c": "in_screen",
+         "location": "location_1",
+         "screen_name": "bouquets_screen"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "bouquet_screen_sell_bouquet": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "quest_status",
+       "location": "location_1",
+       "path": "tutorial/bouquet_screen_sell_flowers_tutorial",
+       "status": "quest_status_done"
+      }
+     ],
+     "actions": [
+      {
+       "a": "start_script_func",
+       "name": "bouquet_screen_sell_bouquet",
+       "conds": [
+        {
+         "c": "in_screen",
+         "location": "location_1",
+         "screen_name": "bouquets_screen"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "bouquet_screen_sell_flowers_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "quest_status",
+       "location": "location_1",
+       "path": "tutorial/bouquet_screen_tutorial",
+       "status": "quest_status_done"
+      }
+     ],
+     "actions": [
+      {
+       "a": "start_script_func",
+       "name": "bouquet_screen_tutorial_sell_all",
+       "conds": [
+        {
+         "c": "in_screen",
+         "location": "location_1",
+         "screen_name": "bouquets_screen"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "bouquet_screen_timed_bouquet": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "bouquets_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "if g_bouquets_screen:timed_bouquet() ~= nil then return true else return false end"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "pause"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "timed_bouquet"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "bouquet_screen_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "bouquets_screen"
+      }
+     ],
+     "actions": [
+      {
+       "a": "start_script_func",
+       "name": "bouquet_screen_tutorial",
+       "conds": [
+        {
+         "c": "in_screen",
+         "location": "location_1",
+         "screen_name": "bouquets_screen"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "buy_veg_screen": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_buy_veg_screen",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "buy_first_veg"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_bug": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_bug",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return can_start_tutorial_time(1.5)"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "g_game:current_farm():set_disable_attack_bug(true)"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_bug"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_buy_water_tutor": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_not_marks",
+       "marks": "cant_buy_water"
+      },
+      {
+       "c": "in_farm",
+       "location": "location_1"
+      },
+      {
+       "c": "water_is_not_full",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_need_buy_water"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_dieng_vegetation": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_dieing_vegetation",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "save_first_dieing_vegetation"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_dieing_vegetation"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_dropped_bug_item": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_dropped_bug_item",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return can_start_tutorial_time(1.5)"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "g_game:current_farm():set_disable_grab_bug_item(true)"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_dropped_bug_item"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_prize": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_prize_item",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return can_start_tutorial_time(1.5)"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "g_game:current_farm():set_disable_grab_prize(true)"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_prize"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_product": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_product_on_vegetation",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return can_start_tutorial_time(0.5)"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "g_game:current_farm():set_disable_grab_product(true)",
+       "start_script_text": ""
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_product"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_vegetation": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_marks",
+       "marks": "after_dialog"
+      },
+      {
+       "c": "in_farm",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "reset_mark",
+       "name": "active_tutorial"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_vegetation_1",
+       "conds": [
+        {
+         "c": "ridge_has_vegetation",
+         "location": "location_1",
+         "num_ridge": "0"
+        }
+       ]
+      },
+      {
+       "a": "start_tutorial_1",
+       "name": "first_vegetation",
+       "conds": [
+        {
+         "c": "ridge_has_not_vegetation",
+         "location": "location_1",
+         "num_ridge": "0"
+        }
+       ]
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "first_want_water": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_vetation_want_water",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return can_start_tutorial_time(0.5)"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "g_game:current_farm():set_disable_pour_vegetation(true)"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "first_want_water"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "global_map_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "gloabl_map_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return g_game ~= nil and g_game:have_town('location_2')"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial_force",
+       "name": "global_map_tutorial"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "global_shop_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_marks",
+       "marks": "have_global_shop"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "global_map_screen"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "return can_start_tutorial_time(0.5)"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "global_shop_tutorial"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "go_to_town": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_marks",
+       "marks": "active_tutorial"
+      },
+      {
+       "c": "in_town",
+       "location": "location_1"
+      },
+      {
+       "c": "quest_status",
+       "location": "location_1",
+       "name": "etap_1",
+       "path": "etap_1",
+       "quest_status": "quest_status_active",
+       "status": "quest_status_active"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "reset_mark",
+       "name": "active_tutorial"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "go_to_town"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "got_level_up_screen": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "skill_up_screen"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "start_tutorial",
+       "name": "level_up_screen"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "got_perk_screen": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_perks_screen",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "start_tutorial",
+       "name": "got_perk"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "helper_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_robin",
+       "location": "location_1"
+      },
+      {
+       "c": "in_farm",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_text",
+       "script_text": "return can_start_tutorial_time(0.5)"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "robin_tutorial"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "hero_skill_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_product_on_vegetation",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return g_game ~= nil and g_game:have_geather_magic()"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "pause"
+      },
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "hero_skill"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "in_game_level_up": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "in_game_level_up"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "new_quest": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return g_game ~= nil and g_game:quests_info() ~= nil and g_game:quests_info():has_new_quest()"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "new_quest"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "no_water_in_game": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return g_game ~= nil and g_game:items_count('water') == 0"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial_force",
+       "name": "no_water_in_game"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "robin_fire_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_bug",
+       "location": "location_1"
+      },
+      {
+       "c": "have_robin",
+       "location": "location_1"
+      },
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return g_game ~= nil and g_game:have_robin_fire()"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "robin_fire"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "sell_products": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_not_marks",
+       "marks": "cant_sell_items"
+      },
+      {
+       "c": "in_farm",
+       "location": "location_1"
+      },
+      {
+       "c": "water_is_not_full",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "need_sell_flowers"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "sell_veg_tutor": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "shop_screen_farm"
+      }
+     ],
+     "actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_script_func",
+       "name": "sell_veg_tutorial",
+       "conds": [
+        {
+         "c": "in_screen",
+         "location": "location_1",
+         "screen_name": "shop_screen_farm"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "start_day_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "have_vegetations",
+       "count": "2",
+       "name": "fialka_1"
+      },
+      {
+       "c": "in_farm",
+       "location": "location_1"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "start_day"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "storage_full_in_game": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "game_screen"
+      },
+      {
+       "c": "script_fucntion_text",
+       "func_text": "return g_game ~= nil and g_game:full_storage()"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial_force",
+       "name": "storage_full_in_game"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "town_screen_tutorial": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "town_screen"
+      }
+     ],
+     "actions": [
+      {
+       "a": "start_script_func",
+       "name": "town_screen_tutorial",
+       "conds": [
+        {
+         "c": "in_screen",
+         "location": "location_1",
+         "screen_name": "town_screen"
+        }
+       ]
+      }
+     ],
+     "activate_actions": [],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    },
+    "tutorial_on_buy_water_screen": {
+     "title": "quest_header",
+     "enabled_at_start": true,
+     "conditions": [
+      {
+       "c": "in_screen",
+       "location": "location_1",
+       "screen_name": "buy_water_screen"
+      }
+     ],
+     "actions": [],
+     "activate_actions": [
+      {
+       "a": "set_this_quest_status",
+       "quest_status": "quest_status_done"
+      },
+      {
+       "a": "start_tutorial",
+       "name": "tutorial_on_buy_water_screen"
+      }
+     ],
+     "select_actions": [],
+     "dialogs": {},
+     "tasks": {},
+     "sub_quests": {}
+    }
+   }
+  }
+ },
+ "holders": {
+  "dekan": {
+   "position": [
+    225.0,
+    375.0
+   ],
+   "dimensions": [
+    216.0,
+    422.0
+   ]
+  },
+  "driada_warrior": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "empty": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    2.0,
+    2.0
+   ]
+  },
+  "farm_trader": {
+   "position": [
+    269.0,
+    245.0
+   ],
+   "dimensions": [
+    100.0,
+    230.0
+   ]
+  },
+  "farmer": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "goblin": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "gonlin": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "gremlin": {
+   "position": [
+    389.0,
+    516.0
+   ],
+   "dimensions": [
+    175.0,
+    268.0
+   ]
+  },
+  "herald": {
+   "position": [
+    512.0,
+    413.0
+   ],
+   "dimensions": [
+    105.0,
+    253.0
+   ]
+  },
+  "hero": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "imerius": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "lead": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "lovelas": {
+   "position": [
+    381.0,
+    279.0
+   ],
+   "dimensions": [
+    120.0,
+    280.0
+   ]
+  },
+  "main_driada": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "newtrader": {
+   "position": [
+    536.0,
+    243.0
+   ],
+   "dimensions": [
+    50.0,
+    110.0
+   ]
+  },
+  "old_servant": {
+   "position": [
+    554.0,
+    267.0
+   ],
+   "dimensions": [
+    180.0,
+    300.0
+   ]
+  },
+  "opener": {
+   "position": [
+    885.0,
+    420.0
+   ],
+   "dimensions": [
+    120.0,
+    280.0
+   ]
+  },
+  "parents": {
+   "position": [
+    300.0,
+    200.0
+   ],
+   "dimensions": [
+    238.0,
+    300.0
+   ]
+  },
+  "pirat": {
+   "position": [
+    772.0,
+    379.0
+   ],
+   "dimensions": [
+    117.0,
+    284.0
+   ]
+  },
+  "robin": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "romantic": {
+   "position": [
+    619.0,
+    264.0
+   ],
+   "dimensions": [
+    105.0,
+    230.0
+   ]
+  },
+  "student": {
+   "position": [
+    573.0,
+    402.0
+   ],
+   "dimensions": [
+    135.0,
+    321.0
+   ]
+  },
+  "studentgirl": {
+   "position": [
+    0.0,
+    0.0
+   ],
+   "dimensions": [
+    50.0,
+    50.0
+   ]
+  },
+  "trademan": {
+   "position": [
+    638.0,
+    415.0
+   ],
+   "dimensions": [
+    217.0,
+    371.0
+   ]
+  },
+  "traveller": {
+   "position": [
+    840.0,
+    341.0
+   ],
+   "dimensions": [
+    179.0,
+    472.0
+   ]
+  },
+  "witch": {
+   "position": [
+    327.0,
+    224.0
+   ],
+   "dimensions": [
+    55.0,
+    135.0
+   ]
+  }
+ },
  "texts": {
   "names": {
    "fialka_1": "Фиалка",

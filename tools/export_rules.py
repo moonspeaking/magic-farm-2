@@ -6,6 +6,7 @@
 Запуск: python3 export_rules.py <папка xml игры> <out.json> [растение ...]
 """
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -197,6 +198,231 @@ def town_layout(*roots):
     return out
 
 
+def quest_rnode(rux, key):
+    """text_key 'root/путь/узел[@атрибут]' → (элемент ru.xml, атрибут)."""
+    if not key or not key.startswith("root/"):
+        return None, None
+    path, _, attr = key.partition("@")
+    el = rux
+    for part in path[len("root/"):].split("/"):
+        if not part or not isinstance(el.tag, str):
+            continue
+        el = el.find(part)
+        if el is None:
+            return None, None
+    return el, attr or "text"
+
+
+def quest_clean(attrib, drop=("action_delay",)):
+    return {k: v for k, v in attrib.items() if k not in drop}
+
+
+def quest_conds(el):
+    """<conditions> → список условий {c: тег, ...атрибуты}."""
+    c = el.find("conditions") if el is not None else None
+    if c is None:
+        return []
+    return [{"c": x.tag, **quest_clean(x.attrib)} for x in c]
+
+
+def quest_actions(el, tag):
+    """Контейнер действий (actions/activate_actions/...) → список {a: тег, ...атрибуты}.
+
+    У действий select_actions бывают свои <conditions> (исполняется первое
+    подходящее действие) — сохраняем их как conds.
+    """
+    box = el.find(tag) if el is not None else None
+    if box is None:
+        return []
+    out = []
+    for x in box:
+        if x.tag == "conditions":
+            continue
+        act = {"a": x.tag, **quest_clean(x.attrib)}
+        conds = quest_conds(x)
+        if conds:
+            act["conds"] = conds
+        out.append(act)
+    return out
+
+
+def quest_tasks(el):
+    """<tasks> → {имя: {holder, need[], activate[], complete[]}}."""
+    box = el.find("tasks") if el is not None else None
+    if box is None:
+        return {}
+    out = {}
+    for t in box:
+        out[t.tag] = {
+            "holder": t.attrib.get("holder", ""),
+            "need": [{"c": c.tag, **quest_clean(c.attrib)} for c in t.find("conditions")] if t.find("conditions") is not None else [],
+            "activate": quest_actions(t, "activate_actions"),
+            "complete": quest_actions(t, "complete_actions"),
+        }
+    return out
+
+
+def quest_pages(dlg, rux):
+    """Страницы диалога: реплики (mf_baloon) и кнопки (buttons_baloon) с готовым текстом."""
+    pages = []
+    for page in dlg:
+        if not page.tag.startswith("page"):
+            continue
+        out = {}
+        baloon = page.find("mf_baloon")
+        if baloon is not None:
+            node, attr = quest_rnode(rux, baloon.attrib.get("text_key", ""))
+            out["say"] = {"person": baloon.attrib.get("person", ""),
+                          "text": (node.get(attr, "") if node is not None else "")}
+        bb = page.find("buttons_baloon")
+        if bb is not None:
+            node, _ = quest_rnode(rux, bb.attrib.get("text_key", ""))
+            labels = {k: v for k, v in (node.attrib.items() if node is not None else {})
+                      if k == "caption" or k.startswith("button_")}
+            buttons = []
+            box = bb.find("buttons")
+            for b in (sorted(box, key=lambda x: int(x.attrib.get("sort_index", "0"))) if box is not None else []):
+                idx = int(b.attrib.get("sort_index", "0"))
+                acts = []
+                for aa in b.findall("actions"):
+                    for x in aa:
+                        if x.tag == "conditions":
+                            continue
+                        act = {"a": x.tag, **quest_clean(x.attrib)}
+                        conds = quest_conds(x)
+                        if conds:
+                            act["conds"] = conds
+                        acts.append(act)
+                buttons.append({
+                    "label": labels.get(f"button_{idx}", ""),
+                    "can_skip": b.attrib.get("can_skip_dialog") == "true",
+                    "conds": quest_conds(b),
+                    "actions": acts,
+                })
+            out["buttons"] = {"caption": labels.get("caption", ""), "list": buttons}
+        acts = quest_actions(page, "actions")
+        if acts:
+            out["actions"] = acts
+        pages.append(out)
+    return pages
+
+
+def quest_dialogs(el, rux):
+    """<dialogs> → {имя: [страницы]}."""
+    box = el.find("dialogs") if el is not None else None
+    if box is None:
+        return {}
+    return {d.tag: quest_pages(d, rux) for d in box}
+
+
+def quest_node(el, rux):
+    """Квест или саб-квест: заголовок, условия, действия, диалоги, задачи, вложенные саб-квесты."""
+    node = {
+        "title": el.attrib.get("title_text", ""),
+        "enabled_at_start": el.attrib.get("enabled_at_start") == "true",
+        "conditions": quest_conds(el),
+        "actions": quest_actions(el, "actions"),
+        "activate_actions": quest_actions(el, "activate_actions"),
+        "select_actions": quest_actions(el, "select_actions"),
+        "dialogs": quest_dialogs(el, rux),
+        "tasks": quest_tasks(el),
+    }
+    reg = el.find("actions/reg_quest_on_holder")
+    if reg is not None:
+        node["holder"] = reg.attrib.get("holder_name", "")
+    subs = el.find("sub_quests")
+    if subs is not None:
+        node["sub_quests"] = {sq.tag: quest_node(sq, rux) for sq in subs}
+    return node
+
+
+def quest_fill_texts(node, get_text, subst):
+    """Разрешает ключи title_text (root/...) и подставляет %плейсхолдеры% в строки диалогов.
+
+    Реплики уже разрешены из ru.xml в quest_pages — их трогает только subst;
+    повторный get_text по готовой строке вернул бы пустоту и затёр текст.
+    """
+    def apply(s):
+        if s.startswith("root/"):
+            s = get_text(s)
+        return subst(s)
+
+    node["title"] = apply(node["title"])
+    for pages in node["dialogs"].values():
+        for p in pages:
+            if "say" in p:
+                p["say"]["text"] = apply(p["say"]["text"])
+            if "buttons" in p:
+                p["buttons"]["caption"] = apply(p["buttons"]["caption"])
+                for b in p["buttons"]["list"]:
+                    b["label"] = apply(b["label"])
+    for sub in node.get("sub_quests", {}).values():
+        quest_fill_texts(sub, get_text, subst)
+
+
+def quest_counts(node, acc, qname):
+    """Индекс задач квеста: [квест][задача] → {предмет: количество} (для %квест/задача/предмет%).
+
+    Ключ по паре квест/задача: имена wait_flowers/wait_money повторяются в разных
+    квестах с разными требованиями, плоский индекс их затирал бы.
+    """
+    tasks = acc.setdefault(qname, {})
+    for name, t in node["tasks"].items():
+        need = {}
+        for c in t["need"]:
+            if "count" in c:
+                need[c.get("name") or c.get("item") or c["c"]] = int(c["count"])
+        tasks[name] = need
+    for sub in node.get("sub_quests", {}).values():
+        quest_counts(sub, acc, qname)
+
+
+def quests_export(xml_dir, px_root):
+    """Дерево квестов location_1 + держатели NPC (позиции в городе)."""
+    rux = ET.fromstring((xml_dir / "ru" / "ru.xml").read_bytes())
+    qroot = ET.fromstring((xml_dir / "locations" / "quests_location_1.xml").read_bytes())
+    qs = qroot.find("quests/location_1/quests")
+
+    def get_text(key):
+        node, attr = quest_rnode(rux, key)
+        return (node.get(attr, "") if node is not None else "").replace("\\n", "\n")
+
+    out = {}
+    counts = {}
+    for q in qs:
+        node = quest_node(q, rux)
+        quest_fill_texts(node, get_text, lambda s: s)
+        quest_counts(node, counts, q.tag)
+        out[q.tag] = node
+
+    # плейсхолдеры: %money% → «значков», %квест/задача/предмет% → требуемое количество
+    def subst(s):
+        if "%" not in s:
+            return s
+        def rep(m):
+            path = m.group(1)
+            if path == "money":
+                return "значков"
+            parts = path.split("/")
+            if len(parts) >= 3 and parts[0] in counts:
+                need = counts.get(parts[0], {}).get(parts[-2], {})
+                if parts[-1] in need:
+                    return str(need[parts[-1]])
+            return m.group(0)
+        return re.sub(r"%([a-zA-Z0-9_/]+)%", rep, s)
+
+    for node in out.values():
+        quest_fill_texts(node, lambda s: s, subst)
+
+    holders = {}
+    qh = px_root.find("locations/location_1/quest_holders")
+    if qh is not None:
+        for h in qh:
+            holders[h.tag] = {"position": vec(h.attrib["position"]),
+                              "dimensions": vec(h.attrib.get("dimensions", "0;0"))}
+    return {"quests": out, "holders": holders}
+
+
 def texts(path, vegetations):
     """Русские строки оригинала из ru/ru.xml: названия, описания, подписи, подсказки."""
     rux = ET.fromstring(path.read_bytes())
@@ -290,6 +516,8 @@ def main():
     data["bouquets"] = bouquet_location(root)
     data["bouquets"]["layout"] = bouquet_layout(root, ru)
     data["town"] = town_layout(root, ru)
+    # квесты location_1: дерево условий/действий/диалогов + держатели NPC
+    data.update(quests_export(xml_dir, root))
 
     data["texts"] = texts(xml_dir / "ru" / "ru.xml", vegetations + data["seeds"])
     out.parent.mkdir(parents=True, exist_ok=True)

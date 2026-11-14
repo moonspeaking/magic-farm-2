@@ -1,0 +1,13 @@
+[
+ {
+  "file": "game/towns/quests/quest_a3d_talker/boy",
+  "frames": 1,
+  "unique": 1,
+  "page": [
+   518,
+   670
+  ],
+  "scale": 1.0,
+  "seconds": 1.8
+ }
+]

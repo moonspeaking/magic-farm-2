@@ -8,6 +8,7 @@ import { Farm } from "./farm";
 import { HELPER_ANIMS, loadHelperIcons } from "./helper";
 import { offerInstall } from "./install";
 import { loadMenu, Menu } from "./menu";
+import { loadQuestUi, NO_FACTS, QUEST_ANIMS, Quests } from "./quests";
 import { options } from "./options";
 import { loadRules, Rules } from "./rules";
 import { sfx } from "./sound";
@@ -39,6 +40,7 @@ const ANIMS = [
   ...BUG_ANIMS,
   ...BOUQUET_ANIMS,
   ...TOWN_ANIMS,
+  ...QUEST_ANIMS,
 ];
 
 async function main() {
@@ -46,7 +48,7 @@ async function main() {
   await app.init({ background: 0x10140c, resizeTo: window, antialias: true, autoDensity: true, resolution: devicePixelRatio });
   document.getElementById("game")!.appendChild(app.canvas);
 
-  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), loadMenu(), sfx.load(), loadHelperIcons()]);
+  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi()]);
   document.getElementById("loading")!.remove();
   // сцена 1024×768 вписывается в окно с полями
   const world = new Container();
@@ -73,7 +75,7 @@ async function main() {
   const bridge = {
     app, sfx, BUGS, rules: null as Rules | null,
     menu: null as Menu | null, farm: null as Farm | null, game: null as Game | null,
-    bouquet: null as BouquetScreen | null, town: null as TownScreen | null,
+    bouquet: null as BouquetScreen | null, town: null as TownScreen | null, quests: null as Quests | null,
     startFarm: (_fresh: boolean) => {},
   };
   bridge.rules = rules;
@@ -84,11 +86,12 @@ async function main() {
   const showBouquets = (game: Game) => {
     if (bridge.bouquet) return;
     if (bridge.farm) bridge.farm.visible = false;
+    bridge.quests?.setScreen("bouquets");
     const screen = new BouquetScreen(rules, game, () => {
       screen.dispose();
       bridge.bouquet = null;
       showTown(game);
-    });
+    }, bridge.quests ?? undefined);
     bridge.bouquet = screen;
     world.addChild(screen);
   };
@@ -100,13 +103,15 @@ async function main() {
       bridge.bouquet = null;
     }
     if (bridge.farm) bridge.farm.visible = false;
+    bridge.quests?.setScreen("town");
     const screen = new TownScreen(rules, game, {
       onFarm: () => {
         screen.destroy({ children: true });
         bridge.town = null;
         if (bridge.farm) bridge.farm.visible = true;
+        bridge.quests?.setScreen("farm");
       },
-    });
+    }, bridge.quests ?? undefined);
     bridge.town = screen;
     world.addChild(screen);
   };
@@ -115,15 +120,22 @@ async function main() {
     if (bridge.farm) return;
     if (fresh) Game.clearSave();
     const game = new Game(rules);
+    const quests = new Quests(rules, game, world);
+    quests.init();
+    quests.setFacts(() => ({
+      ...(bridge.farm?.questFacts() ?? NO_FACTS),
+      timedOrder: bridge.bouquet?.hasTimedOrder() ?? false,
+    }));
     const farm = new Farm(rules, game, {
       onBouquets: () => showBouquets(game),
       onTown: () => showTown(game),
-    });
+    }, quests);
     world.addChild(farm);
     menu.destroy({ children: true });
     sfx.playMusic("game");
     bridge.farm = farm;
     bridge.game = game;
+    bridge.quests = quests;
   };
 
   const menu = new Menu(startFarm);
@@ -144,6 +156,7 @@ async function main() {
     const dt = (Math.min(t.deltaMS, 100) / 1000) * speed;
     bridge.farm?.update(dt);
     bridge.bouquet?.update(dt);
+    bridge.quests?.tick();
   });
 }
 

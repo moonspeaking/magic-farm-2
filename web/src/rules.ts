@@ -113,6 +113,55 @@ export interface TownRules {
   vegetation_trader: UiRect;
 }
 
+/** Условие квеста: {c: тег xml, ...атрибуты}. */
+export interface QuestCond {
+  c: string;
+  [key: string]: unknown;
+}
+
+/** Действие квеста: {a: тег xml, ...атрибуты, conds?}. */
+export interface QuestAct {
+  a: string;
+  /** Условия действия (в select_actions — альтернативы). */
+  conds?: QuestCond[];
+  [key: string]: unknown;
+}
+
+/** Задача квеста (узел <tasks>/<имя>). */
+export interface QuestTask {
+  /** Держатель (NPC), на котором висит задача. */
+  holder?: string;
+  /** Условия выполнения. */
+  need: QuestCond[];
+  activate: QuestAct[];
+  complete: QuestAct[];
+}
+
+/** Страница диалога: реплика и/или кнопки и/или действия при показе. */
+export interface QuestPage {
+  say?: { person: string; text: string };
+  buttons?: {
+    caption: string;
+    list: { label: string; can_skip: boolean; conds: QuestCond[]; actions: QuestAct[] }[];
+  };
+  actions?: QuestAct[];
+}
+
+/** Узел дерева квестов: корневой квест или подквест. */
+export interface QuestNode {
+  title: string;
+  enabled_at_start: boolean;
+  conditions: QuestCond[];
+  actions: QuestAct[];
+  activate_actions: QuestAct[];
+  select_actions: QuestAct[];
+  dialogs: Record<string, QuestPage[]>;
+  tasks: Record<string, QuestTask>;
+  sub_quests: Record<string, QuestNode>;
+  /** Держатель подквеста (reg_quest_on_holder в activate_actions). */
+  holder?: string;
+}
+
 export interface Rules {
   vegetations: Record<string, Vegetation>;
   products: Record<string, Product>;
@@ -125,6 +174,10 @@ export interface Rules {
   prices: { ridge: number; water: number };
   bouquets: BouquetsRules;
   town: TownRules;
+  /** Дерево квестов локации 1. */
+  quests: Record<string, QuestNode>;
+  /** Держатели (NPC) города: position/dimensions из properties. */
+  holders: Record<string, UiRect>;
   texts: {
     names: Record<string, string>;
     descriptions: Record<string, string>;

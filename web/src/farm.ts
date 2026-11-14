@@ -3,6 +3,7 @@ import { AnimatedSprite, Container, Sprite, Text } from "pixi.js";
 import { sprite } from "./anim";
 import { Bugs } from "./bugs";
 import { Helper } from "./helper";
+import { openQuestLog, QuestButton, Quests, FarmFacts } from "./quests";
 import { RidgeView } from "./ridge";
 import { BuildingKind, RidgeDef, Rules, text } from "./rules";
 import { SfxName, sfx } from "./sound";
@@ -60,6 +61,7 @@ export class Farm extends Container {
     private readonly rules: Rules,
     private readonly game: Game,
     private readonly hooks: { onBouquets: () => void; onTown: () => void },
+    private readonly quests?: Quests,
   ) {
     super();
     this.eventMode = "static";
@@ -140,6 +142,16 @@ export class Farm extends Container {
     this.banner.position.set(W / 2, 150);
     this.banner.visible = false;
     this.ui.addChild(this.banner, this.shopPanel);
+
+    // кнопка квестов (в оригинале — слева внизу, rect quest_button −1;684 102×92);
+    // после панели магазина, чтобы быть поверх неё. a3d-элемент ставится
+    // в левый верхний угол своего прямоугольника (якорь = начало координат a3d)
+    if (this.quests) {
+      const L = this.rules.bouquets.layout.quest_button;
+      const qb = new QuestButton(this.quests, () => openQuestLog(this, this.quests!, this.rules));
+      qb.position.set(L.position[0], L.position[1]);
+      this.ui.addChild(qb);
+    }
 
     // ---------------- грядки и постройки
     const save = Game.loadSave();
@@ -249,6 +261,31 @@ export class Farm extends Container {
     this.timer.gotoAndStop(Math.min(this.timer.totalFrames - 1, Math.floor(k * this.timer.totalFrames)));
     this.timerText.text = `${Math.ceil(Math.max(0, this.dayLeft))} с`;
     if (this.dayLeft <= 0) void this.endDay();
+  }
+
+  /** Сведения для квестовых условий (quests.ts). */
+  questFacts(): FarmFacts {
+    const veg: Record<string, number> = {};
+    let thirsty = false;
+    let dieing = false;
+    let productReady = false;
+    let emptyRidge = false;
+    for (const r of this.ridges) {
+      const p = r.plant;
+      if (!p) {
+        emptyRidge = true;
+        continue;
+      }
+      veg[p.name] = (veg[p.name] ?? 0) + 1;
+      if (r.thirsty) thirsty = true;
+      if (p.life <= 2) dieing = true;
+      if (p.products.some(Boolean)) productReady = true;
+    }
+    return {
+      veg, thirsty, dieing, productReady, emptyRidge,
+      bugs: this.bugs.all.length,
+      droppedItem: this.bugs.droppedCount > 0,
+    };
   }
 
   // ================================================================ грядки
@@ -517,7 +554,9 @@ export class Farm extends Container {
   private shopItems(): ShopItem[] {
     const t = this.rules.texts;
     const g = this.game;
-    const items: ShopItem[] = this.rules.seeds.map((seed) => ({
+    // квесты включают/выключают покупку семян (enable/disable_buy_vegetation)
+    const seeds = this.rules.seeds.filter((s) => g.seedEnabled[s] !== false);
+    const items: ShopItem[] = seeds.map((seed) => ({
       id: seed,
       name: t.names[seed] ?? seed,
       icon: (side) => this.plantIcon(seed, side),

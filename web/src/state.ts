@@ -38,6 +38,34 @@ export interface Save {
   decorTutorial?: boolean;
   /** Обучение таймерным букетам уже показано. */
   timedTutorial?: boolean;
+  /** Прогресс квестов (см. quests.ts). */
+  quests?: QuestsSave;
+}
+
+/** Сохраняемое состояние квестов. */
+export interface QuestsSave {
+  /** Статусы узлов: путь ("etap_1", "etap_1/talk") → "active" | "done". */
+  status: Record<string, string>;
+  /** Включённые узлы (enable_quest/enable_sub_quest). */
+  enabled: string[];
+  /** Выполненные задачи: "путь::задача" → true. */
+  tasks: string[];
+  /** Отметки (set_mark). */
+  marks: string[];
+  /** Квестовые предметы (add_items q_…). */
+  items: Record<string, number>;
+  /** Счётчики проданных букетов (bouqets_selled_counts id → count). */
+  soldBouquets: Record<string, number>;
+  /** Регистрация квестов на держателях: holder → пути узлов. */
+  holders: Record<string, string[]>;
+  /** Очередь диалогов на показ. */
+  pending: { quest: string; sub: string; name: string }[];
+  /** Разрешённые к покупке семена (enable/disable_buy_vegetation). */
+  seedEnabled: Record<string, boolean>;
+  /** Опыт (add_exp) — пригодится фазе перков. */
+  exp: number;
+  /** Всего букетов продано (база для bouqets_selled_counts). */
+  bouquetsSold: number;
 }
 
 const KEY = "magicfarm2-save-v1";
@@ -66,6 +94,25 @@ export class Game {
   bouquetTutorial = false;
   decorTutorial = false;
   timedTutorial = false;
+  /** Состояние квестов (ведёт quests.ts). */
+  questStatus: Record<string, string> = {};
+  questEnabled: Record<string, boolean> = {};
+  taskDone: Record<string, boolean> = {};
+  marks = new Set<string>();
+  /** Квестовые предметы (q_mustaches, basket…). */
+  questItems: Record<string, number> = {};
+  /** Счётчики проданных букетов по id квестов (bouqets_selled_counts). */
+  soldBouquets: Record<string, number> = {};
+  /** Регистрация квестов на держателях города: holder → пути узлов. */
+  holderQuests: Record<string, string[]> = {};
+  /** Диалоги, ожидающие показа. */
+  pendingDialogs: { quest: string; sub: string; name: string }[] = [];
+  /** Разрешённые к покупке семена (enable/disable_buy_vegetation). */
+  seedEnabled: Record<string, boolean> = {};
+  /** Накопленный опыт (add_exp) — пригодится фазе перков. */
+  exp = 0;
+  /** Всего букетов продано за игру (база условия bouqets_selled_counts). */
+  bouquetsSoldTotal = 0;
   private listeners: Listener[] = [];
 
   constructor(readonly rules: Rules) {
@@ -151,6 +198,19 @@ export class Game {
       bugItems: this.bugItems, soldFlowers: this.soldFlowers,
       autoBouquet: this.autoBouquet, bouquetTutorial: this.bouquetTutorial,
       decorTutorial: this.decorTutorial, timedTutorial: this.timedTutorial,
+      quests: {
+        status: this.questStatus,
+        enabled: Object.keys(this.questEnabled).filter((k) => this.questEnabled[k]),
+        tasks: Object.keys(this.taskDone).filter((k) => this.taskDone[k]),
+        marks: [...this.marks],
+        items: this.questItems,
+        soldBouquets: this.soldBouquets,
+        holders: this.holderQuests,
+        pending: this.pendingDialogs,
+        seedEnabled: this.seedEnabled,
+        exp: this.exp,
+        bouquetsSold: this.bouquetsSoldTotal,
+      },
     };
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
@@ -192,6 +252,20 @@ export class Game {
     this.bouquetTutorial = s.bouquetTutorial ?? false;
     this.decorTutorial = s.decorTutorial ?? false;
     this.timedTutorial = s.timedTutorial ?? false;
+    const q = s.quests;
+    this.questStatus = q?.status ?? {};
+    this.questEnabled = {};
+    for (const k of q?.enabled ?? []) this.questEnabled[k] = true;
+    this.taskDone = {};
+    for (const k of q?.tasks ?? []) this.taskDone[k] = true;
+    this.marks = new Set(q?.marks ?? []);
+    this.questItems = q?.items ?? {};
+    this.soldBouquets = q?.soldBouquets ?? {};
+    this.holderQuests = q?.holders ?? {};
+    this.pendingDialogs = q?.pending ?? [];
+    this.seedEnabled = q?.seedEnabled ?? {};
+    this.exp = q?.exp ?? 0;
+    this.bouquetsSoldTotal = q?.bouquetsSold ?? 0;
   }
 
   /** Уровень авто-букета для количества проданных цветов (80;100;150 — накопительные). */
@@ -220,6 +294,12 @@ export class Game {
   /** Предмет, выпавший из вредителя (mandible, tendon…). */
   addBugItem(name: string) {
     this.bugItems[name] = (this.bugItems[name] ?? 0) + 1;
+    this.changed();
+  }
+
+  /** Учёт проданного букета (для квестовых условий bouqets_selled_counts). */
+  addSoldBouquet() {
+    this.bouquetsSoldTotal += 1;
     this.changed();
   }
 

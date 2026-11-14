@@ -4,6 +4,7 @@ import { AnimatedSprite, Container, FederatedPointerEvent, Graphics, Rectangle, 
 import { sprite } from "./anim";
 import { sfx } from "./sound";
 import { Game } from "./state";
+import { openQuestLog, QuestButton, Quests } from "./quests";
 import { BouquetClass, Rules, text } from "./rules";
 import { ImageButton, imageButton, icon, label, frame, style, tex, toast } from "./ui";
 
@@ -115,7 +116,7 @@ export class BouquetScreen extends Container {
   private drag: Drag | null = null;
   private lessonQueue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly rules: Rules, private readonly game: Game, private readonly onTown: () => void) {
+  constructor(private readonly rules: Rules, private readonly game: Game, private readonly onTown: () => void, private readonly quests?: Quests) {
     super();
     this.eventMode = "static";
     this.hitArea = new Rectangle(0, 0, W, H);
@@ -154,6 +155,14 @@ export class BouquetScreen extends Container {
     this.exitBtn.position.set(L.exit.position[0] + L.exit.dimensions[0] / 2, L.exit.position[1] + L.exit.dimensions[1] / 2);
     this.addChild(this.exitBtn);
 
+    // кнопка квестов (в оригинале — 59;91 102×92, слева под деньгами;
+    // a3d-элемент ставится в левый верхний угол своего прямоугольника)
+    if (this.quests) {
+      const btn = new QuestButton(this.quests, () => openQuestLog(this, this.quests!, this.rules));
+      btn.position.set(59, 91);
+      this.addChild(btn);
+    }
+
     while (this.orders.length < ORDER_SLOTS) this.spawnOrder();
     this.layout();
     this.refresh();
@@ -167,6 +176,11 @@ export class BouquetScreen extends Container {
       if (o.bug) this.game.bugItems[o.bug] = (this.game.bugItems[o.bug] ?? 0) + 1;
     }
     this.destroy({ children: true });
+  }
+
+  /** Есть ли на витрине таймерный заказ (для квестового условия script_fucntion_text). */
+  hasTimedOrder(): boolean {
+    return this.orders.some((o) => o.timed);
   }
 
   update(dt: number) {
@@ -348,6 +362,7 @@ export class BouquetScreen extends Container {
     }
     this.game.gold += gold;
     this.game.addSoldFlowers(o.flowers.filter((f): f is string => !!f).length, this.rules.bouquets.auto_bouquet_levels);
+    this.game.addSoldBouquet();
     sfx.play("bouquetSubmited");
     sfx.play("money");
     toast(this, `+${gold}`, 300);
