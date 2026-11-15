@@ -72,6 +72,11 @@ export interface QuestsSave {
   /** Уже показанные уровни персонажей. */
   heroLevelSeen: number;
   robinLevelSeen: number;
+  /** Счётчики трофеев. */
+  bugsKilled: number;
+  poursTotal: number;
+  fastActions: number;
+  daysClean: number;
 }
 
 const KEY = "magicfarm2-save-v1";
@@ -131,6 +136,15 @@ export class Game {
   /** Уже показанные уровни персонажей (для экрана «новый уровень»). */
   heroLevelSeen = 0;
   robinLevelSeen = 0;
+  /** Счётчики трофеев. */
+  bugsKilled = 0;
+  poursTotal = 0;
+  fastActions = 0;
+  daysClean = 0;
+  /** Ферма полностью улучшена (флаг, ставит farm.update). */
+  farmFullyUpgraded = false;
+  /** Время последнего действия для счётчика быстрых действий. */
+  lastActionAt = -99;
   private listeners: Listener[] = [];
 
   constructor(readonly rules: Rules) {
@@ -233,6 +247,10 @@ export class Game {
         skillValues: this.skillValues,
         heroLevelSeen: this.heroLevelSeen,
         robinLevelSeen: this.robinLevelSeen,
+        bugsKilled: this.bugsKilled,
+        poursTotal: this.poursTotal,
+        fastActions: this.fastActions,
+        daysClean: this.daysClean,
       },
     };
     try {
@@ -293,6 +311,10 @@ export class Game {
     this.skillValues = { farm: 0, trade: 0, attack: 0, helper_attack: 0, helper_pour: 0, helper_product: 0, ...(q?.skillValues ?? {}) };
     this.heroLevelSeen = q?.heroLevelSeen ?? 0;
     this.robinLevelSeen = q?.robinLevelSeen ?? 0;
+    this.bugsKilled = q?.bugsKilled ?? 0;
+    this.poursTotal = q?.poursTotal ?? 0;
+    this.fastActions = q?.fastActions ?? 0;
+    this.daysClean = q?.daysClean ?? 0;
   }
 
   /** Уровень авто-букета для количества проданных цветов (80;100;150 — накопительные). */

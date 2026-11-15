@@ -11950,6 +11950,673 @@
   "perk_upgrade_vegetation_on_pour": "Улучшение при Поливе",
   "pour_all_on_pour_perk": "Полил все растения за один раз"
  },
+ "trophies": {
+  "armed_flower": {
+   "enabled": true,
+   "name": "Заботливый садовод %level% уровень",
+   "desc": "Трофей добавляет %bonus_percent%% жизни всем растениям.",
+   "this": "Для получения трофея нужно не потерять ни одного цветка в течении %count% дней",
+   "next": "Для получения трофея нужно не потерять ни одного цветка в течении %count% дней",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "no_lose_vegetations_on_full_farm",
+       "count": 15.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_add_vegetation_life",
+       "percent": 0.05
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "no_lose_vegetations_on_full_farm",
+       "count": 20.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_add_vegetation_life",
+       "percent": 0.05
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "no_lose_vegetations_on_full_farm",
+       "count": 30.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_add_vegetation_life",
+       "percent": 0.05
+      }
+     ]
+    }
+   ]
+  },
+  "bigmama_kill": {
+   "enabled": false,
+   "name": "Убийца сколопендры",
+   "desc": "Этот трофей увеличивает урон от комбо атак в %bonus_percent% раз.",
+   "this": "Для получения этого трофея необходимо убить гигантскую сколопендру без зелья дриад.",
+   "next": "Для получения следующего трофея необходимо убить гигантскую сколопендру без зелья дриад.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": []
+    }
+   ]
+  },
+  "bug_killer": {
+   "enabled": true,
+   "name": "Истребитель вредителей %level% уровень",
+   "desc": "Благодаря этому трофею, весь урон по вредителям от Айрис увеличивается на %bonus_percent%%.",
+   "this": "Для получения этого трофея необходимо уничтожить %count% вредителей.",
+   "next": "Для получения следующего трофея необходимо уничтожить %count% вредителей.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "bug_killed",
+       "count": 50.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_attack_bug_add",
+       "percent": 0.03
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "bug_killed",
+       "count": 350.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_attack_bug_add",
+       "percent": 0.03
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "bug_killed",
+       "count": 1000.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_attack_bug_add",
+       "percent": 0.03
+      }
+     ]
+    }
+   ]
+  },
+  "cloud": {
+   "enabled": false,
+   "name": "",
+   "desc": "",
+   "this": "",
+   "next": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": []
+    }
+   ]
+  },
+  "economical_watering": {
+   "enabled": true,
+   "name": "Рационалист",
+   "desc": "Трофей дает %bonus_percent%% шанс, что при поливе не будет потрачена вода.",
+   "this": "Для получения этого трофея необходимо использовать %count% раз эконом-полив.",
+   "next": "Для получения следующего трофея необходимо использовать %count% раз эконом-полив.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "economical_watering",
+       "count": 100.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_no_water",
+       "percent": 0.01
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "economical_watering",
+       "count": 500.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_no_water",
+       "percent": 0.02
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "economical_watering",
+       "count": 1000.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_no_water",
+       "percent": 0.03
+      }
+     ]
+    }
+   ]
+  },
+  "farm_upgrades": {
+   "enabled": true,
+   "name": "Великий дизайнер",
+   "desc": "Трофей уменьшает стоимость покупки декора для всех ферм на %bonus_percent%%.",
+   "this": "Для получения этого трофея необходимо полностью улучшить все фермы.",
+   "next": "Для получения следующего трофея необходимо полностью улучшить все фермы.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "full_upgraded_farm",
+       "count": 0.0,
+       "locations": "location_1; location_2"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_decrease_price_decoration",
+       "percent": 0.2
+      }
+     ]
+    }
+   ]
+  },
+  "fast_motions": {
+   "enabled": true,
+   "name": "Моментальный",
+   "desc": "Трофей увеличивает получаемый опыт за моментальные действия на %bonus_percent%%.",
+   "this": "Для получения этого трофея необходимо выполнить %count% моментальных действий.",
+   "next": "Для получения следующего трофея необходимо выполнить %count% моментальных действий.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "fast_action",
+       "count": 250.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_exp_add_for_fast_actions",
+       "percent": 0.15
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "fast_action",
+       "count": 1500.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_exp_add_for_fast_actions",
+       "percent": 0.15
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "fast_action",
+       "count": 4000.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_exp_add_for_fast_actions",
+       "percent": 0.15
+      }
+     ]
+    }
+   ]
+  },
+  "fat_flycatcher": {
+   "enabled": true,
+   "name": "Приручатель мухоловки",
+   "desc": "Благодаря этому трофею, мухоловка переваривает вредителей на %bonus_percent%% быстрее.",
+   "this": "Для получения необходимо пройти квест с мухоловкой без пропуска.",
+   "next": "Для получения необходимо пройти квест с мухоловкой без пропуска.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "have_mark",
+       "mark_name": "flycatcher_trophy"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_flycatcher_head_speed_add",
+       "percent": 0.15
+      }
+     ]
+    }
+   ]
+  },
+  "final_fertilizer": {
+   "enabled": true,
+   "name": "Истинный алхимик",
+   "desc": "Этот трофей уменьшает стоимость улучшения растений на %bonus_percent%%.",
+   "this": "Для получение необходимо пройти квест \"Удобрение\" без пропуска.",
+   "next": "Для получение необходимо пройти квест \"Удобрение\" без пропуска.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "have_mark",
+       "mark_name": "hog_no_skip"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_decrease_price_update_veg",
+       "percent": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  "fire_heart": {
+   "enabled": false,
+   "name": "",
+   "desc": "",
+   "this": "",
+   "next": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": []
+    }
+   ]
+  },
+  "flower_bouquet": {
+   "enabled": true,
+   "name": "Искусный торговец %level% уровень",
+   "desc": "Благодаря этому трофею, доход от продажи букетов увеличивается на %bonus_percent%%.",
+   "this": "Для получения этого необходимо продать %count% букетов.",
+   "next": "Для получения следующего трофея трофея необходимо продать %count% букетов.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "bouquet_selled",
+       "count": 50.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_add_price_to_sell_bouquet",
+       "percent": 0.05
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "bouquet_selled",
+       "count": 250.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_add_price_to_sell_bouquet",
+       "percent": 0.05
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "bouquet_selled",
+       "count": 500.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_add_price_to_sell_bouquet",
+       "percent": 0.05
+      }
+     ]
+    }
+   ]
+  },
+  "flying_basket": {
+   "enabled": false,
+   "name": "",
+   "desc": "",
+   "this": "",
+   "next": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": []
+    }
+   ]
+  },
+  "lily": {
+   "enabled": false,
+   "name": "",
+   "desc": "",
+   "this": "",
+   "next": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": []
+    }
+   ]
+  },
+  "pump": {
+   "enabled": false,
+   "name": "",
+   "desc": "",
+   "this": "",
+   "next": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": []
+    }
+   ]
+  },
+  "robin_attack": {
+   "enabled": true,
+   "name": "Робин-боец",
+   "desc": "Трофей увеличивает урон, который наносит Робин вредителям на %bonus_percent%%.",
+   "this": "Для получения этого трофея необходимо улучшить до максимума навык Робина \"Атака\"",
+   "next": "Для получения следующего трофея необходимо улучшить до максимума навык Робина \"Атака\"",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "max_level_of_skill",
+       "skill_name": "helper_attack"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_attack_add",
+       "percent": 0.25
+      }
+     ]
+    }
+   ]
+  },
+  "robin_final": {
+   "enabled": true,
+   "name": "Супер Робин",
+   "desc": "Трофей увеличивает эффект всех предыдущих трофеев Робина в 2 раза.",
+   "this": "Для получения этого трофея необходимо собрать трофеи: \"Робин-водонос\", \"Робин-боец\",  \"Робин-собиратель\".",
+   "next": "Для получения следующего трофея необходимо собрать трофеи: \"Робин-водонос\", \"Робин-боец\",  \"Робин-собиратель\".",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "max_level_of_skill",
+       "skill_name": "helper_attack"
+      },
+      {
+       "type": "max_level_of_skill_2",
+       "skill_name": "helper_pour"
+      },
+      {
+       "type": "max_level_of_skill_3",
+       "skill_name": "helper_product"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_helper",
+       "percent": 0.1
+      },
+      {
+       "type": "percent_geather_speed_add",
+       "percent": 0.15
+      },
+      {
+       "type": "percent_helper_attack_add",
+       "percent": 0.25
+      }
+     ]
+    }
+   ]
+  },
+  "robin_gathering": {
+   "enabled": true,
+   "name": "Робин-собиратель",
+   "desc": "Трофей увеличивает скорость Робина при сборе на %bonus_percent%%.",
+   "this": "Для получения этого трофея необходимо улучшить до максимума навык Робина \"Сбор\"",
+   "next": "Для получения следующего трофея необходимо улучшить до максимума навык Робина \"Сбор\"",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "max_level_of_skill",
+       "skill_name": "helper_product"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_geather_speed_add",
+       "percent": 0.15
+      }
+     ]
+    }
+   ]
+  },
+  "robin_watering": {
+   "enabled": true,
+   "name": "Робин-водонос",
+   "desc": "Трофей дает Робину шанс %bonus_percent%% полить все цветы на ферме за один раз.",
+   "this": "Для получения этого трофея необходимо улучшить до максимума навык Робина \"Полив\"",
+   "next": "Для получения следующего трофея необходимо улучшить до максимума навык Робина \"Полив\"",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "max_level_of_skill",
+       "skill_name": "helper_pour"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_helper",
+       "percent": 0.1
+      }
+     ]
+    }
+   ]
+  },
+  "scroll": {
+   "enabled": true,
+   "name": "Ответственный исполнитель",
+   "desc": "Благодаря трофею, весь получаемый Айрис и Робином опыт увеличивается на %bonus_percent%%.",
+   "this": "Для получения этого трофея необходимо выполнить %count% квестов.",
+   "next": "Для получения следующего трофея необходимо выполнить %count% квестов.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "task_completed",
+       "count": 10.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percents_add_to_exp_hero_and_robin",
+       "percent": 0.05
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "task_completed",
+       "count": 13.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percents_add_to_exp_hero_and_robin",
+       "percent": 0.05
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "task_completed",
+       "count": 18.0
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percents_add_to_exp_hero_and_robin",
+       "percent": 0.05
+      }
+     ]
+    }
+   ]
+  },
+  "sherlock_d": {
+   "enabled": true,
+   "name": "Настоящий сыщик",
+   "desc": "Этот трофей позволяет получать на %bonus_percent%% больше денег, воды и опыта, выпадаемых из вредителей.",
+   "this": "Для получения необходимо пройти все зоны поисков.",
+   "next": "Для получения необходимо пройти все зоны поисков.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "have_mark",
+       "mark_name": "hos_6_completed"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_prizes_add",
+       "percent": 0.2
+      }
+     ]
+    }
+   ]
+  }
+ },
  "texts": {
   "names": {
    "fialka_1": "Фиалка",

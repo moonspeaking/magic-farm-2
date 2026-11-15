@@ -138,6 +138,7 @@ async function main() {
       onTown: () => showTown(game),
     }, quests, perks);
     perks.refresh(); // пересчёт после восстановления сохранения
+    game.farmFullyUpgraded = false;
     world.addChild(farm);
     menu.destroy({ children: true });
     sfx.playMusic("game");

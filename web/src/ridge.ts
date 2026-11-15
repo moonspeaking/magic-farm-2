@@ -91,8 +91,10 @@ export class RidgeView extends Container {
     view.on("pointertap", () => this.events.tap(this));
     this.plantLayer.addChild(view);
     const produceTotal = rand(def.producing.min_product_delay, def.producing.max_product_delay);
+    // трофей «Заботливый садовод»: +% жизни всем растениям
+    const lifeBonus = this.game.perkBonus("percent_add_vegetation_life");
     this.plant = {
-      name, def, view, life: def.life,
+      name, def, view, life: Math.round(def.life * (1 + lifeBonus)),
       thirstIn: rand(def.hunger_min, def.hunger_max),
       thirstyFor: 0,
       produceIn: produceTotal, produceTotal,
@@ -319,7 +321,7 @@ export class RidgeView extends Container {
       this.progress.gotoAndStop(Math.min(this.progress.totalFrames - 1, Math.floor(k * this.progress.totalFrames)));
       this.progress.position.set(this.base[0] + 34, this.base[1] - 18);
     }
-    this.hintText = p.thirstIn <= 0 ? `Хочет пить! Жизнь ${p.life}/${p.def.life}` : "";
+    this.hintText = p.thirstIn <= 0 ? `Хочет пить! Жизнь ${p.life}/${Math.round(p.def.life * (1 + this.game.perkBonus("percent_add_vegetation_life")))}` : "";
     this.layoutHint();
   }
 

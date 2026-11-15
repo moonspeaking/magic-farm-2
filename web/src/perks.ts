@@ -4,7 +4,7 @@
 // когда выполнены их условия (навык, уровень, другой перк, метка квеста).
 import { Assets, Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import { Game } from "./state";
-import { PerkBonus, PerkDef, Rules } from "./rules";
+import { PerkBonus, PerkDef, Rules, TrophyDef } from "./rules";
 import { frame, imageButton, label, tex } from "./ui";
 
 const W = 1024;
@@ -72,6 +72,8 @@ const fmtLevel = (name: string, level: number) => name.replace(/%level%/g, Strin
 export class Perks {
   /** Достигнутые уровни перков (имя → уровень 0…3). */
   perkLevels: Record<string, number> = {};
+  /** Достигнутые уровни трофеев (имя → уровень). */
+  trophyLevels: Record<string, number> = {};
   /** Очередь экранов «новый уровень» (hero/robin). */
   levelQueue: ("hero" | "robin")[] = [];
   private bonuses: Record<string, number> = {};
@@ -175,6 +177,39 @@ export class Perks {
           perkChanged = true;
         }
       }
+      // трофеи: счётчики >= count, метки, навыки на максимуме
+      const counters: Record<string, () => number> = {
+        bug_killed: () => g.bugsKilled,
+        economical_watering: () => g.poursTotal,
+        fast_action: () => g.fastActions,
+        bouquet_selled: () => g.bouquetsSoldTotal,
+        task_completed: () => Object.keys(g.taskDone).length,
+        no_lose_vegetations_on_full_farm: () => g.daysClean,
+      };
+      for (const [name, def] of Object.entries(this.rules.trophies ?? {})) {
+        if (!def.enabled) continue;
+        let cur = 0;
+        for (let i = 1; i < def.levels.length; i++) {
+          const lv = def.levels[i];
+          let ok = true;
+          for (const c of lv.cond as { type: string; mark_name?: string; skill_name?: string; count?: number }[]) {
+            if (c.type === "have_mark") ok = ok && g.marks.has(String(c.mark_name ?? ""));
+            else if (c.type.startsWith("max_level_of_skill"))
+              ok = ok && this.skillLevel(String(c.skill_name ?? "")) >= (this.rules.skills.grow[String(c.skill_name ?? "")]?.levels ?? 15);
+            else if (counters[c.type]) ok = ok && counters[c.type]() >= (Number(c.count) || 0);
+            else {
+              ok = false;
+              this.warn(`условие трофея ${c.type}`);
+            }
+          }
+          if (ok) cur = i;
+          else break;
+        }
+        if ((this.trophyLevels[name] ?? 0) !== cur) {
+          this.trophyLevels[name] = cur;
+          perkChanged = true;
+        }
+      }
       if (perkChanged) this.recalcBonuses();
       this.notify();
     } finally {
@@ -184,13 +219,19 @@ export class Perks {
 
   private recalcBonuses() {
     const out: Record<string, number> = {};
-    for (const [name, def] of Object.entries(this.rules.perks)) {
-      const lvl = this.perkLevels[name] ?? 0;
+    const add = (levels: { bonus: PerkBonus[] }[], lvl: number) => {
       for (let i = 1; i <= lvl; i++) {
-        for (const b of def.levels[i].bonus) {
-          out[b.type] = (out[b.type] ?? 0) + (b.percents || b.count || b.level_add || 0);
+        for (const b of levels[i].bonus) {
+          const v = Number(b.percents ?? b.percent ?? b.count ?? b.level_add ?? 0);
+          out[String(b.type)] = (out[String(b.type)] ?? 0) + v;
         }
       }
+    };
+    for (const [name, def] of Object.entries(this.rules.perks)) {
+      add(def.levels, this.perkLevels[name] ?? 0);
+    }
+    for (const [name, def] of Object.entries(this.rules.trophies ?? {})) {
+      add(def.levels, this.trophyLevels[name] ?? 0);
     }
     this.bonuses = out;
   }
@@ -342,6 +383,131 @@ export function showLevelUpModal(parent: Container, rules: Rules, game: Game, pe
     layer.addChild(box);
     parent.addChild(layer);
   });
+}
+
+// ============================================================ журнал трофеев
+
+/** Прогресс условия трофея для строки списка. */
+function trophyStatus(rules: Rules, game: Game, perks: Perks, def: TrophyDef, lvl: number): string {
+  const next = def.levels[Math.min(lvl + 1, def.levels.length - 1)];
+  const counters: Record<string, () => number> = {
+    bug_killed: () => game.bugsKilled,
+    economical_watering: () => game.poursTotal,
+    fast_action: () => game.fastActions,
+    bouquet_selled: () => game.bouquetsSoldTotal,
+    task_completed: () => Object.keys(game.taskDone).length,
+    no_lose_vegetations_on_full_farm: () => game.daysClean,
+  };
+  let need = "";
+  let have = 0;
+  let count = 1;
+  for (const c of next.cond as { type: string; count?: number; mark_name?: string; skill_name?: string }[]) {
+    if (c.type === "have_mark") {
+      need = "нужно: пройден квест";
+      have = game.marks.has(String(c.mark_name ?? "")) ? 1 : 0;
+      count = 1;
+    } else if (String(c.type).startsWith("max_level_of_skill")) {
+      const sk = String(c.skill_name ?? "");
+      need = `нужно: навык «${SKILL_LABELS[sk] ?? sk}» на максимуме`;
+      have = perks.skillLevel(sk) >= (rules.skills.grow[sk]?.levels ?? 15) ? 1 : 0;
+      count = 1;
+    } else {
+      count = Math.round(Number(c.count) || 0);
+      have = counters[c.type]?.() ?? 0;
+      need = (def.this || def.next || "достижение").replace(/%count%/g, String(count));
+    }
+  }
+  const pct = Math.round((def.levels[Math.max(1, lvl)].bonus[0]?.percent ?? 0) * 100);
+  const desc = def.desc.replace(/%bonus_percent%/g, String(pct));
+  const status = lvl >= def.levels.length - 1 ? "получен полностью" : `${need} — ${Math.min(have, count)}/${count}`;
+  return `${desc}\n${status}`;
+}
+
+/** Экран трофеев: уровни-звёзды, описания и прогресс условий (прокрутка). */
+export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks, game: Game): void {
+  const layer = new Container();
+  const shade = new Graphics().rect(0, 0, W, H).fill({ color: 0x000000, alpha: 0.45 });
+  shade.eventMode = "static";
+  layer.addChild(shade);
+  game.modalLock += 1;
+
+  const box = new Container();
+  box.position.set(W / 2, H / 2);
+  const bg = frame("frame_blue", 720, 620);
+  bg.position.set(-360, -310);
+  const titleSpr = new Sprite(tex("title_bar"));
+  titleSpr.anchor.set(0.5, 0.5);
+  titleSpr.scale.set(Math.min(1, 660 / titleSpr.width));
+  titleSpr.position.set(0, -296);
+  const titleText = label("Трофеи", 26);
+  titleText.anchor.set(0.5);
+  titleText.position.set(0, -296);
+  box.addChild(bg, titleSpr, titleText);
+
+  const clip = new Container();
+  const mask = new Graphics().rect(-336, -250, 672, 440).fill(0xffffff);
+  clip.mask = mask;
+  box.addChild(mask);
+  box.addChild(clip);
+  const list = new Container();
+  list.position.set(0, -250);
+  clip.addChild(list);
+
+  const ROW = 100;
+  let y = 0;
+  for (const [name, def] of Object.entries(rules.trophies)) {
+    const lvl = perks.trophyLevels[name] ?? 0;
+    const row = new Container();
+    row.position.set(-336, y);
+    const nm = label((def.name || name).replace(/%level%/g, String(Math.max(1, lvl))), 19);
+    nm.alpha = def.enabled ? (lvl > 0 ? 1 : 0.55) : 0.3;
+    row.addChild(nm);
+    for (let i = 0; i < lvl; i++) {
+      const st = new Sprite(Texture.from("p:star"));
+      st.scale.set(0.9);
+      st.position.set(4 + 20 * i, 26);
+      row.addChild(st);
+    }
+    const body = !def.enabled
+      ? "недоступен в этом прохождении"
+      : trophyStatus(rules, game, perks, def, lvl);
+    const st = label(body, 14, { fill: 0xd8e8ff, fontWeight: "400", wordWrap: true, wordWrapWidth: 660, lineHeight: 18 });
+    st.position.set(4, 48);
+    row.addChild(st);
+    list.addChild(row);
+    y += ROW;
+  }
+  const minY = Math.min(0, 440 - Object.keys(rules.trophies).length * ROW - 10);
+
+  let dragging = false;
+  let lastY = 0;
+  clip.eventMode = "static";
+  clip.hitArea = new Rectangle(-336, -250, 672, 440);
+  clip.cursor = "grab";
+  clip.on("pointerdown", (e) => {
+    dragging = true;
+    lastY = e.global.y;
+  });
+  layer.eventMode = "static";
+  layer.on("pointermove", (e) => {
+    if (!dragging) return;
+    const dy = e.global.y - lastY;
+    lastY = e.global.y;
+    list.y = Math.max(-250 + minY, Math.min(-250, list.y + dy));
+  });
+  layer.on("pointerup", () => (dragging = false));
+  layer.on("pointerupoutside", () => (dragging = false));
+
+  const close = () => {
+    game.modalLock -= 1;
+    layer.destroy({ children: true });
+  };
+  const closeBtn = imageButton("medium", "Закрыть", close, 22);
+  closeBtn.position.set(0, 246);
+  box.addChild(closeBtn);
+  shade.on("pointertap", close);
+  layer.addChild(box);
+  parent.addChild(layer);
 }
 
 // ============================================================ журнал перков

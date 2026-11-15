@@ -392,7 +392,9 @@ export class Helper extends Container {
   }
 
   private workProduct(dt: number) {
-    this.tickPeck(dt, PRODUCT_PERIOD, () => {
+    // трофей «Робин-собиратель»: клевки сбора чаще
+    const period = PRODUCT_PERIOD / (1 + (this.hooks.perk?.("percent_geather_speed_add") ?? 0));
+    this.tickPeck(dt, period, () => {
       const res = this.hooks.harvest(this.targetRidge!);
       if (res === "full") {
         this.command = null; // корзина полна — команду снимаем

@@ -5,7 +5,7 @@ import { sprite } from "./anim";
 import { Bugs } from "./bugs";
 import { Helper } from "./helper";
 import { openQuestLog, QuestButton, Quests, FarmFacts } from "./quests";
-import { Perks, showPerksScreen } from "./perks";
+import { Perks, showPerksScreen, showTrophiesScreen } from "./perks";
 import { RidgeView } from "./ridge";
 import { BuildingKind, RidgeDef, Rules, text } from "./rules";
 import { SfxName, sfx } from "./sound";
@@ -180,10 +180,24 @@ export class Farm extends Container {
         sfx.play("button");
         showPerksScreen(this, this.rules, this.perks!, this.game);
       });
+      // кнопка трофеев — под аватаром героя
+      const tr = new Sprite(Texture.from("p:star"));
+      tr.scale.set(1.5);
+      tr.position.set(108, 756);
+      tr.anchor.set(0, 1);
+      tr.eventMode = "static";
+      tr.cursor = "pointer";
+      tr.on("pointertap", (e) => {
+        e.stopPropagation();
+        sfx.play("button");
+        showTrophiesScreen(this, this.rules, this.perks!, this.game);
+      });
+      this.ui.addChild(tr);
       this.expBar = new Graphics();
       this.expText = label("", 14, { fill: 0xfff3c4 });
       this.expText.position.set(150, 742);
       this.ui.addChild(av, this.expBar, this.expText);
+      this.ui.addChild(tr); // звезда поверх аватара
       this.refreshExpHud();
       this.perks.onRefresh(() => this.refreshExpHud());
     }
@@ -257,6 +271,7 @@ export class Farm extends Container {
     for (const r of this.ridges) r.pause();
     this.bugs.endDay();
     this.helper.endDay();
+    this.game.daysClean += 1; // день прошёл без потерь — трофей «Заботливый садовод»
     this.timer.visible = false;
     this.timerText.visible = false;
     sfx.play("dayEnd");
@@ -302,6 +317,13 @@ export class Farm extends Container {
   /** Собран продукт: навык садоводства (опыт даётся при продаже). */
   private onCollected(_name: string) {
     this.perks?.grow("new_product");
+    this.registerAction();
+  }
+
+  /** Растение погибло: полоса «без потерь» обнуляется. */
+  private onPlantDied() {
+    this.perks?.grow("vegetation_life");
+    this.game.daysClean = 0;
   }
 
   /** Полоска опыта героя в HUD. */
@@ -364,7 +386,7 @@ export class Farm extends Container {
       tap: (ridge) => void this.tapRidge(ridge),
       say: (s) => toast(this.ui, s),
       collected: (name) => this.onCollected(name),
-      died: () => this.perks?.grow("vegetation_life"),
+      died: () => this.onPlantDied(),
     });
     this.ridges.push(r);
     // ниже на экране — ближе к зрителю
@@ -402,12 +424,14 @@ export class Farm extends Container {
     const names = this.rules.texts.names;
     if (r.canUpgrade()) {
       const next = p.def.upgrade_to_vegetation;
-      const ok = this.game.gold >= p.def.upgrade_price;
+      // трофей «Истинный алхимик»: −% к цене апгрейда
+      const upPrice = Math.round(p.def.upgrade_price * (1 - (this.perks?.bonus("percent_decrease_price_update_veg") ?? 0)));
+      const ok = this.game.gold >= upPrice;
       const res = await dialog(this.ui, {
         title: names[p.name] ?? p.name,
         body: `Можно вырастить «${names[next] ?? next}».`,
         image: this.plantIcon(next, 120),
-        extra: price(p.def.upgrade_price),
+        extra: price(upPrice),
         buttons: [{ text: "Улучшить", value: "up", red: !ok }, { text: "Продать", value: "sell" }, { text: "Отмена", value: "cancel" }],
       });
       if (res === "up") {
@@ -416,7 +440,7 @@ export class Farm extends Container {
           return toast(this.ui, this.rules.texts.not_enough_money);
         }
         sfx.play("upgradePlant");
-        this.game.gold -= p.def.upgrade_price;
+        this.game.gold -= upPrice;
         r.upgrade();
         this.perks?.grow("grow_up");
         this.game.changed();
@@ -444,18 +468,30 @@ export class Farm extends Container {
   /** Полив одной грядки (игрок или помощник): true — растение полито. */
   private waterRidge(r: RidgeView): boolean {
     if (!r.plant || r.plant.thirstIn > 0) return false;
-    if (this.game.water <= 0) {
+    // трофей «Рационалист»: шанс полить, не тратя воду
+    const freeChance = this.game.perkBonus("percent_chance_pour_no_water");
+    if (this.game.water <= 0 && !(freeChance > 0 && Math.random() < freeChance)) {
       sfx.play("noWater");
       toast(this.ui, "Нет воды!");
       return false;
     }
     if (!r.water()) return false;
     sfx.play("pour");
-    this.game.water -= 1;
+    if (this.game.water > 0) this.game.water -= 1;
+    this.game.poursTotal += 1;
     this.perks?.grow("hungry");
+    this.registerAction(); // полив — действие (трофей «Рационалист»)
     this.pourPerkEffects(r);
     this.game.changed();
     return true;
+  }
+
+  /** Быстрые действия: полив/сбор в течение 3 с после предыдущего (трофей «Моментальный»). */
+  private registerAction() {
+    const g = this.game;
+    const now = performance.now() / 1000;
+    if (now - g.lastActionAt <= 3) g.fastActions += 1;
+    g.lastActionAt = now;
   }
 
   /** Эффекты перков при поливе: полить всё, мгновенное цветение, апгрейд. */

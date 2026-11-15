@@ -539,6 +539,33 @@ def combo_export(px_root, rux):
     }
 
 
+def trophies_export(xml_dir, rux):
+    """Трофеи из xml/trophy.xml (20 шт., уровни с условиями-счётчиками) + тексты ru.xml."""
+    tx = ET.fromstring(strip_decl((xml_dir / "trophy.xml").read_bytes()))
+    ttexts = rux.find("trophies")
+    out = {}
+    for node in tx.find("trophies"):
+        levels = []
+        for lv in list(node):
+            conds, bons = [], []
+            for c in lv:
+                d = {"type": c.tag, **{k: (float(v) if v.replace(".", "").replace("-", "").isdigit() else v)
+                                       for k, v in c.attrib.items()}}
+                (bons if (c.tag.startswith("percent_") or c.tag.startswith("add_") or "per" in c.tag)
+                 else conds).append(d)
+            levels.append({"cond": conds, "bonus": bons})
+        txt = ttexts.find(node.tag) if ttexts is not None else None
+        out[node.tag] = {
+            "enabled": node.attrib.get("enabled") == "true",
+            "name": (txt.attrib.get("name", "") if txt is not None else ""),
+            "desc": (txt.attrib.get("desc", "") if txt is not None else ""),
+            "this": (txt.attrib.get("this", "") if txt is not None else ""),
+            "next": (txt.attrib.get("next", "") if txt is not None else ""),
+            "levels": levels,
+        }
+    return {"trophies": out}
+
+
 def main():
     xml_dir, out = Path(sys.argv[1]), Path(sys.argv[2])
     vegetations = sys.argv[3:] or ["fialka_1", "fialka_2_1", "orhideya_1", "lotos_1",
@@ -597,6 +624,8 @@ def main():
     # комбо-атака и тексты событий
     rux = ET.fromstring((xml_dir / "ru" / "ru.xml").read_bytes())
     data.update(combo_export(root, rux))
+    # трофеи (счётчики-достижения с бонусами)
+    data.update(trophies_export(xml_dir, rux))
 
     data["texts"] = texts(xml_dir / "ru" / "ru.xml", vegetations + data["seeds"])
     out.parent.mkdir(parents=True, exist_ok=True)

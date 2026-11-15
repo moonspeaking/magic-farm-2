@@ -355,6 +355,8 @@ export class BouquetScreen extends Container {
     const doubled = doubleChance > 0 && Math.random() < doubleChance;
     if (doubled) gold *= 2;
     gold = Math.round(gold * (1 + (this.perks?.bonus("add_trade_bonus_per") ?? 0)));
+    // трофей «Искусный торговец»: +% к цене букетов
+    gold = Math.round(gold * (1 + (this.perks?.bonus("percent_add_price_to_sell_bouquet") ?? 0)));
     const counts = new Map<string, number>();
     for (const f of o.flowers) if (f) counts.set(f, (counts.get(f) ?? 0) + 1);
     for (const [name, n] of counts) {

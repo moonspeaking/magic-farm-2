@@ -81,6 +81,8 @@ interface BugHooks {
   bugs?: Bugs;
   /** Тексты событий боя (bonus_events из rules). */
   events?: Record<string, string>;
+  /** Жук убит (счётчик трофея). */
+  onKill?(): void;
 }
 
 export class BugView extends Container {
@@ -183,7 +185,7 @@ export class BugView extends Container {
     this.hooks.heroHit?.();
     const bugs = this.hooks.bugs;
     if (bugs) bugs.registerComboHit(this.x, this.y);
-    let dmg = 1 * (bugs?.comboMult() ?? 1);
+    let dmg = 1 * (bugs?.comboMult() ?? 1) * (1 + (this.hooks.heroPerk?.("percent_hero_attack_bug_add") ?? 0));
     const crit = this.hooks.heroPerk?.("percent_critical_hero_add") ?? 0;
     if (crit > 0 && Math.random() < crit) {
       dmg *= 2;
@@ -208,8 +210,14 @@ export class BugView extends Container {
     this.view.alpha = 0.4;
   }
 
+  /** Убийство жука: счётчик трофея ведёт владелец (Bugs). */
+  kill() {
+    this.hooks.onKill?.();
+  }
+
   private die() {
     this.state = "dead";
+    this.kill();
     sfx.play(soundDie(this.def.name));
     this.view.eventMode = "none";
     this.view.cursor = "default";
@@ -478,6 +486,10 @@ export class Bugs {
       heroPerk: (type) => this.game.perkBonus(type),
       bugs: this,
       events: this.game.rules.bonus_events,
+      onKill: () => {
+        this.game.bugsKilled += 1;
+        this.game.changed();
+      },
     });
     this.list.push(bug);
     this.layer.addChild(bug);

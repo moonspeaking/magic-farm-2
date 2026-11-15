@@ -197,6 +197,26 @@ export interface PerkBonus {
   count: number;
   percents: number;
   level_add: number;
+  /** Трофеи дают значение в поле percent. */
+  percent?: number;
+}
+
+/** Уровень трофея: условие-счётчик → бонус. */
+export interface TrophyLevel {
+  cond: Record<string, unknown>[];
+  bonus: PerkBonus[];
+}
+
+/** Трофей (20 шт.): уровни по счётчикам достижений. */
+export interface TrophyDef {
+  enabled: boolean;
+  name: string;
+  desc: string;
+  /** Условие текущего трофея. */
+  this: string;
+  /** Условие следующего уровня. */
+  next: string;
+  levels: TrophyLevel[];
 }
 
 export interface PerkLevel {
@@ -232,6 +252,8 @@ export interface Rules {
   skills: SkillsRules;
   /** Перки: 34 шт., по 3 уровня с условиями и бонусами. */
   perks: Record<string, PerkDef>;
+  /** Трофеи: 20 шт., уровни по счётчикам достижений. */
+  trophies: Record<string, TrophyDef>;
   /** Ступени комбо-атаки (combo_set). */
   combo: { tiers: ComboTier[] };
   /** Тексты всплывающих событий боя (bonus_events). */
