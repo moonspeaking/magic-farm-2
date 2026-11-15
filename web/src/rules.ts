@@ -22,8 +22,7 @@ export interface Product {
   height: number;
 }
 
-export interface RidgeDef {
-  name: string;
+export interface RidgeDef {  name: string;
   position: [number, number];
   dimensions: [number, number];
   ridge_offset: [number, number];
@@ -178,8 +177,13 @@ export interface SkillsRules {
   grow: Record<string, SkillGrow>;
 }
 
-/** Условие разблокировки уровня перка. */
-export interface PerkCond {
+/** Ступень комбо-атаки: счётчик ударов подряд → множитель урона. */
+export interface ComboTier {
+  count: number;
+  damage: number;
+}
+
+/** Условие разблокировки уровня перка. */export interface PerkCond {
   type: string;
   skill?: string;
   perk?: string;
@@ -228,6 +232,10 @@ export interface Rules {
   skills: SkillsRules;
   /** Перки: 34 шт., по 3 уровня с условиями и бонусами. */
   perks: Record<string, PerkDef>;
+  /** Ступени комбо-атаки (combo_set). */
+  combo: { tiers: ComboTier[] };
+  /** Тексты всплывающих событий боя (bonus_events). */
+  bonus_events: Record<string, string>;
   texts: {
     names: Record<string, string>;
     descriptions: Record<string, string>;

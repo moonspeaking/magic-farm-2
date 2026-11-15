@@ -2,9 +2,10 @@
 // Статы — bugs.xml оригинала (life, speed, attack, attack_speed, zoom, items).
 // Допущения (логика спавна в exe не видна): расписание и типы по дням придуманы,
 // slug кликабелен (click_radius = 0 в XML — смысл не ясен), урон снимает life растения.
-import { AnimatedSprite, Container } from "pixi.js";
+import { AnimatedSprite, Container, Text } from "pixi.js";
 import { anim, sprite } from "./anim";
 import { SfxName, sfx } from "./sound";
+import { style } from "./ui";
 import type { Game } from "./state";
 import type { RidgeView } from "./ridge";
 
@@ -76,6 +77,10 @@ interface BugHooks {
   heroHit?(): void;
   /** Значение перка по типу. */
   heroPerk?(type: string): number;
+  /** Объект комбо-атаки и текстов (Bugs). */
+  bugs?: Bugs;
+  /** Тексты событий боя (bonus_events из rules). */
+  events?: Record<string, string>;
 }
 
 export class BugView extends Container {
@@ -171,15 +176,18 @@ export class BugView extends Container {
     if (this.life <= 0) this.die();
   }
 
-  /** Удар игрока: −1 жизнь (перек «Крит» удваивает урон) и стан (bug_stun_time_hero). */
+  /** Удар игрока: комбо-множитель и перки (крит, стан) применяются к урону. */
   hit() {
     if (this.destroyed || this.state === "dead") return;
     sfx.play("bugHit");
     this.hooks.heroHit?.();
-    let dmg = 1;
+    const bugs = this.hooks.bugs;
+    if (bugs) bugs.registerComboHit(this.x, this.y);
+    let dmg = 1 * (bugs?.comboMult() ?? 1);
     const crit = this.hooks.heroPerk?.("percent_critical_hero_add") ?? 0;
     if (crit > 0 && Math.random() < crit) {
-      dmg = 2;
+      dmg *= 2;
+      bugs?.float(this.hooks.events?.critical_hit ?? "Критическое попадание", this.x, this.y - 60);
     }
     this.life -= dmg;
     if (this.life <= 0) return this.die();
@@ -332,7 +340,7 @@ class DroppedItem extends Container {
   constructor(name: string, x: number, y: number, collect: (name: string) => void) {
     super();
     this.position.set(x, y);
-    const s = sprite(`${name.startsWith("q_") ? "bug_items_a3d" : "quest_items_a3d"}/${name}`, { loop: true });
+    const s = sprite(name.startsWith("q_") ? `bug_items_a3d/${name}` : `quest_items_a3d/${name}/${name}`, { loop: true });
     // низ-центр предмета — в точке падения
     const t = s.texture;
     const trim = t.trim ?? { x: 0, y: 0, width: t.orig.width, height: t.orig.height };
@@ -365,6 +373,8 @@ class DroppedItem extends Container {
 /** Спавн и жизнь вредителей в течение дня. */
 export class Bugs {
   readonly layer = new Container();
+  /** Комбо-атака: удары подряд → множитель урона; промах сбрасывает. */
+  combo = 0;
   private readonly items = new Container();
   private readonly list: BugView[] = [];
   private spawnIn = 0;
@@ -372,6 +382,45 @@ export class Bugs {
 
   constructor(private readonly game: Game, private readonly ridges: () => RidgeView[]) {
     this.layer.addChild(this.items);
+  }
+
+  /** Множитель урона по ступеням combo_set (+ускорение от перка «Комбо-удар»). */
+  comboMult(): number {
+    const tiers = this.game.rules.combo.tiers;
+    const boost = this.game.perkBonus("perk_combo_attack_level") * 5;
+    let mult = 1;
+    for (const t of tiers) if (this.combo + boost >= t.count) mult = t.damage;
+    return mult;
+  }
+
+  /** Регистрирует удар по жуку: комбо растёт, событие — всплывающим текстом. */
+  registerComboHit(x: number, y: number) {
+    this.combo += 1;
+    const t = this.game.rules.bonus_events;
+    this.float(`${t.combo_hits ?? "Комбо"}${this.combo}`, x, y - 30);
+  }
+
+  /** Промах (клик мимо жуков) сбрасывает комбо. */
+  miss() {
+    this.combo = 0;
+  }
+
+  /** Всплывающий текст над точкой (события боя). */
+  float(text: string, x: number, y: number) {
+    const t = new Text({ text, style: style(22) });
+    t.anchor.set(0.5);
+    t.position.set(x, y);
+    this.layer.addChild(t);
+    let life = 1;
+    const tick = () => {
+      if (t.destroyed) return;
+      life -= 1 / 60;
+      t.alpha = Math.min(1, life / 0.4);
+      t.y -= 0.5;
+      if (life <= 0) t.destroy();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   /** Живые вредители — цели помощника. */
@@ -427,6 +476,8 @@ export class Bugs {
       spawnAnt: (x, y) => this.spawnAnt(x, y),
       heroHit: () => this.game.perkHook?.grow?.("attack"),
       heroPerk: (type) => this.game.perkBonus(type),
+      bugs: this,
+      events: this.game.rules.bonus_events,
     });
     this.list.push(bug);
     this.layer.addChild(bug);

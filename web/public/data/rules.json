@@ -11868,6 +11868,88 @@
    ]
   }
  },
+ "combo": {
+  "tiers": [
+   {
+    "count": 0,
+    "damage": 1.0
+   },
+   {
+    "count": 3,
+    "damage": 1.2
+   },
+   {
+    "count": 5,
+    "damage": 1.4
+   },
+   {
+    "count": 7,
+    "damage": 1.6
+   },
+   {
+    "count": 9,
+    "damage": 1.8
+   },
+   {
+    "count": 11,
+    "damage": 2.0
+   },
+   {
+    "count": 13,
+    "damage": 2.25
+   },
+   {
+    "count": 15,
+    "damage": 2.5
+   },
+   {
+    "count": 17,
+    "damage": 2.75
+   },
+   {
+    "count": 20,
+    "damage": 3.0
+   },
+   {
+    "count": 25,
+    "damage": 3.5
+   },
+   {
+    "count": 30,
+    "damage": 4.0
+   },
+   {
+    "count": 35,
+    "damage": 4.5
+   },
+   {
+    "count": 40,
+    "damage": 5.0
+   },
+   {
+    "count": 50,
+    "damage": 6.0
+   }
+  ]
+ },
+ "bonus_events": {
+  "combo_hits": "Комбо ",
+  "critical_hit": "Критическое попадание",
+  "damages": "Урон x",
+  "econom_pour": "Экономный Полив",
+  "fast_gather": "Быстрый Сбор",
+  "fast_gather_best": "Моментальный Сбор",
+  "fast_gather_good": "Очень быстрый Сбор",
+  "fast_pour": "Быстрый Полив",
+  "fast_pour_best": "Моментальный Полив",
+  "fast_pour_good": "Очень быстрый Полив",
+  "perk_multuple_exp_on_kill": "Дополнительный опыт за убийство",
+  "perk_no_water_pour": "Полил без Воды",
+  "perk_produce_on_pour": "Цветение при Поливе",
+  "perk_stun": "Оглушение",
+  "perk_upgrade_vegetation_on_pour": "Улучшение при Поливе",
+  "pour_all_on_pour_perk": "Полил все растения за один раз"
+ },
  "texts": {
   "names": {
    "fialka_1": "Фиалка",

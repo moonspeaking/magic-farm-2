@@ -524,6 +524,21 @@ def skills_export(xml_dir):
     return {"skills": out, "perks": perks}
 
 
+def combo_export(px_root, rux):
+    """Ступени комбо-атаки (combo_set) и тексты всплывающих событий (bonus_events)."""
+    cs = px_root.find("combo_set") or next(px_root.iter("combo_set"), None)
+    tiers = []
+    if cs is not None:
+        for c in cs.findall("combo."):
+            tiers.append({"count": int(c.attrib.get("comobos_count", "0")),
+                          "damage": float(c.attrib.get("damage", "1.0"))})
+    ev = rux.find("bonus_events")
+    return {
+        "combo": {"tiers": tiers},
+        "bonus_events": dict(ev.attrib) if ev is not None else {},
+    }
+
+
 def main():
     xml_dir, out = Path(sys.argv[1]), Path(sys.argv[2])
     vegetations = sys.argv[3:] or ["fialka_1", "fialka_2_1", "orhideya_1", "lotos_1",
@@ -579,6 +594,9 @@ def main():
     data.update(quests_export(xml_dir, root))
     # навыки и перки (опыт, уровни, разблокировка по условиям)
     data.update(skills_export(xml_dir))
+    # комбо-атака и тексты событий
+    rux = ET.fromstring((xml_dir / "ru" / "ru.xml").read_bytes())
+    data.update(combo_export(root, rux))
 
     data["texts"] = texts(xml_dir / "ru" / "ru.xml", vegetations + data["seeds"])
     out.parent.mkdir(parents=True, exist_ok=True)

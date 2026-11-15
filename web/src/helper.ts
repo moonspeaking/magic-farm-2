@@ -55,6 +55,8 @@ interface HelperHooks {
   harvest(r: RidgeView): string | "full" | null;
   /** Действие Робина: опыт Робина и его навыки (перки). */
   robinAction?(skill: string): void;
+  /** Значение перка по типу (скорости Робина). */
+  perk?(type: string): number;
 }
 
 const hungerTime = () => HUNGER_MIN + Math.random() * (HUNGER_MAX - HUNGER_MIN);
@@ -328,7 +330,7 @@ export class Helper extends Container {
     const dx = pt[0] - this.x;
     const dy = pt[1] - this.y;
     const dist = Math.hypot(dx, dy);
-    const step = SPEED * dt;
+    const step = SPEED * (1 + (this.hooks.perk?.("percent_helper_speed_add") ?? 0)) * dt;
     if (this.targetBug) {
       // догоняем жука, но не наезжаем на него
       if (dist <= PECK_CLOSE) return this.arrive();
@@ -359,7 +361,8 @@ export class Helper extends Container {
     if (!this.hooks.hasWater()) return this.flyHome(false); // вода кончилась — ждём дома
     this.pourIn -= dt;
     if (this.pourIn <= 0) {
-      this.pourIn += POUR_TIME;
+      // перк «Спаситель растений»: скорость полива растёт
+      this.pourIn += POUR_TIME / (1 + (this.hooks.perk?.("percent_helper_pour_speed") ?? 0));
       if (!this.hooks.water(this.targetRidge!)) return this.retarget(); // полито игроком
       this.hooks.robinAction?.("helper_pour");
     }
@@ -376,7 +379,9 @@ export class Helper extends Container {
     if (this.fireT > 0) return; // дышим огнём — клевки приостановлены
     this.fireIn -= dt;
     if (this.fireIn <= 0) return this.startFire();
-    this.tickPeck(dt, ATTACK_PERIOD, () => {
+    // перк «Молниеносный»: скорость атаки растёт
+    const atkSpeed = ATTACK_PERIOD / (1 + (this.hooks.perk?.("percent_helper_attack_speed") ?? 0));
+    this.tickPeck(dt, atkSpeed, () => {
       // клюв бьёт ближайшего жука в радиусе attack_range
       const t = this.nearestBug(this.hooks.bugs.all.filter((x) => Math.hypot(x.x - this.x, x.y - this.y) <= ATTACK_RANGE));
       if (t) {
@@ -471,8 +476,10 @@ export class Helper extends Container {
     if (this.breathHitIn > 0) {
       this.breathHitIn -= dt;
       if (this.breathHitIn <= 0) {
+        // перк «Пироман»: урон огня растёт
+        const dmg = FIRE_DAMAGE * (1 + (this.hooks.perk?.("percent_helper_fire_attack_add") ?? 0));
         const hit = this.hooks.bugs.all.filter((b) => Math.hypot(b.x - this.x, b.y - this.y) <= FIRE_RADIUS);
-        for (const b of hit) b.hurt(FIRE_DAMAGE);
+        for (const b of hit) b.hurt(dmg);
         if (hit.length) sfx.play("fireHit");
       }
     }

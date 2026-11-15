@@ -78,6 +78,7 @@ export class Farm extends Container {
       hasWater: () => this.game.water > 0,
       water: (r) => this.waterRidge(r),
       robinAction: (skill) => this.perks?.robinAction(skill),
+      perk: (type) => this.perks?.bonus(type) ?? 0,
       harvest: (r) => {
         const name = r.harvestOne();
         if (name) return name;
@@ -86,6 +87,14 @@ export class Farm extends Container {
     });
     // насест — под жуками, летающая птица — над ними
     this.addChild(bg, this.buildingLayer, this.ghostLayer, this.ridgeLayer, this.helper.perch, this.bugs.layer, this.helper, this.ui);
+
+    // клик мимо жуков и растений в дневном режиме — промах: комбо сбрасывается
+    const missLayer = new Graphics().rect(0, 0, W, H).fill({ color: 0xffffff, alpha: 0.001 });
+    missLayer.eventMode = "static";
+    missLayer.on("pointertap", () => {
+      if (this.mode === "day") this.bugs.miss();
+    });
+    this.addChildAt(missLayer, 1);
 
     // ---------------- верх: деньги, вода, корзина; день и кнопка «Начать день»
     const holder = new Sprite(tex("money_holder"));
