@@ -630,7 +630,7 @@ export class Quests {
 
   /** Показ очереди (вызывается из tick; не запускает второй диалог). */
   private pump() {
-    if (this.dialogOpen || !this.pending.length) return;
+    if (this.dialogOpen || this.game.modalLock > 0 || !this.pending.length) return;
     const ref = this.pending[0];
     this.dialogOpen = true;
     this.showDialogChain(ref)

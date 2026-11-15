@@ -5,6 +5,7 @@ import { sprite } from "./anim";
 import { sfx } from "./sound";
 import { Game } from "./state";
 import { NPC_NAMES, Quests, TOWN_NPC_ANIMS } from "./quests";
+import { Perks } from "./perks";
 import { Rules, text } from "./rules";
 import { dialog, icon, imageButton, label, price, tex, toast } from "./ui";
 
@@ -25,6 +26,7 @@ export class TownScreen extends Container {
     private readonly game: Game,
     private readonly hooks: { onFarm: () => void },
     private readonly quests?: Quests,
+    private readonly perks?: Perks,
   ) {
     super();
     this.eventMode = "static";
@@ -139,10 +141,16 @@ export class TownScreen extends Container {
     });
     if (r !== "ok") return;
     let count = 0;
+    let exp = 0;
     for (const [name, n] of entries) {
       this.game.takeBasket(name, n);
       count += n;
+      exp += (this.rules.products[name]?.exp ?? 0) * n;
     }
+    // перк «Торговец»: + % к выручке; опыт за проданный товар
+    const tradeK = this.perks?.bonus("add_trade_bonus_per") ?? 0;
+    total = Math.round(total * (1 + tradeK));
+    this.perks?.sellGain(entries);
     this.game.gold += total;
     sfx.play("sellAll");
     sfx.play("money");

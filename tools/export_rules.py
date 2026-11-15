@@ -465,6 +465,65 @@ def texts(path, vegetations):
     return out
 
 
+def skills_export(xml_dir):
+    """Навыки и перки: xml/locations/skills.xml + game/perks в properties.xml."""
+    raw = strip_decl((xml_dir / "locations" / "skills.xml").read_bytes())
+    sk = ET.fromstring(b"<r>" + raw + b"</r>")
+    out = {
+        "exp_levels": [int(lv.attrib["l"]) for lv in sk.find("exp_levels")],
+        "exp_levels_robin": [int(lv.attrib["l"]) for lv in sk.find("exp_levels_robin")],
+        "grow": {},
+    }
+    char = sk.find("character")
+    for skill in char.find("skills"):
+        acts = {}
+        levels = list(skill)
+        for lv in levels:
+            for a in lv:
+                acts[a.tag] = float(a.attrib.get("k", "0"))
+        out["grow"][skill.tag] = {"levels": len(levels), "actions": acts}
+
+    perks = {}
+    px = ET.fromstring((xml_dir / "properties.xml").read_bytes())
+    rux = ET.fromstring((xml_dir / "ru" / "ru.xml").read_bytes())
+    ptexts = rux.find("perks")
+    for p in px.find("game/perks"):
+        name = p.attrib.get("name", "")
+        t = ptexts.find(name) if ptexts is not None else None
+        levels = []
+        for lv in p.find("levels"):
+            conds, bonus = [], []
+            for c in lv.findall("conditions."):
+                kind = c.attrib.get("type", "")
+                if kind == "skill":
+                    conds.append({"type": "skill", "skill": c.attrib.get("skill_name", ""),
+                                  "value": int(c.attrib.get("skill_value", "0"))})
+                elif kind == "level":
+                    conds.append({"type": "hero_level"})
+                elif kind == "level_robin":
+                    conds.append({"type": "robin_level"})
+                elif kind == "perk_level":
+                    conds.append({"type": "perk", "perk": c.attrib.get("perk_name", ""),
+                                  "value": int(c.attrib.get("perk_level", "0"))})
+                elif kind == "have_mark":
+                    conds.append({"type": "mark", "mark": c.attrib.get("mark_name", "")})
+                else:  # hero_gather_magic и прочее — собирается в будущих фазах
+                    conds.append({"type": kind})
+            for b in lv.findall("bonus."):
+                bonus.append({"type": b.attrib.get("type", ""),
+                              "count": float(str(b.attrib.get("count", "0")).rstrip("f")) or 0,
+                              "percents": float(str(b.attrib.get("percents", "0")).rstrip("f")) or 0,
+                              "level_add": int(b.attrib.get("level_add", "0"))})
+            levels.append({"cond": conds, "bonus": bonus})
+        perks[name] = {
+            "helper": p.attrib.get("helper_perk") == "true",
+            "name": (t.attrib.get("name", "") if t is not None else ""),
+            "desc": (t.attrib.get("desc", "") if t is not None else ""),
+            "levels": levels,
+        }
+    return {"skills": out, "perks": perks}
+
+
 def main():
     xml_dir, out = Path(sys.argv[1]), Path(sys.argv[2])
     vegetations = sys.argv[3:] or ["fialka_1", "fialka_2_1", "orhideya_1", "lotos_1",
@@ -518,6 +577,8 @@ def main():
     data["town"] = town_layout(root, ru)
     # квесты location_1: дерево условий/действий/диалогов + держатели NPC
     data.update(quests_export(xml_dir, root))
+    # навыки и перки (опыт, уровни, разблокировка по условиям)
+    data.update(skills_export(xml_dir))
 
     data["texts"] = texts(xml_dir / "ru" / "ru.xml", vegetations + data["seeds"])
     out.parent.mkdir(parents=True, exist_ok=True)

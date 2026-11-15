@@ -66,6 +66,12 @@ export interface QuestsSave {
   exp: number;
   /** Всего букетов продано (база для bouqets_selled_counts). */
   bouquetsSold: number;
+  /** Опыт Робина и значения навыков (опыт/перки). */
+  robinExp: number;
+  skillValues: Record<string, number>;
+  /** Уже показанные уровни персонажей. */
+  heroLevelSeen: number;
+  robinLevelSeen: number;
 }
 
 const KEY = "magicfarm2-save-v1";
@@ -111,8 +117,20 @@ export class Game {
   seedEnabled: Record<string, boolean> = {};
   /** Накопленный опыт (add_exp) — пригодится фазе перков. */
   exp = 0;
+  /** Активный бонус перков (подключает perks.ts): тип → суммарное значение. */
+  perkBonus: (type: string) => number = () => 0;
+  /** Экземпляр системы перков (подключает main.ts). */
+  perkHook: { grow(action: string, times?: number): void } | null = null;
+  /** Открытые «долгие» модалки (экран уровня/перков) — квестовые диалоги ждут их закрытия. */
+  modalLock = 0;
   /** Всего букетов продано за игру (база условия bouqets_selled_counts). */
   bouquetsSoldTotal = 0;
+  /** Опыт и значения навыков (опыт/перки). */
+  robinExp = 0;
+  skillValues: Record<string, number> = { farm: 0, trade: 0, attack: 0, helper_attack: 0, helper_pour: 0, helper_product: 0 };
+  /** Уже показанные уровни персонажей (для экрана «новый уровень»). */
+  heroLevelSeen = 0;
+  robinLevelSeen = 0;
   private listeners: Listener[] = [];
 
   constructor(readonly rules: Rules) {
@@ -146,7 +164,8 @@ export class Game {
   }
 
   get basketMax() {
-    return this.capacity("product_storage");
+    // перк «Укладка» увеличивает вместимость корзин
+    return Math.round(this.capacity("product_storage") * (1 + this.perkBonus("add_product_capacity_per")));
   }
 
   basketCount() {
@@ -210,6 +229,10 @@ export class Game {
         seedEnabled: this.seedEnabled,
         exp: this.exp,
         bouquetsSold: this.bouquetsSoldTotal,
+        robinExp: this.robinExp,
+        skillValues: this.skillValues,
+        heroLevelSeen: this.heroLevelSeen,
+        robinLevelSeen: this.robinLevelSeen,
       },
     };
     try {
@@ -266,6 +289,10 @@ export class Game {
     this.seedEnabled = q?.seedEnabled ?? {};
     this.exp = q?.exp ?? 0;
     this.bouquetsSoldTotal = q?.bouquetsSold ?? 0;
+    this.robinExp = q?.robinExp ?? 0;
+    this.skillValues = { farm: 0, trade: 0, attack: 0, helper_attack: 0, helper_pour: 0, helper_product: 0, ...(q?.skillValues ?? {}) };
+    this.heroLevelSeen = q?.heroLevelSeen ?? 0;
+    this.robinLevelSeen = q?.robinLevelSeen ?? 0;
   }
 
   /** Уровень авто-букета для количества проданных цветов (80;100;150 — накопительные). */

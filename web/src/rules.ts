@@ -162,6 +162,52 @@ export interface QuestNode {
   holder?: string;
 }
 
+/** Коэффициенты роста навыка за действия. */
+export interface SkillGrow {
+  /** Число уровней навыка. */
+  levels: number;
+  /** Действие → прибавка значения (sell_goods 0.02 и т. п.). */
+  actions: Record<string, number>;
+}
+
+export interface SkillsRules {
+  /** Пороги опыта героя (уровень 1 = 25 очков…). */
+  exp_levels: number[];
+  /** Пороги опыта Робина. */
+  exp_levels_robin: number[];
+  grow: Record<string, SkillGrow>;
+}
+
+/** Условие разблокировки уровня перка. */
+export interface PerkCond {
+  type: string;
+  skill?: string;
+  perk?: string;
+  mark?: string;
+  value?: number;
+}
+
+/** Бонус активного уровня перка. */
+export interface PerkBonus {
+  type: string;
+  count: number;
+  percents: number;
+  level_add: number;
+}
+
+export interface PerkLevel {
+  cond: PerkCond[];
+  bonus: PerkBonus[];
+}
+
+export interface PerkDef {
+  /** Перк Робина (а не Айрис). */
+  helper: boolean;
+  name: string;
+  desc: string;
+  levels: PerkLevel[];
+}
+
 export interface Rules {
   vegetations: Record<string, Vegetation>;
   products: Record<string, Product>;
@@ -178,6 +224,10 @@ export interface Rules {
   quests: Record<string, QuestNode>;
   /** Держатели (NPC) города: position/dimensions из properties. */
   holders: Record<string, UiRect>;
+  /** Навыки: пороги опыта и коэффициенты роста. */
+  skills: SkillsRules;
+  /** Перки: 34 шт., по 3 уровня с условиями и бонусами. */
+  perks: Record<string, PerkDef>;
   texts: {
     names: Record<string, string>;
     descriptions: Record<string, string>;

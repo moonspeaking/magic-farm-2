@@ -72,6 +72,10 @@ interface BugHooks {
   drop(bug: BugView): void;
   remove(bug: BugView): void;
   spawnAnt(x: number, y: number): void;
+  /** Удар героя (навык борьбы). */
+  heroHit?(): void;
+  /** Значение перка по типу. */
+  heroPerk?(type: string): number;
 }
 
 export class BugView extends Container {
@@ -167,11 +171,17 @@ export class BugView extends Container {
     if (this.life <= 0) this.die();
   }
 
-  /** Удар игрока: −1 жизнь и стан (bug_stun_time_hero). */
+  /** Удар игрока: −1 жизнь (перек «Крит» удваивает урон) и стан (bug_stun_time_hero). */
   hit() {
     if (this.destroyed || this.state === "dead") return;
     sfx.play("bugHit");
-    this.life -= 1;
+    this.hooks.heroHit?.();
+    let dmg = 1;
+    const crit = this.hooks.heroPerk?.("percent_critical_hero_add") ?? 0;
+    if (crit > 0 && Math.random() < crit) {
+      dmg = 2;
+    }
+    this.life -= dmg;
     if (this.life <= 0) return this.die();
     this.stunLeft = STUN_TIME;
     if (hasFrames(this.def.name, "hit")) {
@@ -415,6 +425,8 @@ export class Bugs {
       drop: (bug) => this.drop(bug),
       remove: (bug) => this.remove(bug),
       spawnAnt: (x, y) => this.spawnAnt(x, y),
+      heroHit: () => this.game.perkHook?.grow?.("attack"),
+      heroPerk: (type) => this.game.perkBonus(type),
     });
     this.list.push(bug);
     this.layer.addChild(bug);
@@ -434,9 +446,13 @@ export class Bugs {
 
   private drop(bug: BugView) {
     if (bug.def.item) {
-      this.items.addChild(new DroppedItem(bug.def.item, bug.x, bug.y - 20, (name) => {
-        this.game.addBugItem(name);
-      }));
+      // перк «Насыщайся»: +% к количеству выпавших предметов
+      const extra = Math.random() < this.game.perkBonus("add_bug_items_per") ? 2 : 1;
+      for (let i = 0; i < extra; i++) {
+        this.items.addChild(new DroppedItem(bug.def.item, bug.x + (i ? 14 : 0), bug.y - 20, (name) => {
+          this.game.addBugItem(name);
+        }));
+      }
     }
     // декор для букетов (items_set из bugs.xml) — только предметы текущей локации
     let r = Math.random();

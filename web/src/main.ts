@@ -8,6 +8,7 @@ import { Farm } from "./farm";
 import { HELPER_ANIMS, loadHelperIcons } from "./helper";
 import { offerInstall } from "./install";
 import { loadMenu, Menu } from "./menu";
+import { loadPerksUi, Perks, showLevelUpModal } from "./perks";
 import { loadQuestUi, NO_FACTS, QUEST_ANIMS, Quests } from "./quests";
 import { options } from "./options";
 import { loadRules, Rules } from "./rules";
@@ -48,7 +49,8 @@ async function main() {
   await app.init({ background: 0x10140c, resizeTo: window, antialias: true, autoDensity: true, resolution: devicePixelRatio });
   document.getElementById("game")!.appendChild(app.canvas);
 
-  const [rules] = await Promise.all([loadRules(), loadAnims(ANIMS), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi()]);
+  const [rules] = await Promise.all([loadRules()]);
+  await Promise.all([loadAnims(ANIMS), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi(), loadPerksUi(rules)]);
   document.getElementById("loading")!.remove();
   // сцена 1024×768 вписывается в окно с полями
   const world = new Container();
@@ -76,6 +78,8 @@ async function main() {
     app, sfx, BUGS, rules: null as Rules | null,
     menu: null as Menu | null, farm: null as Farm | null, game: null as Game | null,
     bouquet: null as BouquetScreen | null, town: null as TownScreen | null, quests: null as Quests | null,
+    perks: null as Perks | null,
+    levelOpen: false,
     startFarm: (_fresh: boolean) => {},
   };
   bridge.rules = rules;
@@ -91,7 +95,7 @@ async function main() {
       screen.dispose();
       bridge.bouquet = null;
       showTown(game);
-    }, bridge.quests ?? undefined);
+    }, bridge.quests ?? undefined, bridge.perks ?? undefined);
     bridge.bouquet = screen;
     world.addChild(screen);
   };
@@ -111,7 +115,7 @@ async function main() {
         if (bridge.farm) bridge.farm.visible = true;
         bridge.quests?.setScreen("farm");
       },
-    }, bridge.quests ?? undefined);
+    }, bridge.quests ?? undefined, bridge.perks ?? undefined);
     bridge.town = screen;
     world.addChild(screen);
   };
@@ -122,6 +126,9 @@ async function main() {
     const game = new Game(rules);
     const quests = new Quests(rules, game, world);
     quests.init();
+    const perks = new Perks(rules, game);
+    game.perkBonus = (type) => perks.bonus(type);
+    game.perkHook = { grow: (a, t) => perks.grow(a, t) };
     quests.setFacts(() => ({
       ...(bridge.farm?.questFacts() ?? NO_FACTS),
       timedOrder: bridge.bouquet?.hasTimedOrder() ?? false,
@@ -129,13 +136,15 @@ async function main() {
     const farm = new Farm(rules, game, {
       onBouquets: () => showBouquets(game),
       onTown: () => showTown(game),
-    }, quests);
+    }, quests, perks);
+    perks.refresh(); // пересчёт после восстановления сохранения
     world.addChild(farm);
     menu.destroy({ children: true });
     sfx.playMusic("game");
     bridge.farm = farm;
     bridge.game = game;
     bridge.quests = quests;
+    bridge.perks = perks;
   };
 
   const menu = new Menu(startFarm);
@@ -157,6 +166,16 @@ async function main() {
     bridge.farm?.update(dt);
     bridge.bouquet?.update(dt);
     bridge.quests?.tick();
+    // экраны «новый уровень» — по очереди, поверх всего и не поверх диалогов квестов
+    if (bridge.perks && !bridge.levelOpen && !bridge.quests?.dialogOpen && bridge.perks.levelQueue.length) {
+      const who = bridge.perks.levelQueue[0];
+      bridge.levelOpen = true;
+      showLevelUpModal(world, rules, bridge.game!, bridge.perks, who).then(() => {
+        bridge.perks!.levelQueue.shift();
+        bridge.levelOpen = false;
+        bridge.game?.changed();
+      });
+    }
   });
 }
 

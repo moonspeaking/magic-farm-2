@@ -53,6 +53,8 @@ interface HelperHooks {
   water(r: RidgeView): boolean;
   /** Собрать продукт: имя — собран, "full" — корзина полна, null — собирать нечего. */
   harvest(r: RidgeView): string | "full" | null;
+  /** Действие Робина: опыт Робина и его навыки (перки). */
+  robinAction?(skill: string): void;
 }
 
 const hungerTime = () => HUNGER_MIN + Math.random() * (HUNGER_MAX - HUNGER_MIN);
@@ -359,6 +361,7 @@ export class Helper extends Container {
     if (this.pourIn <= 0) {
       this.pourIn += POUR_TIME;
       if (!this.hooks.water(this.targetRidge!)) return this.retarget(); // полито игроком
+      this.hooks.robinAction?.("helper_pour");
     }
   }
 
@@ -376,7 +379,10 @@ export class Helper extends Container {
     this.tickPeck(dt, ATTACK_PERIOD, () => {
       // клюв бьёт ближайшего жука в радиусе attack_range
       const t = this.nearestBug(this.hooks.bugs.all.filter((x) => Math.hypot(x.x - this.x, x.y - this.y) <= ATTACK_RANGE));
-      if (t) t.hit();
+      if (t) {
+        t.hurt(1);
+        this.hooks.robinAction?.("helper_attack");
+      }
     });
   }
 
@@ -388,7 +394,8 @@ export class Helper extends Container {
         this.flyHome(false);
         return;
       }
-      if (!res) this.retarget(); // продукт исчез
+      if (!res) return this.retarget(); // продукт исчез
+      this.hooks.robinAction?.("helper_product");
     });
   }
 

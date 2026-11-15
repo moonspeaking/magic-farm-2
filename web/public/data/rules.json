@@ -9673,6 +9673,2201 @@
    ]
   }
  },
+ "skills": {
+  "exp_levels": [
+   25,
+   50,
+   100,
+   150,
+   250,
+   350,
+   450,
+   550,
+   650,
+   800,
+   1000,
+   1200,
+   1500,
+   1750,
+   2000,
+   2500,
+   3250,
+   3750,
+   4500,
+   5000,
+   6000,
+   7000,
+   8000,
+   9000,
+   10000,
+   11000,
+   12000,
+   13000,
+   13000,
+   14000,
+   15000,
+   16000,
+   17000,
+   18000,
+   19000,
+   20000,
+   22000,
+   24000
+  ],
+  "exp_levels_robin": [
+   20,
+   40,
+   100,
+   120,
+   200,
+   250,
+   300,
+   350,
+   450,
+   550,
+   700,
+   850,
+   1000,
+   1200,
+   1400,
+   1600,
+   1900,
+   2200,
+   2500,
+   3000,
+   3500,
+   4000,
+   5000,
+   6000,
+   7000,
+   8000,
+   9000,
+   10000,
+   11000,
+   12000,
+   13000,
+   14000,
+   15000,
+   16000,
+   17000,
+   18000,
+   19000,
+   20000
+  ],
+  "grow": {
+   "trade": {
+    "levels": 15,
+    "actions": {
+     "sell_goods": 0.02,
+     "buy_goods": 0.01
+    }
+   },
+   "attack": {
+    "levels": 15,
+    "actions": {
+     "attack": 0.1
+    }
+   },
+   "farm": {
+    "levels": 15,
+    "actions": {
+     "new_product": 0.0125,
+     "vegetation_life": 0.05,
+     "hungry": 0.0125,
+     "grow_up": 0.02
+    }
+   },
+   "helper_attack": {
+    "levels": 15,
+    "actions": {
+     "helper_attack": 0.1,
+     "helper_attack_speed": 0.03
+    }
+   },
+   "helper_product": {
+    "levels": 15,
+    "actions": {
+     "helper_product": 0.1,
+     "helper_product_speed": 0.03
+    }
+   },
+   "helper_pour": {
+    "levels": 15,
+    "actions": {
+     "helper_pour": 0.1,
+     "helper_pour_speed": 0.03
+    }
+   }
+  }
+ },
+ "perks": {
+  "farmer": {
+   "helper": false,
+   "name": "Находчивый фермер %level% уровня",
+   "desc": "Умелая планировка земельного участка позволяет разместить больше лунок. Добавляет лунок - %add_count_ridges% шт.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "farm",
+       "value": 5
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_count_ridges",
+       "count": 1.0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "farm",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_count_ridges",
+       "count": 1.0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "farm",
+       "value": 15
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_count_ridges",
+       "count": 1.0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "creativity": {
+   "helper": false,
+   "name": "Творческая натура %level% уровня",
+   "desc": "Ваше стремление придумывать что-то новенькое пригодилось вам и в торговле. Доступно новых букетов в магазине - %add_count_bouquets% шт.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "trade",
+       "value": 5
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_count_bouquets",
+       "count": 1.0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "trade",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_count_bouquets",
+       "count": 1.0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "trade",
+       "value": 15
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_count_bouquets",
+       "count": 1.0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "hero_crit": {
+   "helper": false,
+   "name": "Критический удар %level% уровня",
+   "desc": "Ваши познания о вредителях серьезно возросли. Теперь вы сможете наносить им критические удары. Шанс - %percent_critical_hero_add%%",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "attack",
+       "value": 5
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_critical_hero_add",
+       "count": 0,
+       "percents": 0.03,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "attack",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_critical_hero_add",
+       "count": 0,
+       "percents": 0.03,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "attack",
+       "value": 15
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_critical_hero_add",
+       "count": 0,
+       "percents": 0.03,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "helper_crit": {
+   "helper": true,
+   "name": "Критический удар %level% уровня",
+   "desc": "Робин изучил уязвимые точки вредителей. Теперь он может наносить им критические удары. Вероятность - %percent_critical_helper_add%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 5
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_critical_helper_add",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_critical_helper_add",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 15
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_critical_helper_add",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "krit_poliv_plod_hero": {
+   "helper": false,
+   "name": "Критическое цветение %level% уровня",
+   "desc": "Хорошие познания о цветах позволяют вызвать при поливе моментальное цветение. Шанс моментального цветения - %percent_produce_on_pour_hero%%",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "farm",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_produce_on_pour_hero",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "farm",
+       "value": 7
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_produce_on_pour_hero",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "farm",
+       "value": 13
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_produce_on_pour_hero",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "krit_poliv_plod_robin": {
+   "helper": true,
+   "name": "Критическое цветение %level% уровня",
+   "desc": "Следя за работой Айрис, Робин многому научился. Теперь он может полить растение так, чтобы оно моментально зацвело. Вероятность - %percent_produce_on_pour_helper%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_pour",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_produce_on_pour_helper",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_pour",
+       "value": 7
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_produce_on_pour_helper",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_pour",
+       "value": 13
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_produce_on_pour_helper",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "ukladka": {
+   "helper": false,
+   "name": "Укладка  %level% уровня",
+   "desc": "Ваше умение правильно складывать предметы позволяет уместить больше цветов в корзины. Вместимость увеличена на %add_product_capacity_per%%",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_product_capacity_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_product_capacity_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_product_capacity_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "uchenik": {
+   "helper": false,
+   "name": "Отличный ученик %level% уровня",
+   "desc": "Тяга к учебе и освоению всего нового увеличивает весь получаемый вами опыт на %add_exp_per% %.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "add_exp_per",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_exp_per",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_exp_per",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "krit_poliv_up_hero": {
+   "helper": false,
+   "name": "Критический рост %level% уровня",
+   "desc": "Вы стали опытным флористом и точно знаете, что и когда нужно вашим растениям. При поливе есть шанс, что ваши растения улучшатся. Шанс составляет - %percent_upgrade_veg_on_pour_hero%%",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "krit_poliv_plod_hero",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_upgrade_veg_on_pour_hero",
+       "count": 0,
+       "percents": 0.03,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "krit_poliv_plod_hero",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_upgrade_veg_on_pour_hero",
+       "count": 0,
+       "percents": 0.03,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "krit_poliv_plod_hero",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_upgrade_veg_on_pour_hero",
+       "count": 0,
+       "percents": 0.03,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "krit_poliv_up_robin": {
+   "helper": true,
+   "name": "Ботаник %level% уровня",
+   "desc": "Робин стал мастером-садоводом и теперь прекрасно знает, как правильно поливать растения. Теперь при поливе они могут улучшиться до следующей стадии. Шанс этого составляет %percent_upgrade_veg_on_pour_helper%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "krit_poliv_plod_robin",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_upgrade_veg_on_pour_helper",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "krit_poliv_plod_robin",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_upgrade_veg_on_pour_helper",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "krit_poliv_plod_robin",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_upgrade_veg_on_pour_helper",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "vezun": {
+   "helper": false,
+   "name": "Везунчик %level% уровня",
+   "desc": "Ваша удача позволяет при борьбе с вредителями получать больше денег, воды и опыта. Шанс выпадения увеличен на %add_prizes_chance_per%%, а размер награды - на %add_prizes_bonus_per%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "add_prizes_bonus_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      },
+      {
+       "type": "add_prizes_chance_per",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_prizes_bonus_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      },
+      {
+       "type": "add_prizes_chance_per",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_prizes_bonus_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      },
+      {
+       "type": "add_prizes_chance_per",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "stun_hero": {
+   "helper": false,
+   "name": "Сила Земли %level% уровня",
+   "desc": "Вы получили особую силу Земли, которая при атаке дает вам шанс оглушить вредителей. Шанс оглушить -  %percent_hero_stun_bug%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "attack",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_stun_bug",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "attack",
+       "value": 7
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_stun_bug",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "attack",
+       "value": 13
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_stun_bug",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "stun_helper": {
+   "helper": true,
+   "name": "Удар хвостом %level% уровня",
+   "desc": "Робин научился использовать в бою свой хвост. Теперь он может оглушать им вредителей. Вероятность - %percent_helper_stun_bug%%",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "percent_helper_stun_bug",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "percent_helper_stun_bug",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "percent_helper_stun_bug",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "torgovec": {
+   "helper": false,
+   "name": "Торговец %level% уровня",
+   "desc": "Ваше красноречие и правильный подход к клиентам увеличивает вашу прибыль при продаже цветов и букетов на %add_trade_bonus_per%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "trade",
+       "value": 4
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_trade_bonus_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "trade",
+       "value": 8
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_trade_bonus_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "trade",
+       "value": 14
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_trade_bonus_per",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sobiratel_airis": {
+   "helper": false,
+   "name": "Собиратель %level% уровня",
+   "desc": "Вы детально изучили вредителей. Это позволяет вам получать больше предметов для украшения букетов. Шанс выпадения предмета увеличен на %add_bug_items_per%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "add_bug_items_per",
+       "count": 0,
+       "percents": 0.07,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_bug_items_per",
+       "count": 0,
+       "percents": 0.07,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_bug_items_per",
+       "count": 0,
+       "percents": 0.07,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "poliv": {
+   "helper": false,
+   "name": "Чудесный полив %level% уровня",
+   "desc": "Вы получили особую силу Воды. Теперь при поливе одного растения есть шанс, что польются все. Вероятность - %percent_chance_pour_all_vegetation_hero%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "duh_vod",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_hero",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "duh_vod",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_hero",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "duh_vod",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_hero",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "duh_vod": {
+   "helper": false,
+   "name": "Благословение Духа Воды %level% уровня",
+   "desc": "Благословление Духа Воды. У вас есть шанс полить растение без расхода воды. Вероятность - %percent_chance_pour_no_water%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_no_water",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_no_water",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_no_water",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "poznaniya": {
+   "helper": false,
+   "name": "Углубленные познания %level% уровня",
+   "desc": "Вы много изучали вредителей. Теперь при борьбе с ними вы можете получить в два раза больше опыта. Вероятность - %percent_chance_multiple_exp_hero%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "uchenik",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_multiple_exp_hero",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "uchenik",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_multiple_exp_hero",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "uchenik",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_multiple_exp_hero",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sila_zemli": {
+   "helper": false,
+   "name": "Дар силы Земли %level% уровня",
+   "desc": "Дар силы Земли. Время оглушения вредителей увеличивается. Время увеличено на %percent_hero_stun_time_add%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "stun_hero",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_stun_time_add",
+       "count": 0,
+       "percents": 0.5,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "stun_hero",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_stun_time_add",
+       "count": 0,
+       "percents": 0.5,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "stun_hero",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_hero_stun_time_add",
+       "count": 0,
+       "percents": 0.5,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sobiratel": {
+   "helper": true,
+   "name": "Собиратель %level% уровня",
+   "desc": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_product",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "level_helper_geather_prizes",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_product",
+       "value": 6
+      }
+     ],
+     "bonus": [
+      {
+       "type": "level_helper_geather_prizes",
+       "count": 0,
+       "percents": 0,
+       "level_add": 2
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_product",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "level_helper_geather_prizes",
+       "count": 0,
+       "percents": 0,
+       "level_add": 3
+      }
+     ]
+    }
+   ]
+  },
+  "boec": {
+   "helper": true,
+   "name": "Боец %level% уровня",
+   "desc": "Когда рядом есть вредители, скорость Робина увеличивается на %percent_helper_speed_on_attack_bug%%, и он наносит им на %percent_helper_attack_speed%% урона больше.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_speed_on_attack_bug",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      },
+      {
+       "type": "percent_helper_attack_speed",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 7
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_speed_on_attack_bug",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      },
+      {
+       "type": "percent_helper_attack_speed",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 12
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_speed_on_attack_bug",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      },
+      {
+       "type": "percent_helper_attack_speed",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "piroman": {
+   "helper": true,
+   "name": "Пироман %level% уровня",
+   "desc": "Любовь к огню увеличивает силу атак Робина на %percent_helper_fire_attack_add%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 4
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_fire_attack_add",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 8
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_fire_attack_add",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_attack",
+       "value": 13
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_fire_attack_add",
+       "count": 0,
+       "percents": 0.08,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "molninos": {
+   "helper": true,
+   "name": "Молниеносный %level% уровня",
+   "desc": "Благодаря особым летным тренировкам, скорость Робина увеличилась. Он будет двигаться быстрее, чем раньше на %percent_helper_speed_add%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [],
+     "bonus": [
+      {
+       "type": "percent_helper_speed_add",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_product",
+       "value": 5
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_speed_add",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_product",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_speed_add",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "znaniya": {
+   "helper": true,
+   "name": "Тяга к знаниям %level% уровня",
+   "desc": "Из-за своего природного любопытства и тяге ко всему новому, Робин жадно изучает окружающий мир и получает больше опыта на %add_exp_per_helper%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_exp_per_helper",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_exp_per_helper",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "add_exp_per_helper",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "mudrost": {
+   "helper": true,
+   "name": "Мудрость дракона %level% уровня",
+   "desc": "У Робина, как и у прочих драконов,  иногда случаются озарения, и он может получить в два раза больше опыта, борясь с вредителями. Вероятность - %percent_chance_multiple_exp_helper%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "znaniya",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_multiple_exp_helper",
+       "count": 0,
+       "percents": 0.2,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "znaniya",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_multiple_exp_helper",
+       "count": 0,
+       "percents": 0.2,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "znaniya",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_multiple_exp_helper",
+       "count": 0,
+       "percents": 0.2,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sila_dragon": {
+   "helper": true,
+   "name": "Сила дракона %level% уровня",
+   "desc": "Благодаря силе, которая досталась Робину от его предков, он может оглушать вредителей. Время оглушения увеличено на %percent_helper_stun_time_add%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "stun_helper",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_stun_time_add",
+       "count": 0,
+       "percents": 0.75,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "stun_helper",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_stun_time_add",
+       "count": 0,
+       "percents": 0.75,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "stun_helper",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_helper_stun_time_add",
+       "count": 0,
+       "percents": 0.75,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "aura_vodi": {
+   "helper": true,
+   "name": "Магия воды %level% уровня",
+   "desc": "Робин освоил еще один вид магии - магию воды, которой, как считается, обучиться дракону очень трудно.  Теперь, когда он поливает одно растение,  политыми могут оказаться сразу все. Вероятность - %percent_chance_pour_all_vegetation_helper%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_pour",
+       "value": 5
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_helper",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_pour",
+       "value": 10
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_helper",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "skill",
+       "skill": "helper_pour",
+       "value": 15
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_pour_all_vegetation_helper",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "udacha_torg": {
+   "helper": false,
+   "name": "Удачливый торговец %level% уровня",
+   "desc": "Вам сопутствует удача в торговых сделках. Будет %percent_chance_sell_bouquet_2_price%% шанс продать букет в два раза дороже.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "torgovec",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_sell_bouquet_2_price",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "torgovec",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_sell_bouquet_2_price",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "torgovec",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_sell_bouquet_2_price",
+       "count": 0,
+       "percents": 0.05,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "krasnorech": {
+   "helper": false,
+   "name": "Красноречие %level% уровня",
+   "desc": "Ваше умение хорошо общаться с другими приносит свои плоды. Теперь при покупке любых предметов есть %percent_chance_buy_items_cheap%% шанс заплатить в два раза меньше.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "torgovec",
+       "value": 1
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_buy_items_cheap",
+       "count": 0,
+       "percents": 0.07,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "torgovec",
+       "value": 2
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_buy_items_cheap",
+       "count": 0,
+       "percents": 0.07,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "perk",
+       "perk": "torgovec",
+       "value": 3
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_chance_buy_items_cheap",
+       "count": 0,
+       "percents": 0.07,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sila_sbor": {
+   "helper": false,
+   "name": "Сила сбора %level% уровня",
+   "desc": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      },
+      {
+       "type": "hero_gather_magic"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_time_waiting_geather_magic",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      },
+      {
+       "type": "perk_geather_magic_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_time_waiting_geather_magic",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      },
+      {
+       "type": "perk_geather_magic_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_time_waiting_geather_magic",
+       "count": 0,
+       "percents": 0.1,
+       "level_add": 0
+      },
+      {
+       "type": "perk_geather_magic_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    }
+   ]
+  },
+  "neznakomec": {
+   "helper": false,
+   "name": "",
+   "desc": "",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "mark",
+       "mark": ""
+      }
+     ],
+     "bonus": [
+      {
+       "type": "perk_quest_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "mark",
+       "mark": ""
+      }
+     ],
+     "bonus": [
+      {
+       "type": "perk_quest_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "mark",
+       "mark": ""
+      }
+     ],
+     "bonus": [
+      {
+       "type": "perk_quest_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "combo_hits": {
+   "helper": false,
+   "name": "Комбо-удар %level% уровня",
+   "desc": "Комбо-цель, которая появляется на вредителях, становится большего размера.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "perk_combo_attack_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "perk_combo_attack_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "hero_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "perk_combo_attack_level",
+       "count": 0,
+       "percents": 0,
+       "level_add": 1
+      }
+     ]
+    }
+   ]
+  },
+  "nenasitniy": {
+   "helper": true,
+   "name": "Ненасытный %level% уровня",
+   "desc": "Время между приемами конфет Робином уменьшается на %percent_decreas_time_to_robin_candle%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "robin_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_decreas_time_to_robin_candle",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "robin_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_decreas_time_to_robin_candle",
+       "count": 0,
+       "percents": 0.15,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "robin_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_decreas_time_to_robin_candle",
+       "count": 0,
+       "percents": 0.2,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sladkoezka": {
+   "helper": true,
+   "name": "Сладкоежка %level% уровня",
+   "desc": "Съев конфету, Робин трудится усердней на %percent_increas_time_robin_candle_effect%%.",
+   "levels": [
+    {
+     "cond": [],
+     "bonus": []
+    },
+    {
+     "cond": [
+      {
+       "type": "robin_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_increas_time_robin_candle_effect",
+       "count": 0,
+       "percents": 0.3,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "robin_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_increas_time_robin_candle_effect",
+       "count": 0,
+       "percents": 0.3,
+       "level_add": 0
+      }
+     ]
+    },
+    {
+     "cond": [
+      {
+       "type": "robin_level"
+      }
+     ],
+     "bonus": [
+      {
+       "type": "percent_increas_time_robin_candle_effect",
+       "count": 0,
+       "percents": 0.4,
+       "level_add": 0
+      }
+     ]
+    }
+   ]
+  }
+ },
  "texts": {
   "names": {
    "fialka_1": "Фиалка",

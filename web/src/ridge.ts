@@ -28,6 +28,10 @@ export interface RidgeEvents {
   tap(ridge: RidgeView): void;
   /** Сообщение игроку. */
   say(text: string): void;
+  /** Собран продукт (опыт и навык садоводства). */
+  collected?(name: string): void;
+  /** Растение погибло. */
+  died?(): void;
 }
 
 export class RidgeView extends Container {
@@ -142,6 +146,19 @@ export class RidgeView extends Container {
     return true;
   }
 
+  /** Перк «Критическое цветение»: продукт появляется мгновенно. */
+  instantProduct(): boolean {
+    if (!this.plant) return false;
+    return this.spawnProduct();
+  }
+
+  /** Перк «Критический рост»: растение улучшается до следующей стадии. */
+  upgradeOnPour(): boolean {
+    if (!this.canUpgrade()) return false;
+    this.upgrade();
+    return true;
+  }
+
   /** Растение хочет пить — цель помощника для полива. */
   get thirsty() {
     return !!this.plant && this.plant.thirstIn <= 0;
@@ -170,6 +187,7 @@ export class RidgeView extends Container {
     sfx.play("die");
     this.clearPlant();
     this.events.say("Растение съедено вредителями");
+    this.events.died?.();
     return true;
   }
 
@@ -199,6 +217,7 @@ export class RidgeView extends Container {
     sfx.play("harvest");
     this.game.basket.set(name, (this.game.basket.get(name) ?? 0) + 1);
     this.game.changed();
+    this.events.collected?.(name);
     p.views[i]?.destroy();
     p.views[i] = null;
     p.products[i] = null;
@@ -288,6 +307,7 @@ export class RidgeView extends Container {
           sfx.play("die");
           this.clearPlant();
           this.events.say("Растение засохло");
+          this.events.died?.();
           return;
         }
       }

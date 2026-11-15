@@ -1,9 +1,11 @@
 // Ферма первой локации: подготовка к дню (магазин) → игровой день → итоги.
-import { AnimatedSprite, Container, Sprite, Text } from "pixi.js";
+import { AnimatedSprite, Container, Graphics, Sprite, Text } from "pixi.js";
+import { Texture } from "pixi.js";
 import { sprite } from "./anim";
 import { Bugs } from "./bugs";
 import { Helper } from "./helper";
 import { openQuestLog, QuestButton, Quests, FarmFacts } from "./quests";
+import { Perks, showPerksScreen } from "./perks";
 import { RidgeView } from "./ridge";
 import { BuildingKind, RidgeDef, Rules, text } from "./rules";
 import { SfxName, sfx } from "./sound";
@@ -50,6 +52,8 @@ export class Farm extends Container {
   private readonly townBtn: ImageButton;
   private readonly banner = new Container();
   private readonly bannerText: Text;
+  private expBar: Graphics | null = null;
+  private expText: Text | null = null;
   private readonly timer: AnimatedSprite;
   private readonly timerText: Text;
   private dayLeft = 0;
@@ -62,6 +66,7 @@ export class Farm extends Container {
     private readonly game: Game,
     private readonly hooks: { onBouquets: () => void; onTown: () => void },
     private readonly quests?: Quests,
+    private readonly perks?: Perks,
   ) {
     super();
     this.eventMode = "static";
@@ -72,6 +77,7 @@ export class Farm extends Container {
       bugs: this.bugs,
       hasWater: () => this.game.water > 0,
       water: (r) => this.waterRidge(r),
+      robinAction: (skill) => this.perks?.robinAction(skill),
       harvest: (r) => {
         const name = r.harvestOne();
         if (name) return name;
@@ -151,6 +157,26 @@ export class Farm extends Container {
       const qb = new QuestButton(this.quests, () => openQuestLog(this, this.quests!, this.rules));
       qb.position.set(L.position[0], L.position[1]);
       this.ui.addChild(qb);
+    }
+
+    // кнопка перков (аватар героя) с полоской опыта — рядом с кнопкой квестов
+    if (this.perks) {
+      const av = new Sprite(Texture.from("p:hero"));
+      av.scale.set(0.72);
+      av.position.set(104, 692);
+      av.eventMode = "static";
+      av.cursor = "pointer";
+      av.on("pointertap", (e) => {
+        e.stopPropagation();
+        sfx.play("button");
+        showPerksScreen(this, this.rules, this.perks!, this.game);
+      });
+      this.expBar = new Graphics();
+      this.expText = label("", 14, { fill: 0xfff3c4 });
+      this.expText.position.set(150, 742);
+      this.ui.addChild(av, this.expBar, this.expText);
+      this.refreshExpHud();
+      this.perks.onRefresh(() => this.refreshExpHud());
     }
 
     // ---------------- грядки и постройки
@@ -251,6 +277,7 @@ export class Farm extends Container {
 
   update(dt: number) {
     sfx.ambient(dt);
+    this.syncPerkRidges();
     if (this.mode !== "day") return;
     for (const r of this.ridges) r.update(dt);
     this.bugs.update(dt);
@@ -263,8 +290,41 @@ export class Farm extends Container {
     if (this.dayLeft <= 0) void this.endDay();
   }
 
-  /** Сведения для квестовых условий (quests.ts). */
-  questFacts(): FarmFacts {
+  /** Собран продукт: навык садоводства (опыт даётся при продаже). */
+  private onCollected(_name: string) {
+    this.perks?.grow("new_product");
+  }
+
+  /** Полоска опыта героя в HUD. */
+  private refreshExpHud() {
+    const perks = this.perks;
+    if (!perks) return;
+    const g = this.game;
+    const lvl = perks.levelOf(g.exp, false);
+    const th = this.rules.skills.exp_levels;
+    const cur = th[Math.max(0, Math.min(th.length - 1, lvl - 1))] ?? 0;
+    const next = th[lvl] ?? cur;
+    const k = next > cur ? Math.min(1, (g.exp - cur) / (next - cur)) : 1;
+    this.expBar!.clear().roundRect(150, 700, 120, 14, 7).fill({ color: 0x1c2a12 }).roundRect(151, 701, 118 * k, 12, 6).fill({ color: 0xffe27a });
+    this.expText!.text = `ур. ${lvl}`;
+    this.expText!.position.set(150, 720);
+  }
+
+  /** Грядки от перка «Находчивый фермер»: +1 лунка за уровень. */
+  private syncPerkRidges() {
+    const perks = this.perks;
+    if (!perks) return;
+    const extra = Math.floor(perks.bonus("add_count_ridges"));
+    const have = this.ridges.length - this.rules.ridges.length - this.game.boughtRidges.length;
+    for (let j = Math.max(0, have); j < extra; j++) {
+      const def = this.rules.ridges_for_sale[this.game.boughtRidges.length + j];
+      if (!def) break;
+      this.addRidge(def);
+      toast(this.ui, "Перк «Находчивый фермер»: новая лунка!");
+    }
+  }
+
+  /** Сведения для квестовых условий (quests.ts). */  questFacts(): FarmFacts {
     const veg: Record<string, number> = {};
     let thirsty = false;
     let dieing = false;
@@ -294,6 +354,8 @@ export class Farm extends Container {
     const r = new RidgeView(def, this.rules, this.game, {
       tap: (ridge) => void this.tapRidge(ridge),
       say: (s) => toast(this.ui, s),
+      collected: (name) => this.onCollected(name),
+      died: () => this.perks?.grow("vegetation_life"),
     });
     this.ridges.push(r);
     // ниже на экране — ближе к зрителю
@@ -315,8 +377,7 @@ export class Farm extends Container {
       if (!r.plant) return toast(this.ui, "Сажать цветы можно перед началом дня");
       this.waterRidge(r);
       return;
-    }
-    if (this.placing?.kind === "plant") {
+    }    if (this.placing?.kind === "plant") {
       if (r.plant) return toast(this.ui, "Лунка занята");
       this.plantSeed(r, this.placing.seed);
       return;
@@ -348,6 +409,7 @@ export class Farm extends Container {
         sfx.play("upgradePlant");
         this.game.gold -= p.def.upgrade_price;
         r.upgrade();
+        this.perks?.grow("grow_up");
         this.game.changed();
         this.persist();
         return;
@@ -381,14 +443,41 @@ export class Farm extends Container {
     if (!r.water()) return false;
     sfx.play("pour");
     this.game.water -= 1;
+    this.perks?.grow("hungry");
+    this.pourPerkEffects(r);
     this.game.changed();
     return true;
+  }
+
+  /** Эффекты перков при поливе: полить всё, мгновенное цветение, апгрейд. */
+  private pourPerkEffects(r: RidgeView) {
+    const perks = this.perks;
+    if (!perks) return;
+    // «Спаситель растений»: шанс полить все растения разом (бесплатно)
+    const pourAll = perks.bonus("percent_chance_pour_all_vegetation_hero");
+    if (pourAll > 0 && Math.random() < pourAll) {
+      for (const other of this.ridges) {
+        if (other !== r && other.thirsty && other.water()) other.setHint("");
+      }
+      toast(this.ui, "Полил все растения разом!");
+    }
+    // «Критическое цветение»: продукт появляется мгновенно
+    const produce = perks.bonus("percent_produce_on_pour_hero");
+    if (produce > 0 && Math.random() < produce && r.instantProduct()) {
+      toast(this.ui, "Мгновенное цветение!");
+    }
+    // «Критический рост»: растение улучшается при поливе
+    const up = perks.bonus("percent_upgrade_veg_on_pour_hero");
+    if (up > 0 && Math.random() < up && r.upgradeOnPour()) {
+      toast(this.ui, "Растение улучшилось!");
+    }
   }
 
   private plantSeed(r: RidgeView, seed: string) {
     if ((this.game.seeds[seed] ?? 0) <= 0) return;
     sfx.play("buySeed");
     this.game.seeds[seed] -= 1;
+    this.perks?.grow("buy_goods");
     r.setPlant(seed);
     r.setHint("");
     if (this.game.seeds[seed] <= 0) this.setPlacing(null);

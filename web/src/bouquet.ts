@@ -5,6 +5,7 @@ import { sprite } from "./anim";
 import { sfx } from "./sound";
 import { Game } from "./state";
 import { openQuestLog, QuestButton, Quests } from "./quests";
+import { Perks } from "./perks";
 import { BouquetClass, Rules, text } from "./rules";
 import { ImageButton, imageButton, icon, label, frame, style, tex, toast } from "./ui";
 
@@ -116,7 +117,7 @@ export class BouquetScreen extends Container {
   private drag: Drag | null = null;
   private lessonQueue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly rules: Rules, private readonly game: Game, private readonly onTown: () => void, private readonly quests?: Quests) {
+  constructor(private readonly rules: Rules, private readonly game: Game, private readonly onTown: () => void, private readonly quests?: Quests, private readonly perks?: Perks) {
     super();
     this.eventMode = "static";
     this.hitArea = new Rectangle(0, 0, W, H);
@@ -348,7 +349,12 @@ export class BouquetScreen extends Container {
 
   /** Продажа букета: цветы уходят из корзины, украшение тратится. */
   private sellOrder(o: Order) {
-    const gold = this.orderPrice(o);
+    let gold = this.orderPrice(o);
+    // перк «Повозка» / «Торговец»: шанс продать букет вдвое дороже и +% к выручке
+    const doubleChance = this.perks?.bonus("percent_chance_sell_bouquet_2_price") ?? 0;
+    const doubled = doubleChance > 0 && Math.random() < doubleChance;
+    if (doubled) gold *= 2;
+    gold = Math.round(gold * (1 + (this.perks?.bonus("add_trade_bonus_per") ?? 0)));
     const counts = new Map<string, number>();
     for (const f of o.flowers) if (f) counts.set(f, (counts.get(f) ?? 0) + 1);
     for (const [name, n] of counts) {
@@ -363,9 +369,10 @@ export class BouquetScreen extends Container {
     this.game.gold += gold;
     this.game.addSoldFlowers(o.flowers.filter((f): f is string => !!f).length, this.rules.bouquets.auto_bouquet_levels);
     this.game.addSoldBouquet();
+    this.perks?.sellGain([...counts.entries()]);
     sfx.play("bouquetSubmited");
     sfx.play("money");
-    toast(this, `+${gold}`, 300);
+    toast(this, doubled ? `×2! +${gold}` : `+${gold}`, 300);
     this.removeOrder(o);
     this.refresh();
   }
