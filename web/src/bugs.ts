@@ -25,6 +25,9 @@ export interface BugDef {
   attackSpeed: number; // укусов в секунду
   zoom: number;
   item: string | null; // выпадающий предмет (quest_items_a3d)
+  /** Опыт за убийство и шанс приза — атрибуты exp/prize_k из bugs.xml. */
+  exp: number;
+  prizeK: number;
   /** Декор для букетов (items_set из bugs.xml): шанс k на предмет. */
   drops?: { name: string; k: number }[];
   flies: boolean;
@@ -35,13 +38,13 @@ export interface BugDef {
 }
 
 export const BUGS: BugDef[] = [
-  { name: "ant", life: 3, speed: 125, attack: 0.3, attackSpeed: 1, zoom: 0.7, item: "mandible", flies: false, steals: false, hole: false, fromDay: 1, weight: 3, drops: [{ name: "q_branch_1", k: 0.08 }, { name: "q_branch_2", k: 0.06 }, { name: "q_branch_3", k: 0.04 }] },
-  { name: "butterfly", life: 5, speed: 150, attack: 0.4, attackSpeed: 0.8, zoom: 1, item: null, flies: true, steals: false, hole: false, fromDay: 2, weight: 2, drops: [{ name: "q_butterfly_wings", k: 0.07 }, { name: "q_butterfly_wings_2", k: 0.05 }, { name: "q_butterfly_wings_3", k: 0.03 }] },
-  { name: "slug", life: 5, speed: 80, attack: 0.27, attackSpeed: 0.8, zoom: 1, item: "slug_sleep", flies: false, steals: false, hole: false, fromDay: 3, weight: 2, drops: [{ name: "q_dye", k: 0.1 }, { name: "q_dye_2", k: 0.075 }, { name: "q_dye_3", k: 0.05 }] },
-  { name: "cockroach", life: 7, speed: 120, attack: 1.25, attackSpeed: 2, zoom: 1, item: "cockroach_sleep", flies: false, steals: false, hole: false, fromDay: 4, weight: 2, drops: [{ name: "q_mustaches", k: 0.08 }, { name: "q_mustaches_2", k: 0.06 }, { name: "q_mustaches_3", k: 0.04 }] },
-  { name: "centipede", life: 10, speed: 120, attack: 1.15, attackSpeed: 1.73, zoom: 1, item: "spine", flies: false, steals: false, hole: false, fromDay: 5, weight: 1.5, drops: [{ name: "q_chitinous_armor_1", k: 0.08 }, { name: "q_chitinous_armor_2", k: 0.06 }, { name: "q_chitinous_armor_3", k: 0.04 }] },
-  { name: "bat", life: 15, speed: 80, attack: 0.99, attackSpeed: 1.33, zoom: 1, item: "tendon", flies: true, steals: true, hole: false, fromDay: 6, weight: 1, drops: [{ name: "q_bat_wing_1", k: 0.07 }, { name: "q_bat_wing_2", k: 0.05 }, { name: "q_bat_wing_3", k: 0.03 }] },
-  { name: "ant_hole", life: 18, speed: 50, attack: 0, attackSpeed: 1, zoom: 0.56, item: null, flies: false, steals: false, hole: true, fromDay: 4, weight: 0.7 },
+  { name: "ant", life: 3, speed: 125, attack: 0.3, attackSpeed: 1, zoom: 0.7, item: "mandible", exp: 8, prizeK: 0.15, flies: false, steals: false, hole: false, fromDay: 1, weight: 3, drops: [{ name: "q_branch_1", k: 0.08 }, { name: "q_branch_2", k: 0.06 }, { name: "q_branch_3", k: 0.04 }] },
+  { name: "butterfly", life: 5, speed: 150, attack: 0.4, attackSpeed: 0.8, zoom: 1, item: null, exp: 20, prizeK: 1, flies: true, steals: false, hole: false, fromDay: 2, weight: 2, drops: [{ name: "q_butterfly_wings", k: 0.07 }, { name: "q_butterfly_wings_2", k: 0.05 }, { name: "q_butterfly_wings_3", k: 0.03 }] },
+  { name: "slug", life: 5, speed: 80, attack: 0.27, attackSpeed: 0.8, zoom: 1, item: "slug_sleep", exp: 10, prizeK: 1, flies: false, steals: false, hole: false, fromDay: 3, weight: 2, drops: [{ name: "q_dye", k: 0.1 }, { name: "q_dye_2", k: 0.075 }, { name: "q_dye_3", k: 0.05 }] },
+  { name: "cockroach", life: 7, speed: 120, attack: 1.25, attackSpeed: 2, zoom: 1, item: "cockroach_sleep", exp: 15, prizeK: 1, flies: false, steals: false, hole: false, fromDay: 4, weight: 2, drops: [{ name: "q_mustaches", k: 0.08 }, { name: "q_mustaches_2", k: 0.06 }, { name: "q_mustaches_3", k: 0.04 }] },
+  { name: "centipede", life: 10, speed: 120, attack: 1.15, attackSpeed: 1.73, zoom: 1, item: "spine", exp: 25, prizeK: 1, flies: false, steals: false, hole: false, fromDay: 5, weight: 1.5, drops: [{ name: "q_chitinous_armor_1", k: 0.08 }, { name: "q_chitinous_armor_2", k: 0.06 }, { name: "q_chitinous_armor_3", k: 0.04 }] },
+  { name: "bat", life: 15, speed: 80, attack: 0.99, attackSpeed: 1.33, zoom: 1, item: "tendon", exp: 35, prizeK: 1, flies: true, steals: true, hole: false, fromDay: 6, weight: 1, drops: [{ name: "q_bat_wing_1", k: 0.07 }, { name: "q_bat_wing_2", k: 0.05 }, { name: "q_bat_wing_3", k: 0.03 }] },
+  { name: "ant_hole", life: 18, speed: 50, attack: 0, attackSpeed: 1, zoom: 0.56, item: null, exp: 20, prizeK: 1, flies: false, steals: false, hole: true, fromDay: 4, weight: 0.7 },
 ];
 
 const ANIM = (name: string, anim: string) => `bugs/${name}/${anim}_right`;
@@ -88,6 +91,8 @@ interface BugHooks {
 export class BugView extends Container {
   readonly def: BugDef;
   life: number;
+  /** Текущая скорость: снижается хронометром/кристаллом и промахами мухоловки. */
+  speed: number;
   state: State = "walk";
   private view: AnimatedSprite;
   private animName = "move";
@@ -105,6 +110,7 @@ export class BugView extends Container {
     super();
     this.def = def;
     this.life = def.life;
+    this.speed = def.speed;
     this.position.set(x, y);
     this.view = this.makeView(def.hole ? "stand" : "move", true);
     this.addChild(this.view);
@@ -161,7 +167,7 @@ export class BugView extends Container {
     const dx = this.tx - this.x;
     const dy = this.ty - this.y;
     const dist = Math.hypot(dx, dy);
-    const step = this.def.speed * dt;
+    const step = this.speed * dt;
     if (dist <= step) {
       this.position.set(this.tx, this.ty);
       this.arrive();
@@ -187,11 +193,30 @@ export class BugView extends Container {
     this.playAnim(next === "eat" ? "eat" : "move", true);
   }
 
-  /** Урон без звука и стана — клюв и огонь помощника. */
-  hurt(dmg: number) {
+  /** Урон без звука; клюв и огонь Робина могут оглушить (его перки). */
+  hurt(dmg: number, stun = false) {
     if (this.destroyed || this.state === "dead") return;
     this.life -= dmg;
-    if (this.life <= 0) this.die();
+    if (this.life <= 0) return this.die();
+    if (stun) this.stunFor(this.hooks.heroPerk?.("percent_helper_stun_time_add") ?? 0);
+  }
+
+  /** Оглушение с учётом перка, увеличивающего его длительность. */
+  private stunFor(add = 0, base = STUN_TIME) {
+    this.stunLeft = base * (1 + add);
+    if (hasFrames(this.def.name, "hit")) {
+      this.setState("stun");
+      this.playAnim("hit", false, () => {
+        if (this.state === "stun") {
+          const next: State = this.target?.plant ? "eat" : "walk";
+          this.setState(next);
+          this.playAnim(next === "eat" ? "eat" : "move", true);
+        }
+      });
+      return;
+    }
+    this.setState("stun");
+    this.view.alpha = 0.4;
   }
 
   /** Удар игрока: комбо-множитель и перки (крит, стан) применяются к урону. */
@@ -209,21 +234,11 @@ export class BugView extends Container {
     }
     this.life -= dmg;
     if (this.life <= 0) return this.die();
-    this.stunLeft = STUN_TIME;
-    if (hasFrames(this.def.name, "hit")) {
-      this.setState("stun");
-      this.playAnim("hit", false, () => {
-        if (this.state === "stun") {
-          const next: State = this.target?.plant ? "eat" : "walk";
-          this.setState(next);
-          this.playAnim(next === "eat" ? "eat" : "move", true);
-        }
-      });
-      return;
+    // перк «Землетрясение»: шанс оглушить и увеличить длительность стана
+    const stunChance = this.hooks.heroPerk?.("percent_hero_stun_bug") ?? 0;
+    if (stunChance <= 0 || Math.random() < stunChance) {
+      this.stunFor(this.hooks.heroPerk?.("percent_hero_stun_time_add") ?? 0);
     }
-    // у муравья и слизня нет анимации удара — мигаем
-    this.setState("stun");
-    this.view.alpha = 0.4;
   }
 
   /** Убийство жука: счётчик трофея ведёт владелец (Bugs). */
@@ -364,7 +379,12 @@ class DroppedItem extends Container {
   constructor(name: string, x: number, y: number, collect: (name: string) => void) {
     super();
     this.position.set(x, y);
-    const s = sprite(name.startsWith("q_") ? `bug_items_a3d/${name}` : `quest_items_a3d/${name}/${name}`, { loop: true });
+    const path = name.startsWith("q_")
+      ? `bug_items_a3d/${name}`
+      : name.startsWith("prize:")
+        ? `prize_items_a3d/${name.split(":")[1]}`
+        : `quest_items_a3d/${name}/${name}`;
+    const s = sprite(path, { loop: true });
     // низ-центр предмета — в точке падения
     const t = s.texture;
     const trim = t.trim ?? { x: 0, y: 0, width: t.orig.width, height: t.orig.height };
@@ -412,7 +432,7 @@ export class Bugs {
   /** Множитель урона по ступеням combo_set (+ускорение от перка «Комбо-удар»). */
   comboMult(): number {
     const tiers = this.game.rules.combo.tiers;
-    const boost = this.game.perkBonus("perk_combo_attack_level") * 5;
+    const boost = this.game.bonus("perk_combo_attack_level") * 5;
     let mult = 1;
     for (const t of tiers) if (this.combo + boost >= t.count) mult = t.damage;
     return mult;
@@ -537,14 +557,19 @@ export class Bugs {
       remove: (bug) => this.remove(bug),
       spawnAnt: (x, y) => this.spawnAnt(x, y),
       heroHit: () => this.game.perkHook?.grow?.("attack"),
-      heroPerk: (type) => this.game.perkBonus(type),
+      heroPerk: (type) => this.game.bonus(type),
       bugs: this,
       events: this.game.rules.bonus_events,
       onKill: () => {
         this.game.bugsKilled += 1;
+        if (this.game.perkHook?.bugExpGain) this.game.perkHook.bugExpGain(def.exp);
+        else this.game.exp += def.exp;
+        this.dropPrizes(def, bug);
         this.game.changed();
       },
     });
+    // товар «Магический кристалл» замедляет всех вредителей
+    bug.speed *= 1 - Math.min(0.9, this.game.bonus("percent_bug_speed_decress"));
     this.list.push(bug);
     this.layer.addChild(bug);
   }
@@ -561,12 +586,42 @@ export class Bugs {
     if (name) sfx.play(soundAttack("bat"));
   }
 
+  /** Призы жуков (properties.xml/prizes_set): деньги, вода или опыт; усиливаются перками удачи. */
+  private dropPrizes(def: BugDef, bug: BugView) {
+    const g = this.game;
+    const chance = 0.35 * def.prizeK + g.bonus("add_prizes_chance_per");
+    if (Math.random() >= chance) return;
+    const tiers = [0.15, 0.1, 0.05, 0.03, 0.015, 0.01];
+    let r = Math.random() * tiers.reduce((s, k) => s + k, 0);
+    let tier = tiers.length - 1;
+    for (let i = 0; i < tiers.length; i++) {
+      r -= tiers[i];
+      if (r < 0) { tier = i; break; }
+    }
+    const kinds = ["gold", "water", "exp"];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const value = Math.max(1, Math.round(5 * 2 ** tier * (1 + g.bonus("add_prizes_bonus_per") + g.bonus("percent_chance_prizes_add"))));
+    const count = g.bonus("double_prizes") > 0 ? 2 : 1; // шкатулка-дубликатор
+    for (let i = 0; i < count; i++) {
+      this.items.addChild(new DroppedItem(`prize:${kind}:${value}`, bug.x + i * 18, bug.y - 24, (name) => {
+        const [, prizeKind, amount] = name.split(":");
+        const n = Number(amount);
+        if (prizeKind === "gold") g.gold += n;
+        else if (prizeKind === "water") g.water = Math.min(g.waterMax, g.water + n);
+        else if (g.perkHook?.bugExpGain) g.perkHook.bugExpGain(n);
+        else g.exp += n;
+        g.changed();
+      }));
+    }
+  }
+
   private drop(bug: BugView) {
     if (bug.def.item) {
-      // перк «Насыщайся»: +% к количеству выпавших предметов
-      const extra = Math.random() < this.game.perkBonus("add_bug_items_per") ? 2 : 1;
-      for (let i = 0; i < extra; i++) {
-        this.items.addChild(new DroppedItem(bug.def.item, bug.x + (i ? 14 : 0), bug.y - 20, (name) => {
+      // перк «Насыщайся»: +% к количеству выпавших предметов; дубликатор удваивает
+      const extraRoll = Math.random() < this.game.bonus("add_bug_items_per") + this.game.bonus("percent_bug_items_add");
+      const count = (extraRoll ? 2 : 1) * (this.game.bonus("double_prizes") > 0 ? 2 : 1);
+      for (let i = 0; i < count; i++) {
+        this.items.addChild(new DroppedItem(bug.def.item, bug.x + i * 14, bug.y - 20, (name) => {
           this.game.addBugItem(name);
         }));
       }

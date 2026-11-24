@@ -201,7 +201,7 @@ export class BouquetScreen extends Container {
 
   /** Сколько заказов одновременно: перк creativity даёт +1 за уровень. */
   private get slotCount() {
-    return BASE_ORDER_SLOTS + Math.round(this.perks?.bonus("add_count_bouquets") ?? 0);
+    return BASE_ORDER_SLOTS + Math.round(this.game.bonus("add_count_bouquets"));
   }
 
   /** Новый заказ: обычный (c3…c5) или таймерный (c6/c7, с 3-го дня). */
@@ -213,7 +213,11 @@ export class BouquetScreen extends Container {
       : BASE_CLASSES[Math.floor(Math.random() * BASE_CLASSES.length)];
     const cls = timed ? b.timed_points[key] : b.points[key];
     // допущение: min/max_time_for_one заданы в минутах (3…4 минуты)
-    const total = timed ? (b.timed.min_time_for_one + Math.random() * (b.timed.max_time_for_one - b.timed.min_time_for_one)) * 60 : 0;
+    // товар «Хронометр»: таймерные букеты живут на 25% дольше
+    const total = timed
+      ? (b.timed.min_time_for_one + Math.random() * (b.timed.max_time_for_one - b.timed.min_time_for_one)) * 60
+        * (1 + (this.game.bonus("percent_add_time_to_timed_bouquet") || 0))
+      : 0;
     const view = new Container();
     const art = new Container();
     art.scale.set(cls.zoom);
@@ -365,12 +369,15 @@ export class BouquetScreen extends Container {
   private sellOrder(o: Order) {
     let gold = this.orderPrice(o);
     // перк «Повозка» / «Торговец»: шанс продать букет вдвое дороже и +% к выручке
-    const doubleChance = this.perks?.bonus("percent_chance_sell_bouquet_2_price") ?? 0;
+    const doubleChance = this.game.bonus("percent_chance_sell_bouquet_2_price");
     const doubled = doubleChance > 0 && Math.random() < doubleChance;
     if (doubled) gold *= 2;
-    gold = Math.round(gold * (1 + (this.perks?.bonus("add_trade_bonus_per") ?? 0)));
-    // трофей «Искусный торговец»: +% к цене букетов
-    gold = Math.round(gold * (1 + (this.perks?.bonus("percent_add_price_to_sell_bouquet") ?? 0)));
+    gold = Math.round(gold * (1 + this.game.bonus("add_trade_bonus_per")));
+    // трофей «Искусный торговец» и статуэтка: +% к цене букетов
+    gold = Math.round(gold * (1 + this.game.bonus("percent_add_price_to_sell_bouquet")));
+    // «Волшебная книга»: часть выручки идёт Experience
+    const book = this.game.bonus("percent_money_to_exp_on_sell_bouquet");
+    if (book > 0) this.perks?.addExp(Math.round(gold * book));
     const counts = new Map<string, number>();
     for (const f of o.flowers) if (f) counts.set(f, (counts.get(f) ?? 0) + 1);
     for (const [name, n] of counts) {

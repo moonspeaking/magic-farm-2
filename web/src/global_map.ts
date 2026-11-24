@@ -93,7 +93,7 @@ interface Slot {
   button: ReturnType<typeof imageButton>;
 }
 
-/** Магазин локаций: 16 товаров, покупка за значков; boosts самих товаров пока не действуют. */
+/** Магазин локаций: 16 товаров; купленные товары дают бонусы через game.bonus(). */
 export class GlobalShopScreen extends Container {
   private readonly money: Text;
   private readonly slots: Slot[] = [];
@@ -132,7 +132,7 @@ export class GlobalShopScreen extends Container {
       name.position.set(x + 4, y);
       this.addChild(name);
 
-      const cost = price(itemPrice(item), 16);
+      const cost = price(this.game.discounted(itemPrice(item)), 16);
       cost.position.set(x + 6, y + 70);
       this.addChild(cost);
 
@@ -150,13 +150,13 @@ export class GlobalShopScreen extends Container {
   }
 
   private buy(item: GlobalShopItem) {
-    const cost = itemPrice(item);
+    const cost = this.game.discounted(itemPrice(item));
     if (this.game.gold < cost) {
       sfx.play("hint");
       toast(this, "Не хватает значков");
       return;
     }
-    this.game.gold -= cost;
+    this.game.pay(cost);
     this.game.questItems[item.name] = (this.game.questItems[item.name] ?? 0) + 1;
     // Раздача делает то же самое через task.activate magic_mirror — движок его не выполняет
     this.game.marks.add("have_global_shop");
@@ -168,6 +168,6 @@ export class GlobalShopScreen extends Container {
 
   refresh() {
     this.money.text = `Значков: ${this.game.gold}`;
-    for (const { item, button } of this.slots) button.setEnabled(this.game.gold >= itemPrice(item));
+    for (const { item, button } of this.slots) button.setEnabled(this.game.gold >= this.game.discounted(itemPrice(item)));
   }
 }

@@ -91,15 +91,17 @@ export class RidgeView extends Container {
     view.on("pointertap", () => this.events.tap(this));
     this.plantLayer.addChild(view);
     const produceTotal = rand(def.producing.min_product_delay, def.producing.max_product_delay);
-    // трофей «Заботливый садовод»: +% жизни всем растениям
-    const lifeBonus = this.game.perkBonus("percent_add_vegetation_life");
+    // трофей «Заботливый садовод» и железная лейка: +% жизни всем растениям
+    const lifeBonus = this.game.bonus("percent_add_vegetation_life");
+    // товар «Удобрения»: быстрее созревает улучшение растения
+    const upgradeK = 1 - Math.min(0.9, this.game.bonus("percent_time_upgrade_vegetation_decress"));
     this.plant = {
       name, def, view, life: Math.round(def.life * (1 + lifeBonus)),
       thirstIn: rand(def.hunger_min, def.hunger_max),
       thirstyFor: 0,
       produceIn: produceTotal, produceTotal,
       upgradeIn: def.upgrade_to_vegetation && this.rules.vegetations[def.upgrade_to_vegetation]
-        ? rand(def.upgrade_time_min, def.upgrade_time_max) : 1e9,
+        ? rand(def.upgrade_time_min, def.upgrade_time_max) * upgradeK : 1e9,
       products: def.nodes.map(() => null),
       ...(save ?? {}),
       views: def.nodes.map(() => null),
@@ -152,6 +154,13 @@ export class RidgeView extends Container {
   instantProduct(): boolean {
     if (!this.plant) return false;
     return this.spawnProduct();
+  }
+
+  /** «Сила сбора»: часть времени ожидания продукта проходит сразу после сбора. */
+  hasteProduce(fraction: number) {
+    const p = this.plant;
+    if (!p || p.thirstIn <= 0) return;
+    p.produceIn = Math.max(0, p.produceIn - p.produceTotal * Math.min(0.9, fraction));
   }
 
   /** Перк «Критический рост»: растение улучшается до следующей стадии. */
@@ -321,7 +330,7 @@ export class RidgeView extends Container {
       this.progress.gotoAndStop(Math.min(this.progress.totalFrames - 1, Math.floor(k * this.progress.totalFrames)));
       this.progress.position.set(this.base[0] + 34, this.base[1] - 18);
     }
-    this.hintText = p.thirstIn <= 0 ? `Хочет пить! Жизнь ${p.life}/${Math.round(p.def.life * (1 + this.game.perkBonus("percent_add_vegetation_life")))}` : "";
+    this.hintText = p.thirstIn <= 0 ? `Хочет пить! Жизнь ${p.life}/${Math.round(p.def.life * (1 + this.game.bonus("percent_add_vegetation_life")))}` : "";
     this.layoutHint();
   }
 

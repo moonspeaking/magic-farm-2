@@ -153,8 +153,9 @@ export class Perks {
           for (const c of lv.cond) {
             if (c.type === "skill") ok = ok && this.skillLevel(c.skill ?? "") >= (c.value ?? 0);
             else if (c.type === "perk") ok = ok && (this.perkLevels[c.perk ?? ""] ?? 0) >= (c.value ?? 0);
-            else if (c.type === "mark") ok = ok && g.marks.has(c.mark ?? "");
-            else if (c.type === "hero_level") needHero = true;
+            // пустая метка в properties.xml означает «любая полученная метка»
+            else if (c.type === "mark") ok = ok && (c.mark ? g.marks.has(c.mark) : g.marks.size > 0);
+            else if (c.type === "hero_level" || c.type === "hero_gather_magic") needHero = true;
             else if (c.type === "robin_level") needRobin = true;
             else {
               ok = false;
@@ -163,7 +164,8 @@ export class Perks {
           }
           if (needHero) {
             heroCondIndex += 1;
-            ok = ok && hl >= heroCondIndex;
+            // перк «Незнакомец» (#perk_quest_level) приравнивает уровень квестов к уровню героя
+            ok = ok && hl + (this.bonuses["perk_quest_level"] ?? 0) >= heroCondIndex;
           }
           if (needRobin) {
             robinCondIndex += 1;
@@ -252,15 +254,45 @@ export class Perks {
     if (any) this.refresh();
   }
 
-  /** Опыт с учётом перка «Отличный ученик» (+% к получаемому опыту). */
-  expGain(base: number): number {
-    return Math.round(base * (1 + this.bonus("add_exp_per")));
+  /** Бонусный множитель опыта: перки, трофей «Ответственный исполнитель» и быстрые действия. */
+  private expMultiplier(fast: boolean, helper: boolean): number {
+    let k = 1 + this.bonus("percents_add_to_exp_hero_and_robin");
+    k += this.bonus(helper ? "add_exp_per_helper" : "add_exp_per");
+    if (fast) k += this.bonus("percent_exp_add_for_fast_actions");
+    return k;
   }
 
-  /** Действие Робина: опыт Робина и его навыки (перки). */
+  /** Опыт Айрис с учётом перков и трофеев; быстрые действия считаются автоматически. */
+  expGain(base: number, fast = performance.now() / 1000 - this.game.lastActionAt <= 3): number {
+    return Math.round(base * this.expMultiplier(fast, false));
+  }
+
+  /** Опыт Робина с учётом его перков и общих трофеев. */
+  robinExpGain(base: number, fast = performance.now() / 1000 - this.game.lastActionAt <= 3): number {
+    return Math.round(base * this.expMultiplier(fast, true));
+  }
+
+  /** Опыт за убийство вредителя: перк «Углубленные познания» может удвоить его. */
+  bugExpGain(base: number): number {
+    const chance = this.bonus("percent_chance_multiple_exp_hero");
+    const mult = chance > 0 && Math.random() < chance ? 2 : 1;
+    const fast = performance.now() / 1000 - this.game.lastActionAt <= 3;
+    return this.expGain(base * mult, fast);
+  }
+
+  /** Добавить опыт Робина (квесты, награды). */
+  addRobinExp(base: number) {
+    this.game.robinExp += this.robinExpGain(base);
+    this.refresh();
+  }
+
+  /** Действие Робина: опыт Робина и его навыки; «Мудрость дракона» удваивает опыт. */
   robinAction(skill: string) {
     const k = this.rules.skills.grow[skill]?.actions[skill] ?? 0.1;
-    this.game.robinExp += k;
+    const chance = this.bonus("percent_chance_multiple_exp_helper");
+    const mult = chance > 0 && Math.random() < chance ? 2 : 1;
+    const fast = performance.now() / 1000 - this.game.lastActionAt <= 3;
+    this.game.robinExp += this.robinExpGain(k * mult, fast);
     const def = this.rules.skills.grow[skill];
     for (const [, kk] of Object.entries(def?.actions ?? {})) {
       this.game.skillValues[skill] = (this.game.skillValues[skill] ?? 0) + kk;
@@ -286,6 +318,7 @@ export class Perks {
     this.game.exp += this.expGain(base);
     this.refresh();
   }
+
 }
 
 // ============================================================ экран уровня

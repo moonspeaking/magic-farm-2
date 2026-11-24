@@ -75,10 +75,16 @@ export class Farm extends Container {
       hasWater: () => this.game.water > 0,
       water: (r) => this.waterRidge(r),
       robinAction: (skill) => this.perks?.robinAction(skill),
-      perk: (type) => this.perks?.bonus(type) ?? 0,
+      perk: (type) => this.game.bonus(type),
+      pourEffects: (r) => this.helperPourEffects(r),
+      harvestPrizes: (name) => this.helperHarvestPrizes(name),
+      say: (message) => toast(this.ui, message, 300),
       harvest: (r) => {
         const name = r.harvestOne();
-        if (name) return name;
+        if (name) {
+          this.game.perkHook?.collectProduct?.(name);
+          return name;
+        }
         return this.game.basketCount() >= this.game.basketMax ? "full" : null;
       },
     });
@@ -311,9 +317,9 @@ export class Farm extends Container {
     if (this.dayLeft <= 0) void this.endDay();
   }
 
-  /** Собран продукт: навык садоводства (опыт даётся при продаже). */
-  private onCollected(_name: string) {
-    this.perks?.grow("new_product");
+  /** Собран продукт: навык садоводства, «магия сбора» и опыт от ножниц. */
+  private onCollected(name: string) {
+    this.game.perkHook?.collectProduct?.(name);
     this.registerAction();
   }
 
@@ -342,7 +348,7 @@ export class Farm extends Container {
   private syncPerkRidges() {
     const perks = this.perks;
     if (!perks) return;
-    const extra = Math.floor(perks.bonus("add_count_ridges"));
+    const extra = Math.floor(this.game.bonus("add_count_ridges"));
     const have = this.ridges.length - this.rules.ridges.length - this.game.boughtRidges.length;
     for (let j = Math.max(0, have); j < extra; j++) {
       const def = this.rules.ridges_for_sale[this.game.boughtRidges.length + j];
@@ -432,7 +438,7 @@ export class Farm extends Container {
     if (r.canUpgrade()) {
       const next = p.def.upgrade_to_vegetation;
       // трофей «Истинный алхимик»: −% к цене апгрейда
-      const upPrice = Math.round(p.def.upgrade_price * (1 - (this.perks?.bonus("percent_decrease_price_update_veg") ?? 0)));
+      const upPrice = Math.round(p.def.upgrade_price * (1 - this.game.bonus("percent_decrease_price_update_veg")));
       const ok = this.game.gold >= upPrice;
       const res = await dialog(this.ui, {
         title: names[p.name] ?? p.name,
@@ -447,7 +453,7 @@ export class Farm extends Container {
           return toast(this.ui, this.rules.texts.not_enough_money);
         }
         sfx.play("upgradePlant");
-        this.game.gold -= upPrice;
+        this.game.pay(upPrice);
         r.upgrade();
         this.perks?.grow("grow_up");
         this.game.changed();
@@ -476,7 +482,7 @@ export class Farm extends Container {
   private waterRidge(r: RidgeView): boolean {
     if (!r.plant || r.plant.thirstIn > 0) return false;
     // трофей «Рационалист»: шанс полить, не тратя воду
-    const freeChance = this.game.perkBonus("percent_chance_pour_no_water");
+    const freeChance = this.game.bonus("percent_chance_pour_no_water");
     if (this.game.water <= 0 && !(freeChance > 0 && Math.random() < freeChance)) {
       sfx.play("noWater");
       toast(this.ui, "Нет воды!");
@@ -506,7 +512,7 @@ export class Farm extends Container {
     const perks = this.perks;
     if (!perks) return;
     // «Спаситель растений»: шанс полить все растения разом (бесплатно)
-    const pourAll = perks.bonus("percent_chance_pour_all_vegetation_hero");
+    const pourAll = this.game.bonus("percent_chance_pour_all_vegetation_hero");
     if (pourAll > 0 && Math.random() < pourAll) {
       for (const other of this.ridges) {
         if (other !== r && other.thirsty && other.water()) other.setHint("");
@@ -514,15 +520,45 @@ export class Farm extends Container {
       toast(this.ui, "Полил все растения разом!");
     }
     // «Критическое цветение»: продукт появляется мгновенно
-    const produce = perks.bonus("percent_produce_on_pour_hero");
+    const produce = this.game.bonus("percent_produce_on_pour_hero")
+      + this.game.bonus("percent_add_fast_pour_producing")
+      + this.game.bonus("percent_produce_on_pour");
     if (produce > 0 && Math.random() < produce && r.instantProduct()) {
       toast(this.ui, "Мгновенное цветение!");
     }
     // «Критический рост»: растение улучшается при поливе
-    const up = perks.bonus("percent_upgrade_veg_on_pour_hero");
+    const up = this.game.bonus("percent_upgrade_veg_on_pour_hero");
     if (up > 0 && Math.random() < up && r.upgradeOnPour()) {
       toast(this.ui, "Растение улучшилось!");
     }
+  }
+
+  /** Перки Робина при поливе: дождь из лейки даёт цветок и улучшение. */
+  private helperPourEffects(r: RidgeView) {
+    const produce = this.game.bonus("percent_produce_on_pour_helper");
+    if (produce > 0 && Math.random() < produce && r.instantProduct()) {
+      toast(this.ui, "Робин вырастил цветок!");
+    }
+    const up = this.game.bonus("percent_upgrade_veg_on_pour_helper");
+    if (up > 0 && Math.random() < up && r.upgradeOnPour()) {
+      toast(this.ui, "Робин улучшил растение!");
+    }
+  }
+
+  /** Перк «Собиратель»: призы за собранные Робином продукты. */
+  private helperHarvestPrizes(name: string) {
+    const lvl = this.game.bonus("level_helper_geather_prizes");
+    if (lvl <= 0) return;
+    const g = this.game;
+    g.gold += Math.round(2 * lvl);
+    g.water = Math.min(g.waterMax, g.water + lvl);
+    this.perks?.addExp(lvl * (this.rules.products[name]?.exp ?? 1));
+    g.changed();
+  }
+
+  /** «Сила сбора»: ускоряет созревание всех политых растений. */
+  speedHarvest(level: number, percent: number) {
+    for (const r of this.ridges) r.hasteProduce((percent || 0.1) * level);
   }
 
   private plantSeed(r: RidgeView, seed: string) {
@@ -597,7 +633,7 @@ export class Farm extends Container {
       return toast(this.ui, this.rules.texts.not_enough_money);
     }
     sfx.play("buyRidge");
-    this.game.gold -= cost;
+    this.game.pay(cost);
     this.game.boughtRidges.push(i);
     this.addRidge(this.rules.ridges_for_sale[i]);
     this.game.changed();
@@ -647,7 +683,7 @@ export class Farm extends Container {
         return toast(this.ui, this.rules.texts.not_enough_money);
       }
       sfx.play("buyWaterOne");
-      this.game.gold -= this.rules.prices.water;
+      this.game.pay(this.rules.prices.water);
       this.game.water += 1;
       this.game.changed();
       this.burst("prize_items_a3d/water", 900, 360);
@@ -777,7 +813,8 @@ export class Farm extends Container {
       slot.x = -width / 2 + 20 + slotW * i + slotW / 2;
       const ic = item.icon(item.id in this.rules.vegetations ? 70 : 76);
       ic.y = 52;
-      const cost = item.price();
+      const raw = item.price();
+      const cost = raw === null ? null : this.game.discounted(raw);
       const p = cost === null ? label("—", 20) : price(cost, 18);
       if (cost === null) (p as Text).anchor.set(0.5);
       p.position.set(cost === null ? 0 : -18, 106);
@@ -795,7 +832,8 @@ export class Farm extends Container {
   }
 
   private async showItem(item: ShopItem) {
-    const cost = item.price();
+    const rawCost = item.price();
+    const cost = rawCost === null ? null : this.game.discounted(rawCost);
     const info = item.info();
     const ok = cost !== null && this.game.gold >= cost;
     const extra = new Container();
@@ -825,7 +863,7 @@ export class Farm extends Container {
       return toast(this.ui, this.rules.texts.not_enough_money);
     }
     // лунка оплачивается после выбора места
-    if (item.id !== "ridge") this.game.gold -= cost;
+    if (item.id !== "ridge") this.game.pay(cost);
     if (item.id !== "ridge") sfx.play(item.sound);
     item.buy();
     this.game.changed();

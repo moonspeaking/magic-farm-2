@@ -521,9 +521,11 @@ def skills_export(xml_dir):
                 else:  # hero_gather_magic и прочее — собирается в будущих фазах
                     conds.append({"type": kind})
             for b in lv.findall("bonus."):
+                # у перков опыт записан в exp_percents, остальные бонусы — в percents
+                percent = b.attrib.get("percents", b.attrib.get("exp_percents", "0"))
                 bonus.append({"type": b.attrib.get("type", ""),
                               "count": float(str(b.attrib.get("count", "0")).rstrip("f")) or 0,
-                              "percents": float(str(b.attrib.get("percents", "0")).rstrip("f")) or 0,
+                              "percents": float(str(percent).rstrip("f")) or 0,
                               "level_add": int(b.attrib.get("level_add", "0"))})
             levels.append({"cond": conds, "bonus": bonus})
         perks[name] = {

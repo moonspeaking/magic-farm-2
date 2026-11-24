@@ -148,7 +148,7 @@ export class TownScreen extends Container {
       exp += (this.rules.products[name]?.exp ?? 0) * n;
     }
     // перк «Торговец»: + % к выручке; опыт за проданный товар
-    const tradeK = this.perks?.bonus("add_trade_bonus_per") ?? 0;
+    const tradeK = this.game.bonus("add_trade_bonus_per");
     total = Math.round(total * (1 + tradeK));
     this.perks?.sellGain(entries);
     this.game.gold += total;

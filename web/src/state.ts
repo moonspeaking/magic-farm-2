@@ -124,8 +124,36 @@ export class Game {
   exp = 0;
   /** Активный бонус перков (подключает perks.ts): тип → суммарное значение. */
   perkBonus: (type: string) => number = () => 0;
+  /** Бонусы купленных товаров глобального магазина (типы и значения задаёт main.ts). */
+  shopBonusTypes: string[] = [];
+  shopBonus: (type: string) => number = () => 0;
+  /** Итоговый бонус: перки + трофеи + купленные товары. Используют игровые системы. */
+  bonus(type: string): number {
+    return this.perkBonus(type) + this.shopBonus(type);
+  }
+
+  /** Цена со скидкой трофея «Великий дизайнер» (декор и прочие покупки). */
+  discounted(cost: number): number {
+    const k = Math.min(0.9, this.bonus("percent_decrease_price_decoration"));
+    return Math.max(1, Math.round(cost * (1 - k)));
+  }
+
+  /** Оплата покупки: скидка трофея и «Красноречие» (шанс купить вдвое дешевле). */
+  pay(cost: number): number {
+    const base = this.discounted(cost);
+    const chance = this.bonus("percent_chance_buy_items_cheap");
+    const paid = chance > 0 && Math.random() < chance ? Math.ceil(base * 0.5) : base;
+    this.gold -= paid;
+    return paid;
+  }
   /** Экземпляр системы перков (подключает main.ts). */
-  perkHook: { grow(action: string, times?: number): void } | null = null;
+  perkHook: {
+    grow(action: string, times?: number): void;
+    /** Опыт за убитого вредителя с учётом перков удачи и быстрых действий. */
+    bugExpGain?(exp: number): number;
+    /** Сбор продукта (магия сбора, товар «Магические ножницы»). */
+    collectProduct?(name: string): void;
+  } | null = null;
   /** Открытые «долгие» модалки (экран уровня/перков) — квестовые диалоги ждут их закрытия. */
   modalLock = 0;
   /** Всего букетов продано за игру (база условия bouqets_selled_counts). */
@@ -179,7 +207,7 @@ export class Game {
 
   get basketMax() {
     // перк «Укладка» увеличивает вместимость корзин
-    return Math.round(this.capacity("product_storage") * (1 + this.perkBonus("add_product_capacity_per")));
+    return Math.round(this.capacity("product_storage") * (1 + this.bonus("add_product_capacity_per")));
   }
 
   basketCount() {

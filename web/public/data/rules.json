@@ -10363,7 +10363,7 @@
       {
        "type": "add_exp_per",
        "count": 0,
-       "percents": 0,
+       "percents": 0.05,
        "level_add": 0
       }
      ]
@@ -10378,7 +10378,7 @@
       {
        "type": "add_exp_per",
        "count": 0,
-       "percents": 0,
+       "percents": 0.05,
        "level_add": 0
       }
      ]
@@ -10393,7 +10393,7 @@
       {
        "type": "add_exp_per",
        "count": 0,
-       "percents": 0,
+       "percents": 0.05,
        "level_add": 0
       }
      ]
@@ -11335,7 +11335,7 @@
       {
        "type": "add_exp_per_helper",
        "count": 0,
-       "percents": 0,
+       "percents": 0.07,
        "level_add": 0
       }
      ]
@@ -11350,7 +11350,7 @@
       {
        "type": "add_exp_per_helper",
        "count": 0,
-       "percents": 0,
+       "percents": 0.07,
        "level_add": 0
       }
      ]
@@ -11365,7 +11365,7 @@
       {
        "type": "add_exp_per_helper",
        "count": 0,
-       "percents": 0,
+       "percents": 0.07,
        "level_add": 0
       }
      ]

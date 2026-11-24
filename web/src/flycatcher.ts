@@ -106,6 +106,9 @@ function dirAnim(dx: number, dy: number): { name: string; flip: boolean } {
   return { name: best[1], flip };
 }
 
+/** Источник бонусов мини-игры: перки, трофеи и купленные товары. */
+export type FlycatcherBonus = (type: string) => number;
+
 export class FlycatcherScreen extends Container {
   private flies: Fly[] = [];
   private plantViews: Record<PlantState, AnimatedSprite> | null = null;
@@ -134,6 +137,7 @@ export class FlycatcherScreen extends Container {
   constructor(
     private readonly rules: Rules,
     private readonly onDone: (won: boolean) => void,
+    private readonly bonus: FlycatcherBonus = () => 0,
   ) {
     super();
     this.eventMode = "static";
@@ -275,6 +279,8 @@ export class FlycatcherScreen extends Container {
     if (this.spawned[wi] >= way.countBugs) return;
     this.spawned[wi] += 1;
     const name = way.names[Math.floor(Math.random() * way.names.length)];
+    // товар «Магический кристалл» замедляет полёт мух, упрощая поимку
+    const flySpeedK = 1 - Math.min(0.9, this.bonus("percent_bug_speed_decress"));
     const a = sprite(`bugs/${name}/move_right`);
     const lb = a.getLocalBounds();
     const view = new Container();
@@ -290,7 +296,7 @@ export class FlycatcherScreen extends Container {
       way: wi,
       dist: 0,
       dir: 1,
-      speed: (BUGS.find((b) => b.name === name)?.speed ?? 60) * (0.9 + Math.random() * 0.2),
+      speed: (BUGS.find((b) => b.name === name)?.speed ?? 60) * (0.9 + Math.random() * 0.2) * flySpeedK,
       view,
       anim: a,
       dirAnim: "move_right",
@@ -335,6 +341,7 @@ export class FlycatcherScreen extends Container {
     this.eaten += 1;
     sfx.play("harvest");
     this.setPlantState("catch");
+    // трофей «Приручатель мухоловки» ускоряет переваривание (анимацию-catch)
     this.positionProgress(this.eaten / this.total);
     if (this.eaten >= this.total) this.pendingWin = true; // победа — после анимации
   }
@@ -383,7 +390,8 @@ export class FlycatcherScreen extends Container {
       this.finish(true); // последняя муха съедена и анимации доиграны
       return;
     }
-    if (this.plantState === "catch" && this.stateT >= CATCH_TIME) {
+    const catchTime = CATCH_TIME / (1 + this.bonus("percent_flycatcher_head_speed_add"));
+    if (this.plantState === "catch" && this.stateT >= catchTime) {
       if (!this.pendingWin) this.pickWanted();
       this.setPlantState("return");
     } else if (this.plantState === "bad_target" && this.stateT >= BAD_TARGET_TIME) {

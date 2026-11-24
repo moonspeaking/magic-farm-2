@@ -5,7 +5,7 @@ import { loadAnims } from "./anim";
 import { BOUQUET_ANIMS, BouquetScreen } from "./bouquet";
 import { BUG_ANIMS, BUGS } from "./bugs";
 import { Farm } from "./farm";
-import { GlobalMapScreen, GlobalShopScreen, loadGlobalShop } from "./global_map";
+import { GlobalMapScreen, GlobalShopScreen, loadGlobalShop, shopItems } from "./global_map";
 import { HELPER_ANIMS, loadHelperIcons } from "./helper";
 import { HOS_ANIMS, HosScreen, loadHos } from "./hos";
 import { offerInstall } from "./install";
@@ -40,6 +40,7 @@ const ANIMS = [
   "game/whether_time_ctrl/a3dtimer/timer",
   "prize_items_a3d/gold",
   "prize_items_a3d/water",
+  "prize_items_a3d/exp",
   ...HELPER_ANIMS,
   ...BUG_ANIMS,
   ...BOUQUET_ANIMS,
@@ -154,7 +155,7 @@ async function main() {
             game.pendingDialogs.push({ quest: "etap_4", sub: "talk/break_day_loop", name: "not_completed" });
           }
           game.changed();
-        });
+        }, (type) => game.bonus(type));
         bridge.flycatcher = screen;
         world.addChild(screen);
         return;
@@ -270,7 +271,36 @@ async function main() {
     game.questStatus["etap_4/talk/break_day_loop_winner"] = "done";
     const perks = new Perks(rules, game);
     game.perkBonus = (type) => perks.bonus(type);
-    game.perkHook = { grow: (a, t) => perks.grow(a, t) };
+    // Товары глобального магазина хранятся в questItems; бонусы читаем динамически,
+    // чтобы покупка в любом экране сразу влияла на игру (и после загрузки сохранения).
+    game.shopBonusTypes = [...new Set(shopItems().flatMap((item) => Object.keys(item.bonuses)))];
+    game.shopBonus = (type) => {
+      let sum = 0;
+      for (const item of shopItems()) {
+        const def = item.bonuses[type];
+        if (!def || (game.questItems[item.name] ?? 0) <= 0) continue;
+        if (type === "double_prizes") return 1; // флаг-duplicate: percent="0" в XML
+        const raw = def.percent ?? def.percents ?? def.count ?? "0";
+        sum += (Number(raw) || 0) * game.questItems[item.name];
+      }
+      return sum;
+    };
+    game.perkHook = {
+      grow: (a, t) => perks.grow(a, t),
+      bugExpGain: (exp) => {
+        const gained = perks.bugExpGain(exp);
+        game.exp += gained;
+        return gained;
+      },
+      collectProduct: (name) => {
+        perks.grow("new_product");
+        const scissors = game.bonus("percent_add_exp_on_gather_product");
+        if (scissors > 0) perks.addExp((rules.products[name]?.exp ?? 1) * scissors);
+        // «Сила сбора»: уровень магии сбора ускоряет появление следующего продукта
+        const magic = game.bonus("perk_geather_magic_level");
+        if (magic > 0) bridge.farm?.speedHarvest(magic, game.bonus("percent_time_waiting_geather_magic"));
+      },
+    };
     quests.setFacts(() => ({
       ...(bridge.farm?.questFacts() ?? NO_FACTS),
       timedOrder: bridge.bouquet?.hasTimedOrder() ?? false,

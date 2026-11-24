@@ -55,11 +55,22 @@ interface HelperHooks {
   harvest(r: RidgeView): string | "full" | null;
   /** Действие Робина: опыт Робина и его навыки (перки). */
   robinAction?(skill: string): void;
-  /** Значение перка по типу (скорости Робина). */
+  /** Значение бонуса по типу (перки, трофеи и товары магазина). */
   perk?(type: string): number;
+  /** Эффекты перков при поливе Робином (как у игрока, но со своими шансами). */
+  pourEffects?(r: RidgeView): void;
+  /** Призы за собранный Робином продукт — уровни перка «Собиратель». */
+  harvestPrizes?(name: string): void;
+  /** Сообщение на экране (конфета Робина). */
+  say?(text: string): void;
 }
 
 const hungerTime = () => HUNGER_MIN + Math.random() * (HUNGER_MAX - HUNGER_MIN);
+
+/** «Съел конфету, Робин трудится усердней» — временный множитель работы. */
+const CANDY_BOOST = 1.25;
+const CANDY_EFFECT = 20; // допущение: длительность эффекта в секундах
+const CANDY_EVERY = 90; // допущение: интервал между конфетами без перков
 
 // ---------------------------------------------------------------- иконки команд
 
@@ -115,6 +126,9 @@ export class Helper extends Container {
   private fireIn = FIRE_EVERY;
   private fireT = 0;
   private breathHitIn = 0;
+  /** Конфеты Робина: получает через интервал, временно работает быстрее. */
+  private candyIn = 90;
+  private candyEffectIn = 0;
 
   constructor(private readonly hooks: HelperHooks) {
     super();
@@ -148,6 +162,18 @@ export class Helper extends Container {
     this.beginDay();
   }
 
+  /** Итоговый бонус перка/трофея/товара по типу. */
+  private b(type: string): number {
+    return this.hooks.perk?.(type) ?? 0;
+  }
+
+  /** Множитель скорости: перки, конфета и «Боец» (ускорение только в атаке). */
+  private speedK(): number {
+    let k = 1 + this.b("percent_helper_speed_add") + (this.candyEffectIn > 0 ? CANDY_BOOST - 1 : 0);
+    if (this.command === "attack") k += this.b("percent_helper_speed_on_attack_bug");
+    return k;
+  }
+
   update(dt: number) {
     if (this.destroyed) return;
     if (this.fireT > 0) this.tickFire(dt); // выдох длится, даже если жук ускакал
@@ -169,6 +195,9 @@ export class Helper extends Container {
     this.pourIn = 0;
     this.peckIn = 0;
     this.strikeIn = 0;
+    this.fireIn = this.fireInterval();
+    this.candyEffectIn = 0;
+    this.candyIn = CANDY_EVERY / (1 + this.b("percent_decreas_time_to_robin_candle"));
     this.mode = "home";
     this.setHomeUI(true);
   }
@@ -191,7 +220,9 @@ export class Helper extends Container {
     this.command = cmd;
     this.clearFire();
     this.clearTarget();
-    this.fireIn = FIRE_EVERY;
+    this.fireIn = this.fireInterval();
+    this.candyEffectIn = 0;
+    this.candyIn = CANDY_EVERY / (1 + this.b("percent_decreas_time_to_robin_candle"));
     this.hungerIn = hungerTime(); // клик бодрит (допущение)
     if (cmd) sfx.play(this.commandSound(cmd));
     if (cmd) {
@@ -330,7 +361,7 @@ export class Helper extends Container {
     const dx = pt[0] - this.x;
     const dy = pt[1] - this.y;
     const dist = Math.hypot(dx, dy);
-    const step = SPEED * (1 + (this.hooks.perk?.("percent_helper_speed_add") ?? 0)) * dt;
+    const step = SPEED * this.speedK() * dt;
     if (this.targetBug) {
       // догоняем жука, но не наезжаем на него
       if (dist <= PECK_CLOSE) return this.arrive();
@@ -362,8 +393,14 @@ export class Helper extends Container {
     this.pourIn -= dt;
     if (this.pourIn <= 0) {
       // перк «Спаситель растений»: скорость полива растёт
-      this.pourIn += POUR_TIME / (1 + (this.hooks.perk?.("percent_helper_pour_speed") ?? 0));
+      this.pourIn += POUR_TIME / (1 + this.b("percent_helper_pour_speed")) / this.speedK();
       if (!this.hooks.water(this.targetRidge!)) return this.retarget(); // полито игроком
+      // аура воды: шанс полить все жаждущие растения разом
+      const all = this.b("percent_chance_pour_all_vegetation_helper");
+      if (all > 0 && Math.random() < all) {
+        for (const r of this.hooks.ridges()) if (r !== this.targetRidge && r.thirsty) this.hooks.water(r);
+      }
+      this.hooks.pourEffects?.(this.targetRidge!);
       this.hooks.robinAction?.("helper_pour");
     }
   }
@@ -380,12 +417,16 @@ export class Helper extends Container {
     this.fireIn -= dt;
     if (this.fireIn <= 0) return this.startFire();
     // перк «Молниеносный»: скорость атаки растёт
-    const atkSpeed = ATTACK_PERIOD / (1 + (this.hooks.perk?.("percent_helper_attack_speed") ?? 0));
+    const atkSpeed = ATTACK_PERIOD / (1 + this.b("percent_helper_attack_speed")) / this.speedK();
     this.tickPeck(dt, atkSpeed, () => {
       // клюв бьёт ближайшего жука в радиусе attack_range
       const t = this.nearestBug(this.hooks.bugs.all.filter((x) => Math.hypot(x.x - this.x, x.y - this.y) <= ATTACK_RANGE));
       if (t) {
-        t.hurt(1);
+        let dmg = 1 * (1 + this.b("percent_helper_attack_add"));
+        const crit = this.b("percent_critical_helper_add");
+        if (crit > 0 && Math.random() < crit) dmg *= 2;
+        const stun = this.b("percent_helper_stun_bug");
+        t.hurt(dmg, stun > 0 && Math.random() < stun);
         this.hooks.robinAction?.("helper_attack");
       }
     });
@@ -393,7 +434,7 @@ export class Helper extends Container {
 
   private workProduct(dt: number) {
     // трофей «Робин-собиратель»: клевки сбора чаще
-    const period = PRODUCT_PERIOD / (1 + (this.hooks.perk?.("percent_geather_speed_add") ?? 0));
+    const period = PRODUCT_PERIOD / (1 + this.b("percent_geather_speed_add")) / this.speedK();
     this.tickPeck(dt, period, () => {
       const res = this.hooks.harvest(this.targetRidge!);
       if (res === "full") {
@@ -402,6 +443,7 @@ export class Helper extends Container {
         return;
       }
       if (!res) return this.retarget(); // продукт исчез
+      this.hooks.harvestPrizes?.(res);
       this.hooks.robinAction?.("helper_product");
     });
   }
@@ -454,11 +496,24 @@ export class Helper extends Container {
 
   private tickHunger(dt: number) {
     if (this.mode === "home" || this.restPending) return;
+    if (this.candyEffectIn > 0) this.candyEffectIn -= dt;
+    this.candyIn -= dt;
+    if (this.candyIn <= 0) {
+      this.candyIn = CANDY_EVERY / (1 + this.b("percent_decreas_time_to_robin_candle"));
+      this.candyEffectIn = CANDY_EFFECT * (1 + this.b("percent_increas_time_robin_candle_effect"));
+      sfx.play("gather");
+      this.hooks.say?.("Робин съел конфету — работает усерднее!");
+    }
     this.hungerIn -= dt;
     if (this.hungerIn <= 0) this.flyHome(true); // проголодался — отдых на насесте
   }
 
   // ---------------------------------------------------------------- огненный выдох
+
+  /** Кулдаун огня: товар «Живой огонёк» сокращает его. */
+  private fireInterval(): number {
+    return FIRE_EVERY / (1 + this.b("percent_helper_fire_attack_interval_decress"));
+  }
 
   private startFire() {
     this.strikeIn = 0;
@@ -478,16 +533,19 @@ export class Helper extends Container {
     if (this.breathHitIn > 0) {
       this.breathHitIn -= dt;
       if (this.breathHitIn <= 0) {
-        // перк «Пироман»: урон огня растёт
-        const dmg = FIRE_DAMAGE * (1 + (this.hooks.perk?.("percent_helper_fire_attack_add") ?? 0));
+        // перк «Пироман» и живой огонёк: урон огня растёт
+        let dmg = FIRE_DAMAGE * (1 + this.b("percent_helper_fire_attack_add") + this.b("percent_helper_attack_add"));
+        const crit = this.b("percent_critical_helper_add");
+        if (crit > 0 && Math.random() < crit) dmg *= 2;
+        const stun = this.b("percent_helper_stun_bug");
         const hit = this.hooks.bugs.all.filter((b) => Math.hypot(b.x - this.x, b.y - this.y) <= FIRE_RADIUS);
-        for (const b of hit) b.hurt(dmg);
+        for (const b of hit) b.hurt(dmg, stun > 0 && Math.random() < stun);
         if (hit.length) sfx.play("fireHit");
       }
     }
     if (this.fireT <= 0) {
       this.clearFire();
-      this.fireIn = FIRE_EVERY;
+      this.fireIn = this.fireInterval();
       this.playAnim(this.mode === "fly" ? "move" : "stand", true);
     }
   }
