@@ -151,7 +151,7 @@ export class Quests {
   private warned = new Set<string>();
 
   constructor(readonly rules: Rules, readonly game: Game, private readonly stage: Container,
-              private readonly hooks: { startMiniGame?: (name: string) => void } = {}) {
+              private readonly hooks: { startMiniGame?: (name: string, path?: string) => void } = {}) {
     game.onChange(() => this.update());
   }
 
@@ -160,8 +160,8 @@ export class Quests {
   }
 
   /** Запуск мини-игры (start_mini_game; мост в main.ts). */
-  startMiniGame(name: string) {
-    this.hooks.startMiniGame?.(name);
+  startMiniGame(name: string, path?: string) {
+    this.hooks.startMiniGame?.(name, path);
   }
 
   private notify() {
@@ -581,7 +581,7 @@ export class Quests {
         // (метка трофея + etap_4 done) и мухоловка на ферме; после поражения —
         // диалог «not_completed» и статусы break_day_loop
         this.warn("start_mini_game — запускается через hooks.startMiniGame");
-        this.hooks.startMiniGame?.(String(a.name ?? ""));
+        this.hooks.startMiniGame?.(String(a.name ?? ""), this.path(ctx));
         return null;
       case "brake_day_loop":
         return null; // цикл дней не прерывается (перенос не требует)

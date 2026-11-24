@@ -85,6 +85,8 @@ const PLAYLISTS = {
   // hidden_list_hos_1/2 из main.pak
   hos1: ["campaign", "game4"],
   hos2: ["campaign", "game4"],
+  // hidden_list.txt мини-игры hidden_object (лаборатория 3-го этапа)
+  alchemy: ["game4"],
 } as const;
 
 type MusicList = keyof typeof PLAYLISTS;

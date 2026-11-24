@@ -14,7 +14,7 @@
 | `tools/export_pixi.py` | запекание `.a3d` в атласы PixiJS (`.webp` + `.json`) |
 | `tools/export_rules.py` | правила, цены, уровни построек и русские тексты из `xml/` → `rules.json` |
 | `tools/export_ui.py` | статичная графика интерфейса (кнопки, рамки, иконки магазина) → `web/public/ui` |
-| `tools/export_hos.py` | сцены скрытых объектов HOS 1/2 (слои, предметы, названия из `ru.xml`) → `web/public/assets/hos` |
+| `tools/export_hos.py` | сцены скрытых объектов HOS 1/2 и лаборатории 3-го этапа (слои, предметы, названия) → `web/public/assets/hos` |
 | `tools/export_menu.py` | фон главного меню — кадр 3D-сцены `main_menu.a3d` → `web/public/ui/menu_bg.webp` |
 | `tools/bake_perch.py` | запекание флипбука «птица на насесте» (декорация `robin_relax`) в атлас PixiJS |
 | `tools/shot_server.py` | приёмник скриншотов рендера PixiJS из браузера для автопроверок → `preview/` |
@@ -217,6 +217,16 @@ npm run dev            # http://localhost:5173, ?speed=10 ускоряет иг�
 кнопки карты на глобальной карте и HOS 3–6 пока не подключены (кеты в `rules.json` отсутствуют);
 второй вариант диалога HOS 2 в оригинале тоже запускает HOS 1 — сохранено как есть.
 
+**Лаборатория 3-го этапа** (`src/hos.ts`, `tools/export_hos.py`) — общая мини-игра
+`hidden_object` из `mini_games.xml`. Сцена `levels/laboratory_hos.xml` печётся в
+`assets/hos/laboratory` тем же экспортёром: 44 слоя, 11 `takeable`-предметов, все они нужны
+(`collect_in_groups` у сцены нет), время 90 с из `params@skip_time`, музыка `hidden_list.txt`
+(`game4.ogg`). Запускается кнопками диалогов `etap_3` и `etap_3_next_part`; победа ставит метку
+`shop_vegetation` и `etap_3 done`, показывая `result_dialog`, поражение возвращает в диалог
+декана. Русских named объектов у сцены в `ru.xml` нет — подписи («Цветок», «Лист», «Орех» и т.д.)
+заданы в экспортёре по префиксу имени. Отладочный вызов:
+`__game.quests.startMiniGame("hidden_object", "etap_3/talk")`.
+
 **Опыт и перки** (`src/perks.ts`) — навыки и опыт из `locations/skills.xml`, перки из
 `game/perks` properties.xml (34 перка по 3 уровня, условия и бонусы выгружены в `rules.json`).
 Навыки (садоводство, торговля, борьба, три робиновских) копятся действиями с коэффициентами
@@ -249,8 +259,8 @@ npm run dev            # http://localhost:5173, ?speed=10 ускоряет иг�
   иначе её `script_fucntion_text`-условия блокировали бы этапы;
 - `in_town` — экран города, `in_farm` — фермы; интро и цепочка стартуют с первого входа в город;
 - задачи не завершаются автоматически: награда выдаётся при сдаче диалогу, как в оригинале;
-- `start_mini_game` запускает мухоловку и HOS 1/2; остальные мини-игры (`hidden_object`,
-  `hidden_object_hos_3..6`) пока не портированы. `set_farm_day_loop`, `set_no_bugs`,
+- `start_mini_game` запускает мухоловку, HOS 1/2 и лабораторию hidden_object; остальные
+  мини-игры (`hidden_object_hos_3..6`) пока не портированы. `set_farm_day_loop`, `set_no_bugs`,
   `enable_bug_item` и визуальные действия диалогов (show/hide/start_talk) игнорируются;
 - `have_global_shop_item`, `have_prize_item`, `have_robin`, `in_perks_screen` — ложь до своих фаз;
 - пустые подписи кнопок (в XML атрибутов нет) рисуются как «Далее».

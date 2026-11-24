@@ -130,7 +130,7 @@ async function main() {
     if (fresh) Game.clearSave();
     const game = new Game(rules);
     /** Мост мини-игр из диалогов квестов: имя из start_mini_game. */
-    const launchMiniGame = (name: string) => {
+    const launchMiniGame = (name: string, path?: string) => {
       if (bridge.flycatcher || bridge.hos) return;
       game.modalLock += 1; // квестовые диалоги ждут мини-игру
       if (name === "flycathcer") {
@@ -176,6 +176,30 @@ async function main() {
             if (reward) game.pendingDialogs.push(reward);
           } else {
             game.pendingDialogs.push({ quest: `hos_quest_${level}`, sub: "talk", name: "talk" });
+          }
+          game.changed();
+        });
+        bridge.hos = screen;
+        world.addChild(screen);
+        return;
+      }
+      if (name === "hidden_object") {
+        // 3-й этап: лаборатория из levels/laboratory_hos.xml. Победа по
+        // mini_games.xml ставит метку shop_vegetation и etap_3 done, затем
+        // показывается result_dialog (у etap_3_next_part его нет).
+        const quest = path?.split("/")[0] ?? "etap_3";
+        sfx.playMusic("alchemy");
+        const screen = new HosScreen("laboratory", (won) => {
+          screen.destroy({ children: true });
+          bridge.hos = null;
+          game.modalLock -= 1;
+          sfx.playMusic("game");
+          if (won) {
+            game.marks.add("shop_vegetation");
+            game.questStatus["etap_3"] = "done";
+            game.pendingDialogs.push({ quest: "etap_3", sub: "", name: "result_dialog" });
+          } else {
+            game.pendingDialogs.push({ quest, sub: "talk", name: "talk" });
           }
           game.changed();
         });
