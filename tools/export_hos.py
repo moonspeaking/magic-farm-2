@@ -32,6 +32,8 @@ SCENES = [
      "kinds": ("item_by_name", "iitem_by_name")},
     {"name": "hos_level_2", "out": "level_2", "mini": "hidden_object_hos_2",
      "kinds": ("item_by_name", "iitem_by_name")},
+    *[{"name": f"hos_level_{i}", "out": f"level_{i}", "mini": f"hidden_object_hos_{i}",
+       "kinds": ("item_by_name", "iitem_by_name")} for i in range(3, 7)],
     {"name": "laboratory_hos", "out": "laboratory", "mini": "",
      "kinds": ("item", "item_by_contour")},
 ]
@@ -103,7 +105,8 @@ def export_scene(xml_dir, data_root, baked_root, out_root, spec):
     # Одна страница атласа на сцену: фоновые слои и все предметы
     order = [layer["name"] for layer in sorted(layers, key=lambda d: d["z"])] + sorted(images)
     order = list(dict.fromkeys(n for n in order if n in images))
-    pos, (pw, ph) = pack([images[n].size for n in order], 2048)
+    # Сцены 3–6 крупнее: 2048×2048 не хватает, поэтому страница 4096×4096
+    pos, (pw, ph) = pack([images[n].size for n in order], 4096)
     page = Image.new("RGBA", (pw, ph))
     frames = {}
     for n, (px, py) in zip(order, pos):

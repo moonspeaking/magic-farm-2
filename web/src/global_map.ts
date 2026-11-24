@@ -1,6 +1,6 @@
 // Глобальная карта и магазин локаций (xml/global_map.xml, global_shop_items.xml).
 // Данные и иконки выпекаются tools/export_global_shop.py.
-import { Assets, Container, Rectangle, Sprite, Text, Texture } from "pixi.js";
+import { Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
 import { sfx } from "./sound";
 import { Game } from "./state";
 import { frame, imageButton, label, price, tex, toast } from "./ui";
@@ -59,12 +59,30 @@ export class GlobalMapScreen extends Container {
     toShop.position.set(322, 700);
     this.addChild(toTown, toShop);
 
-    // Карты из global_map.xml: доступны после получения и до прохождения
-    for (const [i, level] of [1, 2].entries()) {
-      const button = imageButton("medium", `Карта ${level}`, () => hooks.onHos(level), 18);
-      button.scale.set(0.85);
-      button.position.set(590 + i * 180, 700);
-      button.setEnabled(game.marks.has(`hos_${level}_opened`) && !game.marks.has(`hos_${level}_completed`));
+    // Кнопки карт HOS стоят на позициях action_buttons из global_map.xml и
+    // доступны, пока метка opened есть, а completed ещё нет.
+    const spots: [number, number][] = [
+      [807, 614], [763, 417], [654, 135], [68, 638], [298, 535], [349, 186],
+    ];
+    for (const [i, [x, y]] of spots.entries()) {
+      const level = i + 1;
+      const button = new Container();
+      const plate = new Graphics()
+        .roundRect(-38, -22, 76, 44, 12)
+        .fill({ color: 0x123f1c, alpha: 0.92 })
+        .stroke({ color: 0xffd970, width: 3 });
+      const caption = label(`HOS ${level}`, 18);
+      caption.anchor.set(0.5);
+      button.addChild(plate, caption);
+      button.position.set(x + 42, y + 42);
+      button.eventMode = "static";
+      button.cursor = "pointer";
+      button.hitArea = new Rectangle(-38, -22, 76, 44);
+      button.on("pointertap", () => {
+        sfx.play("button");
+        hooks.onHos(level);
+      });
+      button.visible = game.marks.has(`hos_${level}_opened`) && !game.marks.has(`hos_${level}_completed`);
       this.addChild(button);
     }
   }

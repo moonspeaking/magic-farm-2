@@ -159,9 +159,11 @@ async function main() {
         world.addChild(screen);
         return;
       }
-      if (name === "hidden_object_hos_1" || name === "hidden_object_hos_2") {
-        const level = name === "hidden_object_hos_2" ? 2 : 1;
-        sfx.playMusic(level === 1 ? "hos1" : "hos2");
+      const hos = /^hidden_object_hos_([1-6])$/.exec(name);
+      if (hos) {
+        const level = Number(hos[1]);
+        // все шесть плейлистов hidden_list_hos_N из main.pak identical: campaign + game4
+        sfx.playMusic("hos1");
         const screen = new HosScreen(level, (won) => {
           screen.destroy({ children: true });
           bridge.hos = null;
@@ -169,16 +171,32 @@ async function main() {
           sfx.playMusic("game");
           if (won) {
             // mini_games.xml: compleat_actions → set_mark hos_N_completed.
-            // hos_N_opened ставим сами: движок пока не выполняет task.activate.
+            // hos_N_opened (и открытие следующей карты) ставим сами: движок пока
+            // не выполняет task.activate квестов второй локации.
             game.marks.add(`hos_${level}_completed`);
             game.marks.add(`hos_${level}_opened`);
-            // select_actions подквеста wait: complete_task_path (деньги) →
-            // set_quest_status_by_path (done) → start_dialog completed. Обычно их
-            // выполняет клик по пирату, но wait не успевает зарегистрироваться
-            // на держателе до статуса метки, поэтому запускаем их напрямую.
-            const reward = quests.runSelectActions(`hos_quest_${level}/wait`);
-            if (reward) game.pendingDialogs.push(reward);
-          } else {
+            if (level < 6) game.marks.add(`hos_${level + 1}_opened`);
+            if (level <= 2) {
+              // select_actions подквеста wait: complete_task_path (деньги) →
+              // set_quest_status_by_path (done) → start_dialog completed. Обычно их
+              // выполняет клик по пирату, но wait не успевает зарегистрироваться
+              // на держателе до статуса метки, поэтому запускаем их напрямую.
+              const reward = quests.runSelectActions(`hos_quest_${level}/wait`);
+              if (reward) game.pendingDialogs.push(reward);
+              else game.gold += level === 1 ? 200 : 500; // запуск с карты без квеста
+            } else {
+              // Награды из quests_location_2.xml/tasks/wait_mark: HOS 3 — опыт,
+              // 4 — 300 значков, 5 — 1500, 6 — 3000 и опыт.
+              const gold = [0, 0, 0, 0, 300, 1500, 3000][level];
+              const exp = [0, 0, 0, 500, 0, 0, 2000][level];
+              game.gold += gold;
+              if (exp) {
+                bridge.perks?.addExp(exp);
+                game.robinExp += exp;
+                bridge.perks?.refresh();
+              }
+            }
+          } else if (level <= 2) {
             game.pendingDialogs.push({ quest: `hos_quest_${level}`, sub: "talk", name: "talk" });
           }
           game.changed();

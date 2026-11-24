@@ -18,6 +18,7 @@ export const HOS_ANIMS = [
   "hos/level_1/a3d/hos_umbrella",
   "hos/level_2/a3d/library_fly",
   "hos/level_2/a3d/library_grafin",
+  "hos/level_4/a3d/candle",
 ];
 
 export interface HosObject {
@@ -33,7 +34,7 @@ export interface HosObject {
 /** Идентификатор сцены: номер HOS или лаборатория третьего этапа. */
 export type HosId = number | "laboratory";
 
-export const HOS_IDS: HosId[] = [1, 2, "laboratory"];
+export const HOS_IDS: HosId[] = [1, 2, 3, 4, 5, 6, "laboratory"];
 
 const sceneDir = (id: HosId) => typeof id === "number" ? `level_${id}` : id;
 
