@@ -305,21 +305,8 @@ export class Quests {
     const regs = this.game.holderQuests[holder] ?? [];
     for (let i = regs.length - 1; i >= 0; i--) {
       const path = regs[i];
-      const seg = path.split("/");
-      const quest = seg[0];
-      if (this.game.questStatus[quest] === "done") continue;
-      const ctx: Ctx = { quest, sub: seg.slice(1).join("/") };
-      const node = this.nodeByPath(path);
-      if (!node) continue;
-      const saved = this.pending.length;
-      this.runActs(node.select_actions ?? [], ctx);
-      let ref = this.pending.length > saved ? this.pending.pop()! : null;
-      if (!ref) {
-        const keys = Object.keys(node.dialogs ?? {});
-        const prefer = seg[seg.length - 1];
-        const name = keys.includes(prefer) ? prefer : keys.includes("talk") ? "talk" : keys[0];
-        ref = name ? { quest, sub: ctx.sub, name } : null;
-      }
+      if (this.game.questStatus[path.split("/")[0]] === "done") continue;
+      const ref = this.runSelectActions(path);
       if (ref) {
         this.pending.unshift(ref);
         this.notify();
@@ -327,6 +314,24 @@ export class Quests {
       }
     }
     return null;
+  }
+
+  /** Выполнить select_actions узла по пути (нужно мини-играм, у которых нет клика по NPC). */
+  runSelectActions(path: string): DialogRef | null {
+    const node = this.nodeByPath(path);
+    if (!node) return null;
+    const seg = path.split("/");
+    const ctx: Ctx = { quest: seg[0], sub: seg.slice(1).join("/") };
+    const saved = this.pending.length;
+    this.runActs(node.select_actions ?? [], ctx);
+    let ref = this.pending.length > saved ? this.pending.pop()! : null;
+    if (!ref) {
+      const keys = Object.keys(node.dialogs ?? {});
+      const prefer = seg[seg.length - 1];
+      const name = keys.includes(prefer) ? prefer : keys.includes("talk") ? "talk" : keys[0];
+      ref = name ? { quest: ctx.quest, sub: ctx.sub, name } : null;
+    }
+    return ref;
   }
 
   // ---------------------------------------------------------- условия

@@ -6,6 +6,7 @@ import { BOUQUET_ANIMS, BouquetScreen } from "./bouquet";
 import { BUG_ANIMS, BUGS } from "./bugs";
 import { Farm } from "./farm";
 import { HELPER_ANIMS, loadHelperIcons } from "./helper";
+import { HOS_ANIMS, HosScreen, loadHos } from "./hos";
 import { offerInstall } from "./install";
 import { loadMenu, Menu } from "./menu";
 import { loadPerksUi, Perks, showLevelUpModal } from "./perks";
@@ -44,6 +45,7 @@ const ANIMS = [
   ...TOWN_ANIMS,
   ...QUEST_ANIMS,
   ...FLYCATCHER_ANIMS,
+  ...HOS_ANIMS,
 ];
 
 async function main() {
@@ -52,7 +54,7 @@ async function main() {
   document.getElementById("game")!.appendChild(app.canvas);
 
   const [rules] = await Promise.all([loadRules()]);
-  await Promise.all([loadAnims(ANIMS), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi(), loadPerksUi(rules)]);
+  await Promise.all([loadAnims(ANIMS), loadHos(), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi(), loadPerksUi(rules)]);
   document.getElementById("loading")!.remove();
   // сцена 1024×768 вписывается в окно с полями
   const world = new Container();
@@ -81,6 +83,7 @@ async function main() {
     menu: null as Menu | null, farm: null as Farm | null, game: null as Game | null,
     bouquet: null as BouquetScreen | null, town: null as TownScreen | null, quests: null as Quests | null,
     perks: null as Perks | null, flycatcher: null as FlycatcherScreen | null,
+    hos: null as HosScreen | null,
     levelOpen: false,
     startFarm: (_fresh: boolean) => {},
   };
@@ -126,10 +129,11 @@ async function main() {
     if (bridge.farm) return;
     if (fresh) Game.clearSave();
     const game = new Game(rules);
-    const quests = new Quests(rules, game, world, {
-      startMiniGame: (_name) => {
-        if (bridge.flycatcher) return;
-        game.modalLock += 1; // квестовые диалоги ждут мини-игру
+    /** Мост мини-игр из диалогов квестов: имя из start_mini_game. */
+    const launchMiniGame = (name: string) => {
+      if (bridge.flycatcher || bridge.hos) return;
+      game.modalLock += 1; // квестовые диалоги ждут мини-игру
+      if (name === "flycathcer") {
         sfx.playMusic("flycatcher");
         const screen = new FlycatcherScreen(rules, (won) => {
           screen.destroy({ children: true });
@@ -139,7 +143,7 @@ async function main() {
           if (won) {
             // награда: мухоловка на свободной грядке; диалог compleated_mini_game_flycatcher
             // сам ставит метку трофея и etap_4 done (actions страницы)
-            farm.plantFree("muholovka_1");
+            bridge.farm?.plantFree("muholovka_1");
             game.pendingDialogs.push({ quest: "etap_4", sub: "", name: "compleated_mini_game_flycatcher" });
           } else {
             // поражение: диалог «не получилось», talk остаётся — повтор через клик по декану
@@ -149,8 +153,40 @@ async function main() {
         });
         bridge.flycatcher = screen;
         world.addChild(screen);
-      },
-    });
+        return;
+      }
+      if (name === "hidden_object_hos_1" || name === "hidden_object_hos_2") {
+        const level = name === "hidden_object_hos_2" ? 2 : 1;
+        sfx.playMusic(level === 1 ? "hos1" : "hos2");
+        const screen = new HosScreen(level, (won) => {
+          screen.destroy({ children: true });
+          bridge.hos = null;
+          game.modalLock -= 1;
+          sfx.playMusic("game");
+          if (won) {
+            // mini_games.xml: compleat_actions → set_mark hos_N_completed.
+            // hos_N_opened ставим сами: движок пока не выполняет task.activate.
+            game.marks.add(`hos_${level}_completed`);
+            game.marks.add(`hos_${level}_opened`);
+            // select_actions подквеста wait: complete_task_path (деньги) →
+            // set_quest_status_by_path (done) → start_dialog completed. Обычно их
+            // выполняет клик по пирату, но wait не успевает зарегистрироваться
+            // на держателе до статуса метки, поэтому запускаем их напрямую.
+            const reward = quests.runSelectActions(`hos_quest_${level}/wait`);
+            if (reward) game.pendingDialogs.push(reward);
+          } else {
+            game.pendingDialogs.push({ quest: `hos_quest_${level}`, sub: "talk", name: "talk" });
+          }
+          game.changed();
+        });
+        bridge.hos = screen;
+        world.addChild(screen);
+        return;
+      }
+      console.warn("start_mini_game — неизвестная мини-игра:", name);
+      game.modalLock -= 1;
+    };
+    const quests = new Quests(rules, game, world, { startMiniGame: launchMiniGame });
     quests.init();
     // дневные подквесты etap_4 (break_day_loop*) следят за мухоловкой между днями —
     // в порте управляются вручную из мини-игры, движку не оставляем
@@ -197,6 +233,7 @@ async function main() {
     bridge.farm?.update(dt);
     bridge.bouquet?.update(dt);
     bridge.flycatcher?.update(dt);
+    bridge.hos?.update(dt);
     bridge.quests?.tick();
     // экраны «новый уровень» — по очереди, поверх всего и не поверх диалогов квестов
     if (bridge.perks && !bridge.levelOpen && !bridge.quests?.dialogOpen && bridge.perks.levelQueue.length) {

@@ -82,6 +82,9 @@ const PLAYLISTS = {
   game: ["game1", "game2", "game3", "game5", "game6", "game7", "game10", "game11", "game12", "game13"],
   // плейлист мини-игры «Мухоловка» (data/music/flycatcher_playlist оригинала)
   flycatcher: ["game1", "game2", "game3", "game5", "game6", "game7"],
+  // hidden_list_hos_1/2 из main.pak
+  hos1: ["campaign", "game4"],
+  hos2: ["campaign", "game4"],
 } as const;
 
 type MusicList = keyof typeof PLAYLISTS;
