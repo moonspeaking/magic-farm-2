@@ -413,6 +413,125 @@
     "p_lotos_2_1",
     "p_lotos_3_1"
    ]
+  },
+  "muholovka_1": {
+   "price_buy": 150,
+   "price_sell": 75,
+   "life": 4,
+   "hunger_min": 15.0,
+   "hunger_max": 30.0,
+   "min_product_delay": 10.0,
+   "max_product_delay": 16.0,
+   "upgrade_price": 200,
+   "upgrade_time_min": 300.0,
+   "upgrade_time_max": 600.0,
+   "upgrade_to_vegetation": "muholovka_2",
+   "product_after_upgrate": null,
+   "zoom": 1.0,
+   "image_offset": [
+    -172.0,
+    -240.0
+   ],
+   "height": 180.0,
+   "exp_for_pour": 1,
+   "producing": {
+    "min_product_delay": 10.0,
+    "max_product_delay": 16.0,
+    "fast_pour_producing": 0.0
+   },
+   "nodes": [],
+   "products": [],
+   "flycatcher": {
+    "flycatcher": true,
+    "enticingRadius": 200.0,
+    "timeToEatBug": 10.0
+   }
+  },
+  "muholovka_2": {
+   "price_buy": null,
+   "price_sell": 150,
+   "life": 5,
+   "hunger_min": 13.0,
+   "hunger_max": 25.0,
+   "upgrade_price": 400,
+   "upgrade_time_min": 350.0,
+   "upgrade_time_max": 700.0,
+   "upgrade_to_vegetation": "muholovka_3",
+   "product_after_upgrate": null,
+   "zoom": 1.0,
+   "image_offset": [
+    -170.0,
+    -270.0
+   ],
+   "height": 200.0,
+   "exp_for_pour": 2,
+   "producing": {
+    "min_product_delay": 5.0,
+    "max_product_delay": 25.0,
+    "fast_pour_producing": 0.0
+   },
+   "nodes": [],
+   "products": [],
+   "flycatcher": {
+    "flycatcher": true,
+    "enticingRadius": 250.0,
+    "timeToEatBug": 8.0
+   }
+  },
+  "muholovka_3": {
+   "price_buy": null,
+   "price_sell": 300,
+   "life": 6,
+   "hunger_min": 10.0,
+   "hunger_max": 20.0,
+   "upgrade_price": 0,
+   "upgrade_time_min": -1.0,
+   "upgrade_time_max": -1.0,
+   "upgrade_to_vegetation": null,
+   "product_after_upgrate": null,
+   "image_offset": [
+    0.0,
+    0.0
+   ],
+   "height": 220.0,
+   "exp_for_pour": 3,
+   "producing": {
+    "min_product_delay": 5.0,
+    "max_product_delay": 25.0,
+    "fast_pour_producing": 0.0
+   },
+   "nodes": [],
+   "products": [],
+   "flycatcher": {
+    "flycatcher": true,
+    "enticingRadius": 300.0,
+    "timeToEatBug": 5.0
+   }
+  },
+  "muholovka_for_quest": {
+   "price_buy": 10,
+   "price_sell": 5,
+   "life": 10,
+   "hunger_min": 25.0,
+   "hunger_max": 70.0,
+   "upgrade_price": 20,
+   "upgrade_time_min": -1.0,
+   "upgrade_time_max": -1.0,
+   "upgrade_to_vegetation": null,
+   "product_after_upgrate": null,
+   "image_offset": [
+    0.0,
+    0.0
+   ],
+   "height": 300.0,
+   "exp_for_pour": 2,
+   "producing": {
+    "fast_pour_producing": 0.2,
+    "min_product_delay": 10.0,
+    "max_product_delay": 20.0
+   },
+   "nodes": [],
+   "products": []
   }
  },
  "products": {
@@ -12616,6 +12735,105 @@
     }
    ]
   }
+ },
+ "flycatcher": {
+  "plantPosition": [
+   454.0,
+   509.0
+  ],
+  "eatenPosition": [
+   439.0,
+   603.0
+  ],
+  "progressPosition": [
+   433.0,
+   561.0
+  ],
+  "skipPosition": [
+   811.0,
+   2.0
+  ],
+  "skipTime": 120.0,
+  "clickRadius": 35.0,
+  "wantPosition": [
+   563.0,
+   334.0
+  ],
+  "speedReduce": [
+   0.7,
+   0.5,
+   0.25
+  ],
+  "ways": [
+   {
+    "names": [
+     "slug",
+     "cockroach",
+     "butterfly"
+    ],
+    "countBugs": 5,
+    "points": [
+     [
+      -80.0,
+      480.0
+     ],
+     [
+      162.0,
+      344.0
+     ],
+     [
+      558.0,
+      318.0
+     ],
+     [
+      743.0,
+      472.0
+     ],
+     [
+      876.0,
+      382.0
+     ],
+     [
+      1080.0,
+      492.0
+     ]
+    ]
+   },
+   {
+    "names": [
+     "slug",
+     "cockroach",
+     "butterfly"
+    ],
+    "countBugs": 4,
+    "points": [
+     [
+      1073.0,
+      534.0
+     ],
+     [
+      932.0,
+      713.0
+     ],
+     [
+      695.0,
+      724.0
+     ],
+     [
+      385.0,
+      721.0
+     ],
+     [
+      138.0,
+      697.0
+     ],
+     [
+      -29.0,
+      568.0
+     ]
+    ]
+   }
+  ]
  },
  "texts": {
   "names": {

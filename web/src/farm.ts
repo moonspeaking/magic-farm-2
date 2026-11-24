@@ -61,13 +61,10 @@ export class Farm extends Container {
   private wellFull = false;
   private wellView: AnimatedSprite | null = null;
 
-  constructor(
-    private readonly rules: Rules,
-    private readonly game: Game,
-    private readonly hooks: { onBouquets: () => void; onTown: () => void },
-    private readonly quests?: Quests,
-    private readonly perks?: Perks,
-  ) {
+  constructor(private readonly rules: Rules, private readonly game: Game, private readonly hooks: {
+    onBouquets: () => void; onTown: () => void; onFlycatcher?: () => void;
+  }, private readonly quests?: Quests, private readonly perks?: Perks) {
+
     super();
     this.eventMode = "static";
     const bg = sprite("game/farms/a3d/location_1/location_1", { loop: false });
@@ -353,6 +350,16 @@ export class Farm extends Container {
       this.addRidge(def);
       toast(this.ui, "Перк «Находчивый фермер»: новая лунка!");
     }
+  }
+
+  /** Посадить растение на свободную грядку (награда мини-игры «Мухоловка»). */
+  plantFree(name: string): boolean {
+    const free = this.ridges.find((r) => !r.plant);
+    if (!free) return false;
+    free.setPlant(name);
+    this.game.changed();
+    this.persist();
+    return true;
   }
 
   /** Сведения для квестовых условий (quests.ts). */  questFacts(): FarmFacts {

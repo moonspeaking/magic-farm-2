@@ -80,6 +80,8 @@ export type SfxName = keyof typeof SFX;
 const PLAYLISTS = {
   menu: ["menu"],
   game: ["game1", "game2", "game3", "game5", "game6", "game7", "game10", "game11", "game12", "game13"],
+  // плейлист мини-игры «Мухоловка» (data/music/flycatcher_playlist оригинала)
+  flycatcher: ["game1", "game2", "game3", "game5", "game6", "game7"],
 } as const;
 
 type MusicList = keyof typeof PLAYLISTS;

@@ -69,6 +69,25 @@ def _f(u):
     return struct.unpack("<f", struct.pack("<I", u))[0]
 
 
+def frame_index(m, t):
+    """Номер кадра атласа Map в момент t: TextureSwitcher (дискретный трек) или
+    TextureSequence (start, длительность кадра, _, количество) через
+    TextureAnimationController."""
+    for c in m.get("controllers") or []:
+        anim = (c or {}).get("animation") or {}
+        if anim.get("class") == "popcap::a3d::TextureSwitcher":
+            return sample(anim["track"], local_time(c, t), 0) or 0
+        if anim.get("class") == "popcap::a3d::TextureSequence":
+            lt = local_time(c, t)
+            start, fdur, _, count = anim["values"]
+            fdur = _f(fdur)  # длительность кадра хранится битами float32
+            if fdur <= 0:
+                return start
+            fi = start + int(lt / fdur)
+            return fi % count if (c.get("timing") or [0])[0] else min(fi, count - 1)
+    return 0
+
+
 def local_time(ctrl, t):
     """Время контроллера: timing = [цикл, начало, конец, фаза, скорость]."""
     timing = ctrl.get("timing")
@@ -237,15 +256,20 @@ class Scene:
         morph, mesh, mat = obj["morph"], obj["mesh"], obj["material"]
         verts = mesh["vertices"]
         indices = mesh["indices"]
+        maps = [m for m in mat.get("maps", []) if m.get("texture") or m.get("frames")]
         if morph.get("frames"):
             mt = method_value(morph.get("controllers", []), "set_morph_time", t, t)
             fi = sample(morph.get("time"), mt, 0) or 0
             verts = morph["frames"][min(int(fi), len(morph["frames"]) - 1)]
             indices = morph.get("indices") or indices
+        if not verts and maps and maps[0].get("frames"):
+            return self.billboard(obj, mat, maps, t)
         if not verts:
             return None
-        maps = [m for m in mat.get("maps", []) if m.get("texture")]
         tex_name = maps[0]["texture"] if maps else mat.get("texture")
+        if not tex_name and maps and maps[0].get("frames"):
+            # атлас без базовой текстуры: имя берём из первого кадра
+            tex_name = maps[0]["frames"][0].get("texture")
         if not tex_name:
             return None
         tex_path = find_texture(self.path, tex_name)
@@ -254,11 +278,7 @@ class Scene:
         tex = load_texture(tex_path)
         if maps and maps[0]["frames"]:
             frames = maps[0]["frames"]
-            fi = 0
-            for c in maps[0]["controllers"]:
-                anim = (c or {}).get("animation") or {}
-                if anim.get("class") == "popcap::a3d::TextureSwitcher":
-                    fi = sample(anim["track"], local_time(c, t), 0) or 0
+            fi = frame_index(maps[0], t)
             fr = frames[min(int(fi), len(frames) - 1)]
             fpath = find_texture(self.path, fr["texture"]) if fr["texture"] else tex_path
             tex = atlas_frame_texture(load_texture(fpath), fr, mesh.get("pivot", [0, 0, 0]))
@@ -291,6 +311,36 @@ class Scene:
             if g:
                 out.append(g)
         return out
+
+    def billboard(self, obj, mat, maps, t):
+        """Объект без меша: кадр-спрайт из атласа (size/offset), точка привязки —
+        позиция объекта; offset — положение точки внутри кадра от левого верхнего угла."""
+        frames = maps[0]["frames"]
+        fi = frame_index(maps[0], t)
+        fr = frames[min(int(fi), len(frames) - 1)]
+        if not fr.get("texture"):
+            return None
+        fpath = find_texture(self.path, fr["texture"])
+        if not fpath:
+            return None
+        tex = load_texture(fpath)
+        w, h = (float(x) for x in fr["size"])
+        ox, oy = (float(x) for x in fr["offset"])
+        m, p = self.delta(obj, t)
+        pos = np.array(obj["transform"]["rest_position"][:2], float)
+        px, py = (pos @ m[:2, :2].T + p[:2])
+        # локальные вершины квада: y вверх положителен, верх кадра — на oy выше точки
+        x0, x1 = px - ox, px - ox + w
+        ytop, ybot = py + oy, py + oy - h
+        verts = np.array([[x0, ytop], [x1, ytop], [x1, ybot], [x0, ybot]], float)
+        u0, v0, u1, v1 = fr["uv"]
+        uvs = np.array([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], float)
+        flip = obj["transform"]["rest_scale"][1] < 0
+        screen = np.stack([verts[:, 0], verts[:, 1] if flip else -verts[:, 1]], axis=1)
+        idx = np.array([[0, 1, 2], [0, 2, 3]], int)
+        alpha = method_value(mat.get("controllers", []), "set_alpha", t, 1.0) * (obj.get("opacity") or 1.0)
+        color = method_value(mat.get("controllers", []), "set_diffuse_color", t, [1, 1, 1, 1])
+        return screen[idx], uvs[idx], tex, float(alpha), color
 
 
 def bbox(draws):

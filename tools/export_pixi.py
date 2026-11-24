@@ -99,7 +99,7 @@ def export(path, data_root, out_root, max_frames=MAX_FRAMES):
     if not baked:
         return {"file": str(rel), "skipped": "нет видимых объектов"}
     sc, duration, n, draws, lo, size = baked
-    scale = 1.0
+    scale = float(os.environ["MF_SCALE"]) if os.environ.get("MF_SCALE") else 1.0
     while True:
         w, h = max(1, round(size[0] * scale)), max(1, round(size[1] * scale))
         frames, uniq, order = [], {}, []

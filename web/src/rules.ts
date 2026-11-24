@@ -14,6 +14,8 @@ export interface Vegetation {
   producing: { min_product_delay: number; max_product_delay: number; fast_pour_producing: number };
   nodes: { name: string; offset: [number, number] }[];
   products: string[];
+  /** Хищник-мухоловка (functions="…flycatcher"). */
+  flycatcher?: FlycatcherFlags;
 }
 
 export interface Product {
@@ -161,9 +163,15 @@ export interface QuestNode {
   holder?: string;
 }
 
+/** Растение — хищник-мухоловка (ловит вредителей). */
+export interface FlycatcherFlags {
+  flycatcher: boolean;
+  enticingRadius: number;
+  timeToEatBug: number;
+}
+
 /** Коэффициенты роста навыка за действия. */
-export interface SkillGrow {
-  /** Число уровней навыка. */
+export interface SkillGrow {  /** Число уровней навыка. */
   levels: number;
   /** Действие → прибавка значения (sell_goods 0.02 и т. п.). */
   actions: Record<string, number>;
@@ -232,6 +240,26 @@ export interface PerkDef {
   levels: PerkLevel[];
 }
 
+/** Конфиг мини-игры «Мухоловка» (mini_games.xml/flycathcer). */
+export interface FlycatcherWay {
+  names: string[];
+  countBugs: number;
+  points: [number, number][];
+}
+
+export interface FlycatcherRules {
+  plantPosition: [number, number];
+  eatenPosition: [number, number];
+  progressPosition: [number, number];
+  skipPosition: [number, number];
+  skipTime: number;
+  clickRadius: number;
+  wantPosition: [number, number];
+  /** Замедление мухи после промаха по уровням want_control (0.7/0.5/0.25). */
+  speedReduce: number[];
+  ways: FlycatcherWay[];
+}
+
 export interface Rules {
   vegetations: Record<string, Vegetation>;
   products: Record<string, Product>;
@@ -254,6 +282,8 @@ export interface Rules {
   perks: Record<string, PerkDef>;
   /** Трофеи: 20 шт., уровни по счётчикам достижений. */
   trophies: Record<string, TrophyDef>;
+  /** Мини-игра «Мухоловка». */
+  flycatcher: FlycatcherRules;
   /** Ступени комбо-атаки (combo_set). */
   combo: { tiers: ComboTier[] };
   /** Тексты всплывающих событий боя (bonus_events). */

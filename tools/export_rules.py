@@ -38,6 +38,17 @@ def pick(el, fields):
     return out
 
 
+def producing(el):
+    """Тайминги созревания: у хищных растений нет узла producing, но задержки есть в самом def."""
+    node = el.find("producing")
+    out = pick(node, {"min_product_delay": float, "max_product_delay": float,
+                      "fast_pour_producing": float}) if node is not None else {}
+    out.setdefault("min_product_delay", float(el.attrib.get("min_product_delay", 10)))
+    out.setdefault("max_product_delay", float(el.attrib.get("max_product_delay", 20)))
+    out.setdefault("fast_pour_producing", 0.0)
+    return out
+
+
 def find_def(root, tag, required_attr):
     """Первый элемент с таким тегом, у которого есть нужный атрибут (в файле теги повторяются)."""
     for el in root.iter(tag):
@@ -575,10 +586,7 @@ def main():
     for name in vegetations:
         el = find_def(root, name, "hunger_min")
         veg = pick(el, VEG_FIELDS)
-        prod = el.find("producing")
-        if prod is not None:
-            veg["producing"] = pick(prod, {"min_product_delay": float, "max_product_delay": float,
-                                           "fast_pour_producing": float})
+        veg["producing"] = producing(el)
         nodes = el.find("nodes")
         veg["nodes"] = [{"name": n.attrib.get("a3d_node_name"), "offset": vec(n.attrib.get("offset", "0;0"))}
                         for n in (nodes if nodes is not None else [])]
@@ -626,6 +634,52 @@ def main():
     data.update(combo_export(root, rux))
     # трофеи (счётчики-достижения с бонусами)
     data.update(trophies_export(xml_dir, rux))
+    # мухоловка: растения-хищники и конфиг мини-игры
+    fly = ["muholovka_1", "muholovka_2", "muholovka_3", "muholovka_for_quest"]
+    for name in fly:
+        try:
+            el = find_def(root, name, "hunger_min")
+        except KeyError:
+            continue
+        veg = pick(el, VEG_FIELDS)
+        veg["producing"] = producing(el)
+        nodes = el.find("nodes")
+        veg["nodes"] = [{"name": n.attrib.get("a3d_node_name"), "offset": vec(n.attrib.get("offset", "0;0"))}
+                        for n in (nodes if nodes is not None else [])]
+        products = el.find("products")
+        veg["products"] = [p.attrib["product"] for p in (products if products is not None else [])]
+        fnode = el.find("flycatcher")
+        if fnode is not None:
+            node1 = fnode.find("nodes_for_bugs/node_for_bugs_1")
+            veg["flycatcher"] = {
+                "flycatcher": True,
+                "enticingRadius": float(fnode.find("nodes_for_bugs").attrib.get("enticing_radius", "200")),
+                "timeToEatBug": float(node1.attrib.get("time_to_eat_bug", "10")) if node1 is not None else 10.0,
+            }
+        data["vegetations"][name] = veg
+    fc = ET.fromstring((xml_dir / "mini_games.xml").read_bytes()).find("mini_games/flycathcer")
+    ways = []
+    for w in (fc.findall("bug_way_1") + fc.findall("bug_way_2")):
+        ways.append({
+            "names": [n for n in w.attrib.get("bug_names", "").replace(" ", "").split(";") if n],
+            "countBugs": int(w.attrib.get("count_bugs", "0")),
+            "points": [vec(p.attrib["position"]) for p in w if p.tag.startswith("point")],
+        })
+    want = fc.find("want_control")
+    # уровни want_control: count — порог съеденных мух, speed_reduce_per —
+    # замедление мухи после промаха (уровень растёт с прогрессом)
+    levels = [want.find(f"level_{i}") for i in (1, 2, 3)]
+    data["flycatcher"] = {
+        "plantPosition": vec(fc.find("ridge_control").attrib["position"]),
+        "eatenPosition": vec(fc.attrib["postition_bug_to_eated"]),
+        "progressPosition": vec(fc.find("mini_game_progress").attrib["position"]),
+        "skipPosition": vec(fc.find("skip_button").attrib["position"]),
+        "skipTime": float(fc.attrib.get("skip_time", "120")),
+        "clickRadius": float(fc.find("bugs/butterfly").attrib.get("click_radius", "35")),
+        "wantPosition": vec(want.attrib["position"]),
+        "speedReduce": [float(l.attrib.get("speed_reduce_per", "0.7")) for l in levels if l is not None],
+        "ways": ways,
+    }
 
     data["texts"] = texts(xml_dir / "ru" / "ru.xml", vegetations + data["seeds"])
     out.parent.mkdir(parents=True, exist_ok=True)

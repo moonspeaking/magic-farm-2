@@ -10,6 +10,7 @@ import { offerInstall } from "./install";
 import { loadMenu, Menu } from "./menu";
 import { loadPerksUi, Perks, showLevelUpModal } from "./perks";
 import { loadQuestUi, NO_FACTS, QUEST_ANIMS, Quests } from "./quests";
+import { FlycatcherScreen, FLYCATCHER_ANIMS } from "./flycatcher";
 import { options } from "./options";
 import { loadRules, Rules } from "./rules";
 import { sfx } from "./sound";
@@ -42,6 +43,7 @@ const ANIMS = [
   ...BOUQUET_ANIMS,
   ...TOWN_ANIMS,
   ...QUEST_ANIMS,
+  ...FLYCATCHER_ANIMS,
 ];
 
 async function main() {
@@ -78,7 +80,7 @@ async function main() {
     app, sfx, BUGS, rules: null as Rules | null,
     menu: null as Menu | null, farm: null as Farm | null, game: null as Game | null,
     bouquet: null as BouquetScreen | null, town: null as TownScreen | null, quests: null as Quests | null,
-    perks: null as Perks | null,
+    perks: null as Perks | null, flycatcher: null as FlycatcherScreen | null,
     levelOpen: false,
     startFarm: (_fresh: boolean) => {},
   };
@@ -124,8 +126,36 @@ async function main() {
     if (bridge.farm) return;
     if (fresh) Game.clearSave();
     const game = new Game(rules);
-    const quests = new Quests(rules, game, world);
+    const quests = new Quests(rules, game, world, {
+      startMiniGame: (_name) => {
+        if (bridge.flycatcher) return;
+        game.modalLock += 1; // квестовые диалоги ждут мини-игру
+        sfx.playMusic("flycatcher");
+        const screen = new FlycatcherScreen(rules, (won) => {
+          screen.destroy({ children: true });
+          bridge.flycatcher = null;
+          game.modalLock -= 1;
+          sfx.playMusic("game");
+          if (won) {
+            // награда: мухоловка на свободной грядке; диалог compleated_mini_game_flycatcher
+            // сам ставит метку трофея и etap_4 done (actions страницы)
+            farm.plantFree("muholovka_1");
+            game.pendingDialogs.push({ quest: "etap_4", sub: "", name: "compleated_mini_game_flycatcher" });
+          } else {
+            // поражение: диалог «не получилось», talk остаётся — повтор через клик по декану
+            game.pendingDialogs.push({ quest: "etap_4", sub: "talk/break_day_loop", name: "not_completed" });
+          }
+          game.changed();
+        });
+        bridge.flycatcher = screen;
+        world.addChild(screen);
+      },
+    });
     quests.init();
+    // дневные подквесты etap_4 (break_day_loop*) следят за мухоловкой между днями —
+    // в порте управляются вручную из мини-игры, движку не оставляем
+    game.questStatus["etap_4/talk/break_day_loop"] = "done";
+    game.questStatus["etap_4/talk/break_day_loop_winner"] = "done";
     const perks = new Perks(rules, game);
     game.perkBonus = (type) => perks.bonus(type);
     game.perkHook = { grow: (a, t) => perks.grow(a, t) };
@@ -166,6 +196,7 @@ async function main() {
     const dt = (Math.min(t.deltaMS, 100) / 1000) * speed;
     bridge.farm?.update(dt);
     bridge.bouquet?.update(dt);
+    bridge.flycatcher?.update(dt);
     bridge.quests?.tick();
     // экраны «новый уровень» — по очереди, поверх всего и не поверх диалогов квестов
     if (bridge.perks && !bridge.levelOpen && !bridge.quests?.dialogOpen && bridge.perks.levelQueue.length) {

@@ -150,12 +150,18 @@ export class Quests {
   private updating = false;
   private warned = new Set<string>();
 
-  constructor(readonly rules: Rules, readonly game: Game, private readonly stage: Container) {
+  constructor(readonly rules: Rules, readonly game: Game, private readonly stage: Container,
+              private readonly hooks: { startMiniGame?: (name: string) => void } = {}) {
     game.onChange(() => this.update());
   }
 
   onRefresh(fn: () => void) {
     this.listeners.push(fn);
+  }
+
+  /** Запуск мини-игры (start_mini_game; мост в main.ts). */
+  startMiniGame(name: string) {
+    this.hooks.startMiniGame?.(name);
   }
 
   private notify() {
@@ -566,8 +572,14 @@ export class Quests {
       case "enable_bug_item":
         return null;
       case "start_mini_game":
-        this.warn("start_mini_game — мини-игры (мухоловка, HOS) будут в следующих фазах");
+        // мухоловка: после победы — диалог «compleated_mini_game_flycatcher»
+        // (метка трофея + etap_4 done) и мухоловка на ферме; после поражения —
+        // диалог «not_completed» и статусы break_day_loop
+        this.warn("start_mini_game — запускается через hooks.startMiniGame");
+        this.hooks.startMiniGame?.(String(a.name ?? ""));
         return null;
+      case "brake_day_loop":
+        return null; // цикл дней не прерывается (перенос не требует)
       default:
         this.warn(`действие ${a.a}`);
         return null;

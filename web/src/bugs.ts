@@ -171,6 +171,22 @@ export class BugView extends Container {
     this.face(dx);
   }
 
+  /** Мухоловка привлекла жука: он замирает и ждёт, пока растение его съест. */
+  lure() {
+    if (this.destroyed || this.state === "dead" || this.stunLeft > 1e6) return;
+    this.setState("stun");
+    this.stunLeft = 1e9;
+  }
+
+  /** Растение исчезло — жук снова может ползти и кусать. */
+  release() {
+    if (this.destroyed || this.stunLeft <= 1e6) return;
+    this.stunLeft = 0;
+    const next: State = this.target?.plant ? "eat" : "walk";
+    this.setState(next);
+    this.playAnim(next === "eat" ? "eat" : "move", true);
+  }
+
   /** Урон без звука и стана — клюв и огонь помощника. */
   hurt(dmg: number) {
     if (this.destroyed || this.state === "dead") return;
@@ -385,6 +401,7 @@ export class Bugs {
   combo = 0;
   private readonly items = new Container();
   private readonly list: BugView[] = [];
+  private readonly lured = new Map<BugView, number>();
   private spawnIn = 0;
   private active = false;
 
@@ -448,6 +465,7 @@ export class Bugs {
 
   endDay() {
     this.active = false;
+    this.lured.clear();
     for (const b of [...this.list]) b.destroy({ children: true });
     this.list.length = 0;
     this.items.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -457,8 +475,44 @@ export class Bugs {
     if (!this.active) return;
     this.spawnIn -= dt;
     if (this.spawnIn <= 0) this.spawn();
+    this.huntWithFlycatchers(dt);
     for (const b of [...this.list]) b.update(dt);
     for (const c of [...this.items.children]) (c as DroppedItem).update(dt);
+  }
+
+  /** Растения-мухоловки притягивают жуков в радиусе enticingRadius и едят их timeToEatBug секунд. */
+  private huntWithFlycatchers(dt: number) {
+    const plants = this.ridges().filter((r) => r.plant?.def.flycatcher).map((r) => ({
+      flags: r.plant!.def.flycatcher!,
+      x: r.x + r.plant!.view.x,
+      y: r.y + r.plant!.view.y + 20,
+    }));
+    for (const bug of this.all) {
+      let nearest: (typeof plants)[number] | null = null;
+      let best = Infinity;
+      for (const p of plants) {
+        const d = Math.hypot(bug.x - p.x, bug.y - p.y);
+        if (d <= p.flags.enticingRadius && d < best) {
+          best = d;
+          nearest = p;
+        }
+      }
+      if (!nearest) {
+        if (this.lured.has(bug)) {
+          this.lured.delete(bug);
+          bug.release();
+        }
+        continue;
+      }
+      bug.lure();
+      const left = (this.lured.get(bug) ?? nearest.flags.timeToEatBug) - dt;
+      if (left <= 0) {
+        this.lured.delete(bug);
+        bug.hurt(1e9); // death, дроп предмета и счётчик убитых — как у обычной смерти
+      } else {
+        this.lured.set(bug, left);
+      }
+    }
   }
 
   private spawn() {
@@ -538,6 +592,7 @@ export class Bugs {
   }
 
   private remove(bug: BugView) {
+    this.lured.delete(bug);
     const i = this.list.indexOf(bug);
     if (i >= 0) this.list.splice(i, 1);
     bug.destroy({ children: true });
