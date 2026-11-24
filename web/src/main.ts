@@ -318,6 +318,8 @@ async function main() {
       showLevelUpModal(world, rules, bridge.game!, bridge.perks, who).then(() => {
         bridge.perks!.levelQueue.shift();
         bridge.levelOpen = false;
+        // перк «Творческая натура» мог добавить слоты витрины букетов
+        bridge.bouquet?.syncOrders();
         bridge.game?.changed();
       });
     }

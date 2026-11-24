@@ -30,8 +30,8 @@ const TIMED_FROM_DAY = 3;
 const TIMED_CHANCE = 0.5;
 /** Радиус прилипания слота, мировых пикселей. */
 const SNAP = 45;
-/** Всего заказов на экране: 4 на витрине + 3 в очереди. */
-const ORDER_SLOTS = 7;
+/** Базово заказов на экране: 4 на витрине + 3 в очереди; перк «Творческая натура» добавляет. */
+const BASE_ORDER_SLOTS = 7;
 
 /** Предметы декора с готовыми спрайтами (локация 1). */
 const DECOR_LIST = [
@@ -164,7 +164,7 @@ export class BouquetScreen extends Container {
       this.addChild(btn);
     }
 
-    while (this.orders.length < ORDER_SLOTS) this.spawnOrder();
+    while (this.orders.length < this.slotCount) this.spawnOrder();
     this.layout();
     this.refresh();
     void this.tutorial();
@@ -198,6 +198,11 @@ export class BouquetScreen extends Container {
   }
 
   // ================================================================ заказы
+
+  /** Сколько заказов одновременно: перк creativity даёт +1 за уровень. */
+  private get slotCount() {
+    return BASE_ORDER_SLOTS + Math.round(this.perks?.bonus("add_count_bouquets") ?? 0);
+  }
 
   /** Новый заказ: обычный (c3…c5) или таймерный (c6/c7, с 3-го дня). */
   private spawnOrder() {
@@ -258,9 +263,12 @@ export class BouquetScreen extends Container {
   private layout() {
     const L = this.rules.bouquets.layout;
     this.orders.forEach((o, i) => {
-      const r = i < L.orders.length ? L.orders[i] : L.queue[i - L.orders.length];
-      o.view.position.set(r.position[0], r.position[1]);
-      o.view.scale.set(1);
+      const q = i - L.orders.length;
+      // Дополнительные заказы от перка creativity не помещаются в исходные
+      // три слота очереди — ставим их левее, чуть меньше, та же колонка.
+      const r = q < 0 ? L.orders[i] : L.queue[q % L.queue.length];
+      o.view.position.set(r.position[0] - (q >= L.queue.length ? 70 : 0), r.position[1]);
+      o.view.scale.set(q >= L.queue.length ? 0.8 : 1);
       if (o.timed && !o.started && i < L.orders.length) o.started = true;
     });
   }
@@ -343,8 +351,14 @@ export class BouquetScreen extends Container {
     const i = this.orders.indexOf(o);
     if (i >= 0) this.orders.splice(i, 1);
     o.view.destroy({ children: true });
-    while (this.orders.length < ORDER_SLOTS) this.spawnOrder();
-    this.layout();
+    this.syncOrders();
+  }
+
+  /** Добавить заказы под выросший уровень перка creativity (или после продажи). */
+  syncOrders() {
+    const had = this.orders.length;
+    while (this.orders.length < this.slotCount) this.spawnOrder();
+    if (this.orders.length !== had) this.layout();
   }
 
   /** Продажа букета: цветы уходят из корзины, украшение тратится. */

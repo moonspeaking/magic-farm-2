@@ -222,7 +222,9 @@ export class Perks {
     const add = (levels: { bonus: PerkBonus[] }[], lvl: number) => {
       for (let i = 1; i <= lvl; i++) {
         for (const b of levels[i].bonus) {
-          const v = Number(b.percents ?? b.percent ?? b.count ?? b.level_add ?? 0);
+          // В экспорте каждое поле присутствует, в том числе нулевое:
+          // percents=0 не должен забивать count=1.
+          const v = Number(b.percents) || Number(b.percent) || Number(b.count) || Number(b.level_add) || 0;
           out[String(b.type)] = (out[String(b.type)] ?? 0) + v;
         }
       }
