@@ -103,6 +103,11 @@ const SCREEN_BY_NAME: Record<string, string> = {
   buy_water_screen: "farm",
   town_screen: "town",
   bouquets_screen: "bouquets",
+  gloabl_map_screen: "global_map", // опечатка в оригинальном XML
+  global_map_screen: "global_map",
+  global_shop_screen: "global_shop",
+  global_shop_buy_item_screen: "global_shop",
+  perks_screen: "perks",
 };
 
 const list = (s: unknown) => String(s ?? "").split(";").map((x) => x.trim()).filter(Boolean);
@@ -197,6 +202,14 @@ export class Quests {
       };
       walk(tut, "tutorial");
     }
+    // Локация 2 ещё не портирована: её метки и активный квест «повозка» задаём
+    // здесь, иначе for_cart/for_cart_hardcore никогда не стартуют. По умолчанию
+    // обычная сложность; хардкор включается заменой метки casual → hardcore.
+    if (!g.marks.has("casual") && !g.marks.has("hardcore")) {
+      g.marks.add("casual");
+      g.marks.add("need_cart_loc2");
+      if (!g.questStatus["cart"]) g.questStatus["cart"] = "active";
+    }
     this.update();
   }
 
@@ -250,11 +263,15 @@ export class Quests {
     if (changed) this.notify();
   }
 
-  /** Активирует узел и рекурсивно его включённые подквесты (пока корневой квест жив). */
+  /** Активирует узел и рекурсивно его включённые подквесты. */
   private walk(quest: string, path: string, node: QuestNode): boolean {
-    if (this.game.questStatus[quest] === "done") return false;
+    // Корень может быть закрыт раньше, чем подквест зарегистрируется на держателе
+    // (global_shop/talk и HOS ставят root done до возвращения за наградой).
+    // Всё равно обходим явно включённые enable_quest дети, но не активируем сам корень.
+    const rootDone = this.game.questStatus[quest] === "done";
     let changed = false;
-    if (!this.game.questStatus[path] && (this.game.questEnabled[path] ?? node.enabled_at_start)) {
+    if ((!rootDone || path !== quest) && !this.game.questStatus[path]
+        && (this.game.questEnabled[path] ?? node.enabled_at_start)) {
       const ctx: Ctx = { quest, sub: path === quest ? "" : path.slice(quest.length + 1) };
       if ((node.conditions ?? []).every((c) => this.cond(c, ctx))) {
         this.activate(path, node, ctx);
@@ -263,7 +280,7 @@ export class Quests {
     }
     // подквесты оцениваются, только когда их узел уже активирован
     // (завершённые talk-узлы тоже пропускают вниз — под ними живут winner-диалоги)
-    if (this.game.questStatus[path]) {
+    if (this.game.questStatus[path] || rootDone) {
       for (const [sub, sn] of Object.entries(node.sub_quests ?? {})) {
         changed = this.walk(quest, `${path}/${sub}`, sn) || changed;
       }
@@ -297,7 +314,7 @@ export class Quests {
   /** Зарегистрирован ли на держателе живой квест (для маркера «!»). */
   holderHasActive(holder: string): boolean {
     return (this.game.holderQuests[holder] ?? [])
-      .some((p) => this.game.questStatus[p.split("/")[0]] !== "done");
+      .some((p) => this.game.questStatus[p] === "active");
   }
 
   /** Клик по NPC: выбирает диалог через select_actions зарегистрированных квестов. */
@@ -305,7 +322,9 @@ export class Quests {
     const regs = this.game.holderQuests[holder] ?? [];
     for (let i = regs.length - 1; i >= 0; i--) {
       const path = regs[i];
-      if (this.game.questStatus[path.split("/")[0]] === "done") continue;
+      // Активный подквест под закрытым корнем ещё ждёт награды (global_shop/wait,
+      // hos_quest_N/wait) — его всё ещё можно открыть у держателя.
+      if (this.game.questStatus[path.split("/")[0]] === "done" && this.game.questStatus[path] !== "active") continue;
       const ref = this.runSelectActions(path);
       if (ref) {
         this.pending.unshift(ref);
@@ -399,6 +418,7 @@ export class Quests {
       case "water_is_not_full":
         return g.water < g.waterMax;
       case "have_global_shop_item":
+        return this.itemCount(String(c.name ?? "")) > 0;
       case "have_prize_item":
       case "have_robin":
       case "in_buy_veg_screen":
@@ -575,6 +595,16 @@ export class Quests {
       case "set_no_producing_flowers_mode":
       case "set_pests_key":
       case "enable_bug_item":
+        return null;
+      case "enable_town":
+        // Открытие второй локации: сама карта ещё не портирована, но метка
+        // сохраняется для условий следующих фаз.
+        g.marks.add(`${String(a.name ?? "")}_enabled`);
+        return null;
+      case "set_geather_magic":
+        // hidden_potential: древний дар собирать цветы силой мысли.
+        if (String(a.value ?? "true") === "true") g.marks.add("geather_magic");
+        else g.marks.delete("geather_magic");
         return null;
       case "start_mini_game":
         // мухоловка: после победы — диалог «compleated_mini_game_flycatcher»

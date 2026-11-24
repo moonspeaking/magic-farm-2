@@ -24,7 +24,7 @@ export class TownScreen extends Container {
   constructor(
     private readonly rules: Rules,
     private readonly game: Game,
-    private readonly hooks: { onFarm: () => void },
+    private readonly hooks: { onFarm: () => void; onMap?: () => void },
     private readonly quests?: Quests,
     private readonly perks?: Perks,
   ) {
@@ -47,7 +47,7 @@ export class TownScreen extends Container {
     const T = rules.town;
     const labels = rules.texts.labels;
     // большие кнопки сверху: «На карту» и «На ферму» (209×95, как в оригинале)
-    const toMap = imageButton("big", text(labels.town_to_global_map), () => toast(this, "Карта локаций будет перенесена позже"), 22);
+    const toMap = imageButton("big", text(labels.town_to_global_map), () => this.hooks.onMap?.(), 22);
     toMap.position.set(T.to_global_map.position[0] + T.to_global_map.dimensions[0] / 2, T.to_global_map.position[1] + T.to_global_map.dimensions[1] / 2);
     this.addChild(toMap);
 

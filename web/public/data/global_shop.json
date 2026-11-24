@@ -1,0 +1,224 @@
+{
+ "items": [
+  {
+   "name": "alive_fire",
+   "label": "Живой огонек",
+   "desc": "Увеличивает урон от атаки огнем Робина на %percent_helper_fire_attack_add%%. И уменьшает кулдаун на %percent_helper_fire_attack_interval_decress%% огненных возможностей.",
+   "prices": {
+    "location_1": 25000,
+    "location_2": 60000
+   },
+   "bonuses": {
+    "percent_helper_fire_attack_add": {
+     "percent": "0.25"
+    },
+    "percent_helper_fire_attack_interval_decress": {
+     "percent": "0.10"
+    }
+   }
+  },
+  {
+   "name": "chronometer",
+   "label": "Хронометр",
+   "desc": "Увеличивает время, отводимое для сбора особого букета на %percent_add_time_to_timed_bouquet%%.",
+   "prices": {
+    "location_1": 55000,
+    "location_2": 30000
+   },
+   "bonuses": {
+    "percent_add_time_to_timed_bouquet": {
+     "percent": "0.25"
+    }
+   }
+  },
+  {
+   "name": "diamond_collar",
+   "label": "Алмазный ошейник",
+   "desc": "Увеличивает силу атаки Робина на %percent_helper_attack_add%%.",
+   "prices": {
+    "location_1": 30000,
+    "location_2": 20000
+   },
+   "bonuses": {
+    "percent_helper_attack_add": {
+     "percent": "0.20"
+    }
+   }
+  },
+  {
+   "name": "golden_pan",
+   "label": "Золотая лейка",
+   "desc": "При поливе время цветения сокращается еще дополнительно на %percent_add_fast_pour_producing%%.",
+   "prices": {
+    "location_1": 20000,
+    "location_2": 10000
+   },
+   "bonuses": {
+    "percent_add_fast_pour_producing": {
+     "percent": "0.03"
+    }
+   }
+  },
+  {
+   "name": "insecticide",
+   "label": "Инсектицид",
+   "desc": "Увеличивает урон, наносимый вредителям на %percent_hero_attack_bug_add%%.",
+   "prices": {
+    "location_2": 15000
+   },
+   "bonuses": {
+    "percent_hero_attack_bug_add": {
+     "percent": "0.20"
+    }
+   }
+  },
+  {
+   "name": "iron_wood_potion",
+   "label": "Пузырек с экстрактом железного дерева",
+   "desc": "Увеличение жизни у растений на %percent_add_vegetation_life%%.",
+   "prices": {
+    "location_1": 15000,
+    "location_2": 35000
+   },
+   "bonuses": {
+    "percent_add_vegetation_life": {
+     "percent": "0.10"
+    }
+   }
+  },
+  {
+   "name": "magic_book",
+   "label": "Магическая книга",
+   "desc": "Айрис получает дополнительный опыт при продаже букетов.",
+   "prices": {
+    "location_1": 30000,
+    "location_2": 40000
+   },
+   "bonuses": {
+    "percent_money_to_exp_on_sell_bouquet": {
+     "percent": "0.15"
+    }
+   }
+  },
+  {
+   "name": "magic_crystal",
+   "label": "Волшебный кристалл",
+   "desc": "Уменьшает скорость движения вредителей на %percent_bug_speed_decress%%.",
+   "prices": {
+    "location_1": 20000,
+    "location_2": 25000
+   },
+   "bonuses": {
+    "percent_bug_speed_decress": {
+     "percent": "0.20"
+    }
+   }
+  },
+  {
+   "name": "magic_magnifier",
+   "label": "Магическоая лупа",
+   "desc": "Увеличивает шанс выпадения особых предметов из вредителей на %percent_bug_items_add%% от базового.",
+   "prices": {
+    "location_1": 35000,
+    "location_2": 35000
+   },
+   "bonuses": {
+    "percent_bug_items_add": {
+     "percent": "0.50"
+    }
+   }
+  },
+  {
+   "name": "magic_mirror",
+   "label": "Волшебное зеркало",
+   "desc": "Квестовый предмет. Позволяет связываться с торговцем-гоблином для торговли с ним.",
+   "prices": {
+    "location_1": 1000
+   },
+   "bonuses": {}
+  },
+  {
+   "name": "magic_scissors",
+   "label": "Волшебные ножницы",
+   "desc": "При сборе цветов Айрис получает дополнительно %percent_add_exp_on_gather_product%% опыта.",
+   "prices": {
+    "location_1": 45000,
+    "location_2": 25000
+   },
+   "bonuses": {
+    "percent_add_exp_on_gather_product": {
+     "percent": "0.30"
+    }
+   }
+  },
+  {
+   "name": "pollen_of_fairies",
+   "label": "Порошок фей",
+   "desc": "Увеличивает скорость передвижения Робина на %percent_helper_speed_add%%",
+   "prices": {
+    "location_1": 75000,
+    "location_2": 75000
+   },
+   "bonuses": {
+    "percent_helper_speed_add": {
+     "percent": "0.10"
+    }
+   }
+  },
+  {
+   "name": "rain_transformator",
+   "label": "Катализатор цветения",
+   "desc": "При поливе дает шанс %percent_produce_on_pour%%, что растение зацветет.",
+   "prices": {
+    "location_1": 100000,
+    "location_2": 100000
+   },
+   "bonuses": {
+    "percent_produce_on_pour": {
+     "percent": "0.05"
+    }
+   }
+  },
+  {
+   "name": "small_dublicate_box",
+   "label": "Шкатулка-дубликатор",
+   "desc": "Удваивает количество выпадающих обычных предметов из вредителей.",
+   "prices": {
+    "location_1": 70000,
+    "location_2": 90000
+   },
+   "bonuses": {
+    "double_prizes": {
+     "percent": "0"
+    }
+   }
+  },
+  {
+   "name": "stack_of_fertilizers",
+   "label": "Мешочек с особым удобрением",
+   "desc": "Время улучшения цветка уменьшается на %percent_time_upgrade_vegetation_decress%%.",
+   "prices": {
+    "location_1": 10000
+   },
+   "bonuses": {
+    "percent_time_upgrade_vegetation_decress": {
+     "percent": "0.05"
+    }
+   }
+  },
+  {
+   "name": "statue_of_merchant",
+   "label": "Статуэтка магического торговца",
+   "desc": "Увеличивает прибыль от продажи букетов на %percent_add_price_to_sell_bouquet%%.",
+   "prices": {
+    "location_1": 50000,
+    "location_2": 25000
+   },
+   "bonuses": {
+    "percent_add_price_to_sell_bouquet": {
+     "percent": "0.05"
+    }
+   }
+  }
+ ]
+}

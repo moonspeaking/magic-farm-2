@@ -5,6 +5,7 @@ import { loadAnims } from "./anim";
 import { BOUQUET_ANIMS, BouquetScreen } from "./bouquet";
 import { BUG_ANIMS, BUGS } from "./bugs";
 import { Farm } from "./farm";
+import { GlobalMapScreen, GlobalShopScreen, loadGlobalShop } from "./global_map";
 import { HELPER_ANIMS, loadHelperIcons } from "./helper";
 import { HOS_ANIMS, HosScreen, loadHos } from "./hos";
 import { offerInstall } from "./install";
@@ -54,7 +55,7 @@ async function main() {
   document.getElementById("game")!.appendChild(app.canvas);
 
   const [rules] = await Promise.all([loadRules()]);
-  await Promise.all([loadAnims(ANIMS), loadHos(), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi(), loadPerksUi(rules)]);
+  await Promise.all([loadAnims(ANIMS), loadHos(), loadGlobalShop(), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi(), loadPerksUi(rules)]);
   document.getElementById("loading")!.remove();
   // сцена 1024×768 вписывается в окно с полями
   const world = new Container();
@@ -84,6 +85,8 @@ async function main() {
     bouquet: null as BouquetScreen | null, town: null as TownScreen | null, quests: null as Quests | null,
     perks: null as Perks | null, flycatcher: null as FlycatcherScreen | null,
     hos: null as HosScreen | null,
+    map: null as GlobalMapScreen | null, shop: null as GlobalShopScreen | null,
+    openMap: () => {},
     levelOpen: false,
     startFarm: (_fresh: boolean) => {},
   };
@@ -120,6 +123,7 @@ async function main() {
         if (bridge.farm) bridge.farm.visible = true;
         bridge.quests?.setScreen("farm");
       },
+      onMap: () => bridge.openMap(),
     }, bridge.quests ?? undefined, bridge.perks ?? undefined);
     bridge.town = screen;
     world.addChild(screen);
@@ -212,6 +216,36 @@ async function main() {
     };
     const quests = new Quests(rules, game, world, { startMiniGame: launchMiniGame });
     quests.init();
+    const closeOverlays = () => {
+      for (const key of ["town", "map", "shop"] as const) {
+        const screen = bridge[key];
+        if (screen) {
+          screen.destroy({ children: true });
+          bridge[key] = null;
+        }
+      }
+    };
+    const showMap = (g: Game) => {
+      closeOverlays();
+      if (bridge.farm) bridge.farm.visible = false;
+      quests.setScreen("global_map");
+      const screen = new GlobalMapScreen(g, {
+        onTown: () => showTown(g),
+        onShop: () => showShop(g),
+        onHos: (level) => launchMiniGame(`hidden_object_hos_${level}`),
+      });
+      bridge.map = screen;
+      world.addChild(screen);
+    };
+    const showShop = (g: Game) => {
+      closeOverlays();
+      if (bridge.farm) bridge.farm.visible = false;
+      quests.setScreen("global_shop");
+      const screen = new GlobalShopScreen(g, { onBack: () => showMap(g) });
+      bridge.shop = screen;
+      world.addChild(screen);
+    };
+    bridge.openMap = () => showMap(game);
     // дневные подквесты etap_4 (break_day_loop*) следят за мухоловкой между днями —
     // в порте управляются вручную из мини-игры, движку не оставляем
     game.questStatus["etap_4/talk/break_day_loop"] = "done";
