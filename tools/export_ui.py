@@ -70,6 +70,8 @@ def main():
         img = load_ilnk(p) if p.suffix == ".ilnk" else load(p)
         img.save(out / f"{name}.webp", lossless=True)
         print(f"{name:24} {img.size}")
+    from asset_manifest import refresh_manifest
+    refresh_manifest(out.parent)
 
 
 if __name__ == "__main__":

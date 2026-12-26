@@ -1,87 +1,23 @@
 // Состояние фермы игрока и сохранение между запусками.
 import type { BuildingKind, Rules } from "./rules";
+import type { BonusKey, BonusSource } from "./bonuses";
+import { SAVE_KEY, SAVE_VERSION, parseSave, type PlantSave, type Save } from "./save";
+import { browserStorage, type StorageLike } from "./storage";
+import { discountedCost, payCost } from "./domain/economy";
+import { buildingCapacity } from "./domain/economy";
+import { addBugItem as addBugItemTo, takeBugItem as takeBugItemFrom } from "./domain/bugState";
 
-export interface PlantSave {
-  name: string;
-  life: number;
-  thirstIn: number;
-  thirstyFor: number;
-  produceIn: number;
-  produceTotal: number;
-  upgradeIn: number;
-  products: (string | null)[];
-}
-
-export interface Save {
-  version: 1;
-  day: number;
-  dayLength: number;
-  gold: number;
-  water: number;
-  levels: Record<BuildingKind, number>;
-  seeds: Record<string, number>;
-  /** Индексы купленных мест из ridges_for_sale. */
-  boughtRidges: number[];
-  /** Растения по грядкам: сначала стартовые, затем купленные (в порядке покупки). */
-  plants: (PlantSave | null)[];
-  /** Корзина с собранными цветами: теперь живёт между днями (продаётся букетами). */
-  basket?: Record<string, number>;
-  /** Предметы из вредителей (mandible, tendon…). Пока копятся — пригодятся букетам и квестам. */
-  bugItems?: Record<string, number>;
-  /** Сколько цветов всего продано в букетах (прогресс авто-букета). */
-  soldFlowers?: number;
-  /** Уровень авто-букета 0…3 (levels_array 80;100;150). */
-  autoBouquet?: number;
-  /** Обучение экрана букетов уже показано. */
-  bouquetTutorial?: boolean;
-  /** Обучение украшениям уже показано. */
-  decorTutorial?: boolean;
-  /** Обучение таймерным букетам уже показано. */
-  timedTutorial?: boolean;
-  /** Прогресс квестов (см. quests.ts). */
-  quests?: QuestsSave;
-}
-
-/** Сохраняемое состояние квестов. */
-export interface QuestsSave {
-  /** Статусы узлов: путь ("etap_1", "etap_1/talk") → "active" | "done". */
-  status: Record<string, string>;
-  /** Включённые узлы (enable_quest/enable_sub_quest). */
-  enabled: string[];
-  /** Выполненные задачи: "путь::задача" → true. */
-  tasks: string[];
-  /** Отметки (set_mark). */
-  marks: string[];
-  /** Квестовые предметы (add_items q_…). */
-  items: Record<string, number>;
-  /** Счётчики проданных букетов (bouqets_selled_counts id → count). */
-  soldBouquets: Record<string, number>;
-  /** Регистрация квестов на держателях: holder → пути узлов. */
-  holders: Record<string, string[]>;
-  /** Очередь диалогов на показ. */
-  pending: { quest: string; sub: string; name: string }[];
-  /** Разрешённые к покупке семена (enable/disable_buy_vegetation). */
-  seedEnabled: Record<string, boolean>;
-  /** Опыт (add_exp) — пригодится фазе перков. */
-  exp: number;
-  /** Всего букетов продано (база для bouqets_selled_counts). */
-  bouquetsSold: number;
-  /** Опыт Робина и значения навыков (опыт/перки). */
-  robinExp: number;
-  skillValues: Record<string, number>;
-  /** Уже показанные уровни персонажей. */
-  heroLevelSeen: number;
-  robinLevelSeen: number;
-  /** Счётчики трофеев. */
-  bugsKilled: number;
-  poursTotal: number;
-  fastActions: number;
-  daysClean: number;
-}
-
-const KEY = "magicfarm2-save-v1";
+export type { PlantSave, QuestsSave, Save } from "./save";
 
 type Listener = () => void;
+
+/** Хуки прогресса (опыт и навыки), которые подключает система перков. */
+export interface ProgressionHooks {
+  /** Рост навыка от действия (sell_goods, new_product, attack…). */
+  grow(action: string, times?: number): void;
+  /** Начисляет опыт за убитого вредителя с учётом перков. */
+  bugExpGain(base: number): void;
+}
 
 export class Game {
   day = 1;
@@ -122,38 +58,43 @@ export class Game {
   seedEnabled: Record<string, boolean> = {};
   /** Накопленный опыт (add_exp) — пригодится фазе перков. */
   exp = 0;
-  /** Активный бонус перков (подключает perks.ts): тип → суммарное значение. */
-  perkBonus: (type: string) => number = () => 0;
-  /** Бонусы купленных товаров глобального магазина (типы и значения задаёт main.ts). */
-  shopBonusTypes: string[] = [];
-  shopBonus: (type: string) => number = () => 0;
-  /** Итоговый бонус: перки + трофеи + купленные товары. Используют игровые системы. */
-  bonus(type: string): number {
-    return this.perkBonus(type) + this.shopBonus(type);
+  private readonly bonusSources: BonusSource[] = [];
+
+  /** Подключает источник бонусов (перки/трофеи и товары магазина регистрируют себя сами). */
+  addBonusSource(source: BonusSource) {
+    this.bonusSources.push(source);
+  }
+
+  /** Итоговый бонус по типу: сумма всех зарегистрированных источников. */
+  bonus(key: BonusKey): number {
+    let sum = 0;
+    for (const source of this.bonusSources) sum += source.bonus(key);
+    return sum;
   }
 
   /** Цена со скидкой трофея «Великий дизайнер» (декор и прочие покупки). */
   discounted(cost: number): number {
-    const k = Math.min(0.9, this.bonus("percent_decrease_price_decoration"));
-    return Math.max(1, Math.round(cost * (1 - k)));
+    return discountedCost(this, cost);
   }
 
   /** Оплата покупки: скидка трофея и «Красноречие» (шанс купить вдвое дешевле). */
   pay(cost: number): number {
-    const base = this.discounted(cost);
-    const chance = this.bonus("percent_chance_buy_items_cheap");
-    const paid = chance > 0 && Math.random() < chance ? Math.ceil(base * 0.5) : base;
-    this.gold -= paid;
-    return paid;
+    return payCost(this, cost);
   }
-  /** Экземпляр системы перков (подключает main.ts). */
-  perkHook: {
-    grow(action: string, times?: number): void;
-    /** Опыт за убитого вредителя с учётом перков удачи и быстрых действий. */
-    bugExpGain?(exp: number): number;
-    /** Сбор продукта (магия сбора, товар «Магические ножницы»). */
-    collectProduct?(name: string): void;
-  } | null = null;
+  private progression: ProgressionHooks | null = null;
+  /** Подключает/отключает хуки прогресса (их устанавливает Perks). */
+  setProgression(hooks: ProgressionHooks | null) {
+    this.progression = hooks;
+  }
+  /** Рост навыка от действия; без Perks — no-op. */
+  growSkill(action: string, times = 1) {
+    this.progression?.grow(action, times);
+  }
+  /** Опыт за убитого вредителя: через Perks или напрямую без них. */
+  grantBugExp(base: number) {
+    if (this.progression) this.progression.bugExpGain(base);
+    else this.exp += base;
+  }
   /** Открытые «долгие» модалки (экран уровня/перков) — квестовые диалоги ждут их закрытия. */
   modalLock = 0;
   /** Всего букетов продано за игру (база условия bouqets_selled_counts). */
@@ -169,8 +110,6 @@ export class Game {
   poursTotal = 0;
   fastActions = 0;
   daysClean = 0;
-  /** Ферма полностью улучшена (флаг, ставит farm.update). */
-  farmFullyUpgraded = false;
   /** Время последнего действия для счётчика быстрых действий. */
   lastActionAt = -99;
   private listeners: Listener[] = [];
@@ -192,13 +131,7 @@ export class Game {
 
   /** Сумма вместимостей всех купленных уровней (0-й уровень — «нет постройки»). */
   capacity(kind: BuildingKind) {
-    const levels = this.rules.buildings[kind];
-    const n = this.levels[kind];
-    if (n === 0) return levels[0].max_capacity;
-    if (kind === "well") return levels[n].max_capacity; // фонтан заменяется целиком
-    let sum = 0;
-    for (let i = 1; i <= n; i++) sum += levels[i].max_capacity;
-    return sum;
+    return buildingCapacity(this, kind);
   }
 
   get waterMax() {
@@ -251,9 +184,9 @@ export class Game {
     return n;
   }
 
-  save(plants: (PlantSave | null)[]) {
+  save(plants: (PlantSave | null)[], storage: StorageLike | null = browserStorage()) {
     const data: Save = {
-      version: 1, day: this.day, dayLength: this.dayLength, gold: this.gold, water: this.water,
+      version: SAVE_VERSION, day: this.day, dayLength: this.dayLength, gold: this.gold, water: this.water,
       levels: this.levels, seeds: this.seeds, boughtRidges: this.boughtRidges, plants,
       basket: Object.fromEntries(this.basket),
       bugItems: this.bugItems, soldFlowers: this.soldFlowers,
@@ -282,25 +215,23 @@ export class Game {
       },
     };
     try {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      storage?.setItem(SAVE_KEY, JSON.stringify(data));
     } catch {
       // без хранилища (приватный режим) игра просто не сохраняется
     }
   }
 
-  static loadSave(): Save | null {
+  static loadSave(storage: StorageLike | null = browserStorage()): Save | null {
     try {
-      const raw = localStorage.getItem(KEY);
-      const data = raw ? (JSON.parse(raw) as Save) : null;
-      return data?.version === 1 ? data : null;
+      return parseSave(storage?.getItem(SAVE_KEY) ?? null);
     } catch {
       return null;
     }
   }
 
-  static clearSave() {
+  static clearSave(storage: StorageLike | null = browserStorage()) {
     try {
-      localStorage.removeItem(KEY);
+      storage?.removeItem(SAVE_KEY);
     } catch {
       // нечего удалять
     }
@@ -311,9 +242,9 @@ export class Game {
     this.dayLength = s.dayLength;
     this.gold = s.gold;
     this.water = s.water;
-    this.levels = s.levels;
-    this.seeds = s.seeds;
-    this.boughtRidges = s.boughtRidges;
+    this.levels = { product_storage: 1, water_storage: 1, well: 0, ...s.levels };
+    this.seeds = { ...s.seeds };
+    this.boughtRidges = [...s.boughtRidges];
     for (const [k, v] of Object.entries(s.basket ?? {})) this.basket.set(k, v);
     this.bugItems = s.bugItems ?? {};
     this.soldFlowers = s.soldFlowers ?? 0;
@@ -370,7 +301,7 @@ export class Game {
 
   /** Предмет, выпавший из вредителя (mandible, tendon…). */
   addBugItem(name: string) {
-    this.bugItems[name] = (this.bugItems[name] ?? 0) + 1;
+    addBugItemTo(this.bugItems, name);
     this.changed();
   }
 
@@ -382,10 +313,7 @@ export class Game {
 
   /** Списать одно украшение (вставлено в букет). */
   takeBugItem(name: string) {
-    const have = this.bugItems[name] ?? 0;
-    if (have <= 0) return;
-    if (have === 1) delete this.bugItems[name];
-    else this.bugItems[name] = have - 1;
+    if (!takeBugItemFrom(this.bugItems, name)) return;
     this.changed();
   }
 }

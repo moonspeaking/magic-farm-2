@@ -98,12 +98,14 @@ def bouquet_points(root):
     return out, timed
 
 
-def bouquet_location(root):
-    """Экран букетов первой локации: корзины, срочные букеты, случайный набор, декор."""
+def bouquet_location(root, loc_id=1):
+    """Экран букетов локации: корзины, срочные букеты, случайный набор, декор."""
     points, timed_points = bouquet_points(root)
-    loc = root.find("locations/location_1")
+    loc = root.find(f"locations/location_{loc_id}")
     bs = root.find("bouquets_screen")
-    bs_loc = bs.find("location_1")
+    bs_loc = bs.find(f"location_{loc_id}")
+    if loc is None or bs_loc is None:
+        return {}
 
     boxes = []
     for c in bs_loc:
@@ -135,7 +137,7 @@ def bouquet_location(root):
         item["bonuses"] = bonuses
         dropped.append({"name": name, **item})
 
-    auto = root.find("auto_bouquet_level/location_1")
+    auto = root.find(f"auto_bouquet_level/location_{loc_id}")
     levels = [int(x) for x in auto.attrib["levels_array"].replace(" ", "").split(";")]
 
     screen = {k: fnum(bs.attrib[k]) for k in ("bouquets_bonus", "zoom_selected") if k in bs.attrib}
@@ -190,6 +192,15 @@ def bouquet_layout(px, ru):
         if d:
             out[tag] = d
     return out
+
+
+def filter_bouquet_products(bq, products):
+    """Оставляет в случайном наборе букетов только продукты, выгруженные в rules.products."""
+    rs = bq.get("random_set") if isinstance(bq, dict) else None
+    if not rs:
+        return
+    rs["products"] = [p for p in rs.get("products", []) if p in products]
+    rs["weights"] = {k: v for k, v in (rs.get("weights") or {}).items() if k in products}
 
 
 def town_layout(*roots):
@@ -388,11 +399,15 @@ def quest_counts(node, acc, qname):
         quest_counts(sub, acc, qname)
 
 
-def quests_export(xml_dir, px_root):
-    """Дерево квестов location_1 + держатели NPC (позиции в городе)."""
+def quests_export(xml_dir, px_root, loc_id=1):
+    """Дерево квестов локации + держатели NPC (позиции в городе)."""
     rux = ET.fromstring((xml_dir / "ru" / "ru.xml").read_bytes())
-    qroot = ET.fromstring((xml_dir / "locations" / "quests_location_1.xml").read_bytes())
-    qs = qroot.find("quests/location_1/quests")
+    qfile = xml_dir / "locations" / f"quests_location_{loc_id}.xml"
+    if not qfile.exists():
+        return {"quests": {}, "holders": {}}
+    qroot = ET.fromstring(qfile.read_bytes())
+    qs_node = qroot.find(f"quests/location_{loc_id}/quests")
+    qs = list(qs_node) if qs_node is not None else []
 
     def get_text(key):
         node, attr = quest_rnode(rux, key)
@@ -426,7 +441,7 @@ def quests_export(xml_dir, px_root):
         quest_fill_texts(node, lambda s: s, subst)
 
     holders = {}
-    qh = px_root.find("locations/location_1/quest_holders")
+    qh = px_root.find(f"locations/location_{loc_id}/quest_holders")
     if qh is not None:
         for h in qh:
             holders[h.tag] = {"position": vec(h.attrib["position"]),
@@ -584,7 +599,7 @@ def main():
     vegetations = sys.argv[3:] or ["fialka_1", "fialka_2_1", "orhideya_1", "lotos_1",
                                    "fialka_3_1", "orhideya_2_1", "orhideya_3_1", "lotos_2_1", "lotos_3_1"]
     root = ET.fromstring((xml_dir / "properties.xml").read_bytes())
-    data = {"vegetations": {}, "products": {}, "ridges": []}
+    data = {"schema_version": 1, "vegetations": {}, "products": {}, "ridges": []}
     for name in vegetations:
         el = find_def(root, name, "hunger_min")
         veg = pick(el, VEG_FIELDS)
@@ -597,9 +612,22 @@ def main():
         for p in veg["products"]:
             data["products"][p] = pick(find_def(root, p, "price"), PRODUCT_FIELDS)
         data["vegetations"][name] = veg
-    ridges = next(r for r in root.iter("ridges"))
-    data["ridges"] = ridge_list(ridges.find("at_start"))
-    data["ridges_for_sale"] = ridge_list(ridges.find("not_installed"))
+    def find_ridges_block(marker=None):
+        for r in root.iter("ridges"):
+            at = r.find("at_start")
+            if at is None:
+                continue
+            if marker is None:
+                return r
+            for child in at:
+                hay = (child.attrib.get("imagea3d", "") + " " + child.attrib.get("image", ""))
+                if marker in hay:
+                    return r
+        return next((r for r in root.iter("ridges") if r.find("at_start") is not None), None)
+
+    ridges = find_ridges_block()  # loc1 (first)
+    data["ridges"] = ridge_list(ridges.find("at_start") if ridges is not None else None)
+    data["ridges_for_sale"] = ridge_list(ridges.find("not_installed") if ridges is not None else None)
 
     common = root.find("common")
     data["start"] = {"gold": int(common.attrib["gold_at_start"]), "water": int(common.attrib["water_at_start"]),
@@ -626,6 +654,7 @@ def main():
     # букеты и город
     data["bouquets"] = bouquet_location(root)
     data["bouquets"]["layout"] = bouquet_layout(root, ru)
+    filter_bouquet_products(data["bouquets"], data["products"])
     data["town"] = town_layout(root, ru)
     # квесты location_1: дерево условий/действий/диалогов + держатели NPC
     data.update(quests_export(xml_dir, root))
@@ -683,9 +712,51 @@ def main():
         "ways": ways,
     }
 
+    items = ET.fromstring(b"<r>" + strip_decl((xml_dir / "locations" / "items.xml").read_bytes()) + b"</r>")
+    # локации 2-5: квесты/держатели (если есть) + базовые параметры фермы
+    for loc_id in (2, 3, 4, 5):
+        try:
+            loc = quests_export(xml_dir, root, loc_id)
+        except Exception:
+            loc = {"quests": {}, "holders": {}}
+        loc_xml_path = xml_dir / "locations" / f"location_{loc_id}.xml"
+        if loc_xml_path.exists():
+            loc_xml = ET.fromstring(loc_xml_path.read_bytes()).find(f"locations/location_{loc_id}")
+            if loc_xml is not None:
+                farm = loc_xml.find("farm")
+                if farm is not None:
+                    loc["day"] = {k: float(farm.attrib[k]) for k in ("min_time", "max_time", "inc_time")}
+                    buy = farm.find("buy_vegetation_set")
+                    if buy is not None:
+                        loc["seeds"] = [x.strip() for x in buy.attrib["vegetations"].split(";") if x.strip()]
+                    bouquets_set = farm.find("bouquets_set")
+                    if bouquets_set is not None:
+                        loc["bouquets_products"] = [x.strip() for x in bouquets_set.attrib.get("products", "").split(";") if x.strip()]
+        ridges_block = find_ridges_block(f"ridge_loc_{loc_id}")
+        if ridges_block is not None:
+            loc["ridges"] = ridge_list(ridges_block.find("at_start"))
+            loc["ridges_for_sale"] = ridge_list(ridges_block.find("not_installed"))
+        loc_ridge = items.find(f"items/ridges/location_{loc_id}")
+        loc_water = items.find("items/water")
+        loc["prices"] = {
+            "ridge": int(loc_ridge.attrib["price"]) if loc_ridge is not None and "price" in loc_ridge.attrib else None,
+            "water": int(loc_water.attrib[f"location_{loc_id}_price"]) if loc_water is not None and f"location_{loc_id}_price" in loc_water.attrib else None,
+        }
+        try:
+            loc_bouquets = bouquet_location(root, loc_id)
+            if loc_bouquets:
+                loc_bouquets["layout"] = bouquet_layout(root, ru)
+                filter_bouquet_products(loc_bouquets, data["products"])
+                loc["bouquets"] = loc_bouquets
+        except Exception:
+            pass
+        data[f"location{loc_id}"] = loc
+
     data["texts"] = texts(xml_dir / "ru" / "ru.xml", vegetations + data["seeds"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    from asset_manifest import refresh_manifest
+    refresh_manifest(out.parent.parent)
     print(json.dumps(data["bouquets"], ensure_ascii=False)[:1500])
 
 

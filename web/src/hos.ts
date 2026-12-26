@@ -1,25 +1,16 @@
 // Скрытые объекты: HOS 1/2 (levels/hos_level_N.xml) и лаборатория этапа 3
 // (levels/laboratory_hos.xml, мини-игра hidden_object) — выпекаются tools/export_hos.py.
 // Игрок ищет need_objects предметов из списка за skip_time секунд.
-import { Assets, Container, Rectangle, Sprite, Spritesheet, Text, Texture } from "pixi.js";
-import { sprite } from "./anim";
+import { Container, Rectangle, Sprite, Spritesheet, Text, Texture } from "pixi.js";
+import { ensureAnims, sprite } from "./anim";
+import { loadSpritesheet } from "./assetLoader";
+import { anims } from "./assetManifest";
 import { sfx } from "./sound";
 import { frame, imageButton, label } from "./ui";
+import { chooseHiddenObjects } from "./domain/hosRules";
 
 const W = 1024;
 const H = 768;
-
-/** Анимированные объекты сцен (common.xml) — для предзагрузки в main.ts. */
-export const HOS_ANIMS = [
-  "hos/level_1/a3d/hos_butterfly",
-  "hos/level_1/a3d/hos_jaws",
-  "hos/level_1/a3d/hos_mouse",
-  "hos/level_1/a3d/hos_poster",
-  "hos/level_1/a3d/hos_umbrella",
-  "hos/level_2/a3d/library_fly",
-  "hos/level_2/a3d/library_grafin",
-  "hos/level_4/a3d/candle",
-];
 
 export interface HosObject {
   name: string;
@@ -53,15 +44,27 @@ interface HosLoaded {
 }
 
 const loaded = new Map<string, HosLoaded>();
+const loading = new Map<string, Promise<void>>();
 
-export async function loadHos(): Promise<void> {
-  await Promise.all(HOS_IDS.map(async (id) => {
-    const dir = sceneDir(id);
-    const res = await fetch(`assets/hos/${dir}/scene.json`);
-    const data = await res.json() as HosSceneData;
-    const sheet = await Assets.load<Spritesheet>(`assets/hos/${dir}/atlas.json`);
-    loaded.set(dir, { data, sheet });
-  }));
+/** Ленивая загрузка одной сцены HOS: scene.json + атлас (и общих анимированных объектов). */
+export async function ensureHosScene(id: HosId): Promise<void> {
+  const dir = sceneDir(id);
+  if (loaded.has(dir)) return;
+  let pending = loading.get(dir);
+  if (!pending) {
+    pending = (async () => {
+      const sceneAnims = anims("hos").filter((p) => p.startsWith(`hos/${dir}/a3d/`));
+      const [res] = await Promise.all([
+        fetch(`assets/hos/${dir}/scene.json`),
+        ensureAnims(sceneAnims),
+      ]);
+      const data = await res.json() as HosSceneData;
+      const sheet = await loadSpritesheet(`assets/hos/${dir}/atlas.json`);
+      loaded.set(dir, { data, sheet });
+    })().finally(() => loading.delete(dir));
+    loading.set(dir, pending);
+  }
+  await pending;
 }
 
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -97,7 +100,7 @@ export class HosScreen extends Container {
     for (const layer of this.data.layers) this.addChild(this.makeView(layer));
 
     // случайный набор предметов из группы default (need_objects из XML)
-    const pool = [...this.data.items].sort(() => Math.random() - 0.5).slice(0, this.data.need);
+    const pool = chooseHiddenObjects(this.data.items, this.data.need);
     for (const entry of pool) {
       const view = this.makeView(entry);
       view.eventMode = "static";

@@ -18,6 +18,8 @@ def main():
         x, y, w, h = map(int, info["rect"].split(";"))
         atlas.crop((x, y, x + w, y + h)).save(out / f"{ilnk.stem}.png")
         print(ilnk.stem, w, h)
+    from asset_manifest import refresh_manifest
+    refresh_manifest(out.parent)
 
 
 if __name__ == "__main__":

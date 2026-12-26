@@ -18,6 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 from export_pixi import pack
+from asset_manifest import refresh_manifest
 from export_ui import load
 
 # У laboratory_hos нет object_names в ru.xml — подписи берём по типу предмета.
@@ -147,6 +148,7 @@ def main():
     xml_dir, data_root, baked_root, out_root = (Path(p) for p in sys.argv[1:5])
     for spec in SCENES:
         export_scene(xml_dir, data_root, baked_root, out_root, spec)
+    refresh_manifest(out_root.parent)
 
 
 if __name__ == "__main__":

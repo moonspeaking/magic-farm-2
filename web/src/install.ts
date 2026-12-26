@@ -6,6 +6,8 @@ interface InstallEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+import { readStorage, writeStorage } from "./storage";
+
 const KEY = "install-asked";
 /** После отказа не напоминаем столько дней. */
 const SNOOZE_DAYS = 14;
@@ -35,20 +37,12 @@ const standalone = () =>
 const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 function snoozed() {
-  try {
-    const t = Number(localStorage.getItem(KEY));
-    return t > 0 && Date.now() - t < SNOOZE_DAYS * 86400_000;
-  } catch {
-    return false;
-  }
+  const t = Number(readStorage(KEY));
+  return t > 0 && Date.now() - t < SNOOZE_DAYS * 86400_000;
 }
 
 function snooze() {
-  try {
-    localStorage.setItem(KEY, String(Date.now()));
-  } catch {
-    /* без хранилища напомним в следующий раз */
-  }
+  writeStorage(KEY, String(Date.now()));
 }
 
 /** Показывает плашку «Установить игру», если приложение ещё не установлено и это возможно. Вызывается, когда игра загрузилась. */

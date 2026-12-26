@@ -10,53 +10,26 @@
 // оглушается (stun) и замедляется на speed_reduce_per текущего уровня. Любой
 // клик по экрану даёт звёзды (click_effects_path). Съедены все мухи — победа;
 // skip_time=120 с или кнопка «Пропустить» — поражение.
-import { AnimatedSprite, Circle, Container, Rectangle, Sprite, Texture } from "pixi.js";
-import { anim, point, sprite } from "./anim";
+import { AnimatedSprite, Circle, Container, Rectangle } from "pixi.js";
+import { anim, sprite } from "./anim";
 import { BUGS } from "./bugs";
 import { sfx } from "./sound";
 import { Rules } from "./rules";
-import { imageButton } from "./ui";
+import type { BonusKey } from "./bonuses";
+import { chooseFlycatcherFlyName, flycatcherFlySpeed } from "./domain/flycatcher";
+import { chooseWantedFly } from "./domain/flycatcher";
+import { FlycatcherStage, type PlantState } from "./flycatcherView";
 
 const W = 1024;
 const H = 768;
 
-/** Ассеты мини-игры для предзагрузки (подключаются в main.ts к ANIMS). */
-export const FLYCATCHER_ANIMS = [
-  "vegetations_a3d/muholovka_1/muholovka_1",
-  "vegetations_a3d/muholovka_1/muholovka_1_catch",
-  "vegetations_a3d/muholovka_1/muholovka_1_return",
-  "vegetations_a3d/muholovka_1/muholovka_1_bad_target",
-  "think_a3d/think_a3d_1",
-  "progress_a3d/game/progress",
-  "mini_games/flycatcherminigame/stars",
-  "game/stun/stun",
-  // декорации экрана (decorations из mini_games.xml; well_3 уже предзагружен фермой)
-  "game/farms/a3d/location_1/decoration/vitrage/vitrage_1",
-  "game/farms/a3d/location_1/decoration/tree_left/tree_left_6",
-  "game/farms/a3d/location_1/decoration/road/road_6",
-  "game/farms/a3d/location_1/decoration/loza/loza_1",
-  "game/farms/a3d/location_1/decoration/tree/tree_6",
-  ...["slug", "cockroach", "butterfly"].flatMap((b) =>
-    ["move_right", "move_up", "move_down", "move_right_up", "move_right_down"].map((a) => `bugs/${b}/${a}`)),
-];
-
-const PLANT = "vegetations_a3d/muholovka_1/muholovka_1";
-const BUBBLE = "think_a3d/think_a3d_1";
-const BUBBLE_ZOOM = 2; // zoom want_control
-const BUG_ZOOM = 0.5; // zoom_bug want_control — экранная доля иконки мухи
 const ICON_VISIBLE = 1; // transparent_bug_start_time — иконка видна 1 с
 const ICON_FADE = 0.5; // длительность затухания иконки (допущение)
-/** idle-цикл растения: кадры 129..160 запечённого таймлайна muholovka_1 —
- *  проверенный бесшовный участок покачивания (32 кадра @30 fps, 1.07 с). */
-const IDLE_START = 129;
-const IDLE_FRAMES = 32;
 const CATCH_TIME = 0.6; // catch_max_play_time
 const BAD_TARGET_TIME = 0.8; // bad_target_max_play_time
 const RETURN_TIME = 1.13; // return_max_play_time
 const SPAWN_DELAY = 3; // delay bug_way
 const STUN_TIME = 3; // сколько секунд муха ходит оглушённой (допущение)
-
-type PlantState = "idle" | "catch" | "bad_target" | "return";
 
 interface Fly {
   name: string;
@@ -107,21 +80,15 @@ function dirAnim(dx: number, dy: number): { name: string; flip: boolean } {
 }
 
 /** Источник бонусов мини-игры: перки, трофеи и купленные товары. */
-export type FlycatcherBonus = (type: string) => number;
+export type FlycatcherBonus = (type: BonusKey) => number;
 
 export class FlycatcherScreen extends Container {
   private flies: Fly[] = [];
-  private plantViews: Record<PlantState, AnimatedSprite> | null = null;
+  private readonly stageView: FlycatcherStage;
   private plantState: PlantState = "idle";
   private stateT = 0;
   private wanted = "";
-  private bubble = new Container();
-  private bubbleView: AnimatedSprite;
-  private bubbleIcon = new Container();
   private iconT = 0;
-  private progressFrame: AnimatedSprite;
-  private progressFill: Sprite;
-  private barW = 0;
   private spawnIn: number[] = [];
   private spawned: number[] = [];
   private total = 0;
@@ -130,9 +97,6 @@ export class FlycatcherScreen extends Container {
   private done = false;
   private pendingWin = false;
   private geo: { segs: number[]; total: number }[] = [];
-  private fx: { view: AnimatedSprite; t: number; dur: number }[] = [];
-  private flyLayer = new Container();
-  private fxLayer = new Container();
 
   constructor(
     private readonly rules: Rules,
@@ -147,103 +111,23 @@ export class FlycatcherScreen extends Container {
     this.spawnIn = F.ways.map((_, i) => 0.5 + i); // первая муха каждого маршрута
     this.spawned = F.ways.map(() => 0);
 
-    // фон фермы и декорации из XML (деревья анимированы)
-    this.addChild(sprite("game/farms/a3d/location_1/location_1", { loop: false }));
-    const decos: [string, number, number][] = [
-      ["game/farms/a3d/location_1/decoration/vitrage/vitrage_1", 0, 0],
-      ["game/farms/a3d/location_1/decoration/tree_left/tree_left_6", 0, 0],
-      ["game/farms/a3d/location_1/decoration/road/road_6", -2, 185],
-      ["game/farms/ChangeCapacity/location_1/well/well_3", 620, 14],
-      ["game/farms/a3d/location_1/decoration/loza/loza_1", 35, 0],
-      ["game/farms/a3d/location_1/decoration/tree/tree_6", 804, 23],
-    ];
-    for (const [path, x, y] of decos) {
-      const d = sprite(path);
-      d.position.set(x, y);
-      this.addChild(d);
-    }
-
-    // грядка + растение: pivot_point растения — в основание грядки (как на ферме)
-    const ridge = sprite("obstacles_a3d/ridge_01", { loop: false });
-    ridge.position.set(F.plantPosition[0], F.plantPosition[1]);
-    const rb = ridge.getLocalBounds();
-    const base: [number, number] = [
-      F.plantPosition[0] + rb.x + rb.width / 2,
-      F.plantPosition[1] + rb.y + rb.height * 0.55,
-    ];
-    this.addChild(ridge);
-    this.buildPlant(base);
-
-    // мухи (слой под пузырём), эффекты поверх
-    this.addChild(this.flyLayer, this.fxLayer);
-
-    // пузырь «хочу» — поверх мух
-    this.bubble.position.set(F.wantPosition[0], F.wantPosition[1]);
-    this.bubble.scale.set(BUBBLE_ZOOM);
-    this.bubbleView = sprite(BUBBLE, { loop: false });
-    this.bubbleView.addChild(this.bubbleIcon);
-    this.bubble.addChild(this.bubbleView);
-    this.addChild(this.bubble);
-
-    // полоса прогресса: в оригинале progress.a3d — 100 одинаковых кадров, движок
-    // сам отрезает долю ширины; повторяем: полная полоса приглушена (дорожка),
-    // сверху та же текстура, обрезанная по ширине до доли съеденного
-    this.progressFrame = sprite("progress_a3d/game/progress", { loop: false, play: false });
-    this.progressFrame.position.set(F.progressPosition[0], F.progressPosition[1]);
-    this.progressFrame.alpha = 0.35;
-    const tex = this.progressFrame.texture;
-    this.barW = tex.frame.width;
-    this.progressFill = new Sprite(new Texture({ source: tex.source, frame: tex.frame.clone() }));
-    // левый-верхний край полосы: позиция кадра минус origin сцены (anchor кадра)
-    const org = anim("progress_a3d/game/progress").meta.origin;
-    this.progressFill.position.set(F.progressPosition[0] - org[0], F.progressPosition[1] - org[1]);
-    this.positionProgress(0);
-    this.addChild(this.progressFill, this.progressFrame);
-
-    // кнопка «Пропустить» — поражение (skip_button 209×95 в правом верхнем углу)
-    const skip = imageButton("big", "Пропустить", () => this.finish(false), 20);
-    skip.position.set(F.skipPosition[0] + 104, F.skipPosition[1] + 46);
-    this.addChild(skip);
+    this.stageView = new FlycatcherStage(rules, () => this.finish(false));
+    this.addChild(this.stageView);
 
     // любой клик по экрану — звёзды (click_effects_path); клики по мухам гасятся
     this.on("pointertap", (e) => {
       const p = this.toLocal(e.global);
-      this.playFx("mini_games/flycatcherminigame/stars", p.x, p.y);
+      this.stageView.playFx("mini_games/flycatcherminigame/stars", p.x, p.y);
     });
 
     this.total = F.ways.reduce((s, w) => s + w.countBugs, 0);
     this.pickWanted();
   }
 
-  /** Растение: вью на каждое состояние, все сцены делят один pivot_point. */
-  private buildPlant(base: [number, number]) {
-    const pivot = point(PLANT, "pivot_point");
-    const src = anim(PLANT);
-    const idle = new AnimatedSprite({
-      textures: src.textures.slice(IDLE_START, IDLE_START + IDLE_FRAMES),
-      updateAnchor: true, // анкер кадра хранит привязку к началу координат сцены
-    });
-    idle.animationSpeed = src.meta.fps / 60;
-    idle.loop = true;
-    idle.play();
-    const views: Record<PlantState, AnimatedSprite> = { idle, catch: null!, bad_target: null!, return: null! };
-    for (const st of ["catch", "bad_target", "return"] as const) {
-      views[st] = sprite(`${PLANT}_${st}`, { loop: false, play: false });
-    }
-    for (const v of Object.values(views)) {
-      v.position.set(base[0] - pivot[0], base[1] - pivot[1]);
-      this.addChild(v);
-    }
-    this.plantViews = views;
-    this.setPlantState("idle");
-  }
-
   private setPlantState(state: PlantState) {
     this.plantState = state;
     this.stateT = 0;
-    const views = this.plantViews!;
-    for (const [k, v] of Object.entries(views)) v.visible = k === state;
-    if (state !== "idle") views[state].gotoAndPlay(0);
+    this.stageView.setPlantState(state);
   }
 
   /** Растение выбирает следующую муху: пузырь появляется заново, иконка видна ICON_VISIBLE с. */
@@ -252,19 +136,9 @@ export class FlycatcherScreen extends Container {
     // предпочитаем типы, представленные среди живых мух — иначе можно дождаться
     // «не съедобного» состава и проиграть по таймеру
     const alive = [...new Set(this.flies.filter((f) => !f.dead && !f.leaving).map((f) => f.name))];
-    const pool = alive.length ? alive : names;
-    this.wanted = pool[Math.floor(Math.random() * pool.length)];
+    this.wanted = chooseWantedFly(alive, names);
     this.iconT = 0;
-    // позиция иконки — по удерживаемому кадру пузыря (последний кадр анимации)
-    this.bubbleView.gotoAndStop(this.bubbleView.textures.length - 1);
-    const lb = this.bubbleView.getLocalBounds();
-    this.bubbleIcon.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const icon = new Sprite(anim(`bugs/${this.wanted}/stand_right`).textures[0]);
-    icon.anchor.set(0.5);
-    icon.scale.set(BUG_ZOOM / BUBBLE_ZOOM);
-    icon.position.set(lb.x + lb.width * 0.52, lb.y + lb.height * 0.4);
-    this.bubbleIcon.addChild(icon);
-    this.bubbleView.gotoAndPlay(0);
+    this.stageView.pickWantedIcon(this.wanted);
   }
 
   /** Уровень want_control: 1 — до 3 съеденных, 2 — до 7, дальше 3 (допущение). */
@@ -278,9 +152,8 @@ export class FlycatcherScreen extends Container {
     const way = F.ways[wi];
     if (this.spawned[wi] >= way.countBugs) return;
     this.spawned[wi] += 1;
-    const name = way.names[Math.floor(Math.random() * way.names.length)];
+    const name = chooseFlycatcherFlyName(way.names);
     // товар «Магический кристалл» замедляет полёт мух, упрощая поимку
-    const flySpeedK = 1 - Math.min(0.9, this.bonus("percent_bug_speed_decress"));
     const a = sprite(`bugs/${name}/move_right`);
     const lb = a.getLocalBounds();
     const view = new Container();
@@ -290,13 +163,13 @@ export class FlycatcherScreen extends Container {
     view.eventMode = "static";
     view.cursor = "pointer";
     view.hitArea = new Circle(lb.x + lb.width / 2, lb.y + lb.height / 2, F.clickRadius);
-    this.flyLayer.addChild(view);
+    this.stageView.addFly(view);
     const fly: Fly = {
       name,
       way: wi,
       dist: 0,
       dir: 1,
-      speed: (BUGS.find((b) => b.name === name)?.speed ?? 60) * (0.9 + Math.random() * 0.2) * flySpeedK,
+      speed: flycatcherFlySpeed(BUGS.find((b) => b.name === name)?.speed ?? 60, this.bonus("percent_bug_speed_decress")),
       view,
       anim: a,
       dirAnim: "move_right",
@@ -346,11 +219,8 @@ export class FlycatcherScreen extends Container {
     if (this.eaten >= this.total) this.pendingWin = true; // победа — после анимации
   }
 
-  /** Заливка прогресс-бара: обрезка текстуры по ширине (как в оригинале). */
   private positionProgress(k: number) {
-    const f = this.progressFill.texture.frame;
-    f.width = this.barW * Math.max(0, Math.min(1, k));
-    this.progressFill.texture.update();
+    this.stageView.positionProgress(k);
   }
 
   private finish(won: boolean) {
@@ -361,10 +231,7 @@ export class FlycatcherScreen extends Container {
   }
 
   private playFx(path: string, x: number, y: number) {
-    const v = sprite(path, { loop: false });
-    v.position.set(x, y);
-    this.fxLayer.addChild(v);
-    this.fx.push({ view: v, t: 0, dur: anim(path).meta.duration });
+    this.stageView.playFx(path, x, y);
   }
 
   update(dt: number) {
@@ -404,13 +271,9 @@ export class FlycatcherScreen extends Container {
     const a = this.iconT < 0.85
       ? this.iconT / 0.85
       : this.iconT < ICON_VISIBLE ? 1 : Math.max(0, 1 - (this.iconT - ICON_VISIBLE) / ICON_FADE);
-    this.bubbleIcon.alpha = a;
+    this.stageView.setBubbleIconAlpha(a);
     // эффекты
-    for (const e of this.fx) {
-      e.t += dt;
-      if (e.t >= e.dur) e.view.destroy({ children: true });
-    }
-    this.fx = this.fx.filter((e) => !e.view.destroyed);
+    this.stageView.updateFx(dt);
     // мухи
     for (const fly of this.flies) {
       if (fly.dead) continue;

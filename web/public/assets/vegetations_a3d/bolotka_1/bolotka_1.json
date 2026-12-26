@@ -1,0 +1,62 @@
+{
+ "frames": {
+  "bolotka_1#0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 260
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  }
+ },
+ "meta": {
+  "app": "MagicFarm2Port/tools/export_ilnk.py",
+  "image": "bolotka_1.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 220,
+   "h": 260
+  },
+  "scale": 1.0,
+  "a3d": {
+   "fps": 1,
+   "duration": 1,
+   "frames": 1,
+   "origin": [
+    110.0,
+    260
+   ],
+   "points": {
+    "pivot_point": [
+     110.0,
+     260
+    ],
+    "node_01": [
+     110.0,
+     130.0
+    ]
+   }
+  }
+ },
+ "animations": {
+  "bolotka_1": [
+   "bolotka_1#0"
+  ]
+ }
+}

@@ -1,5 +1,7 @@
 // Настройки игрока с экрана «Опции» главного меню. Хранятся отдельно от фермы:
 // «Новая игра» их не сбрасывает, как в оригинале.
+import { readStorage, writeStorage } from "./storage";
+
 export interface OptionsData {
   /** Громкость музыки, 0..100. */
   music: number;
@@ -21,7 +23,7 @@ class Options implements OptionsData {
 
   constructor() {
     try {
-      const data = JSON.parse(localStorage.getItem(KEY) ?? "") as Partial<OptionsData>;
+      const data = JSON.parse(readStorage(KEY) ?? "") as Partial<OptionsData>;
       if (typeof data.music === "number") this.music = clamp(data.music);
       if (typeof data.sound === "number") this.sound = clamp(data.sound);
       if (typeof data.warnings === "boolean") this.warnings = data.warnings;
@@ -31,11 +33,7 @@ class Options implements OptionsData {
   }
 
   save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ music: this.music, sound: this.sound, warnings: this.warnings }));
-    } catch {
-      // без хранилища настройки просто не сохраняются
-    }
+    writeStorage(KEY, JSON.stringify({ music: this.music, sound: this.sound, warnings: this.warnings }));
   }
 }
 

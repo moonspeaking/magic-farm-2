@@ -16,6 +16,8 @@ def main():
     draws = r.Scene(str(data / "main_menu/a3d_mainmenu/main_menu.a3d")).draw_list(t)
     img = r.to_image(r.rasterize(draws, np.array([0.0, 0.0]), (1024, 768)))
     img.save(out, lossless=True)
+    from asset_manifest import refresh_manifest
+    refresh_manifest(out.parent.parent)
     print(out, img.size)
 
 

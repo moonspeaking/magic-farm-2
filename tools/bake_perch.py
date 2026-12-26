@@ -22,6 +22,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from a3d_render import Scene  # noqa: E402
+from asset_manifest import refresh_manifest  # noqa: E402
 
 SRC = Path("extracted/data/game/farms/a3d/location_1/decoration/robin_relax")
 OUT = Path("web/public/assets/helper")
@@ -123,6 +124,7 @@ def main() -> None:
     prev.paste(page, (0, 0), page)
     prev.paste(Image.fromarray(perch, "RGBA"), (0, rows_n * fh), Image.fromarray(perch, "RGBA"))
     prev.save(Path("preview/robin_relax_baked.png"))
+    refresh_manifest(OUT.parent.parent)
     print("превью: preview/robin_relax_baked.png")
 
 

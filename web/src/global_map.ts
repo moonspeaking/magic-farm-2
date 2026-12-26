@@ -3,32 +3,39 @@
 import { Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
 import { sfx } from "./sound";
 import { Game } from "./state";
+import { buyGlobalShopItem } from "./domain/purchases";
+import { manifestImages } from "./assetManifest";
+import { validateGlobalShop, type GlobalShopData, type GlobalShopItem } from "./globalShopData";
 import { frame, imageButton, label, price, tex, toast } from "./ui";
+
+export type { GlobalShopItem } from "./globalShopData";
 
 const W = 1024;
 const H = 768;
 
-export interface GlobalShopItem {
+export interface GlobalShopBonusItem {
   name: string;
-  label: string;
-  desc: string;
-  prices: Record<string, number>;
-  bonuses: Record<string, Record<string, string>>;
-}
-
-interface GlobalShopData {
-  items: GlobalShopItem[];
+  bonuses: Record<string, number>;
 }
 
 let shop: GlobalShopData | null = null;
 
-/** Предзагрузка фона карты и иконок товаров. */
+/** Данные магазина локаций (лёгкий JSON); иконки и фон грузятся отдельно при открытии карты. */
 export async function loadGlobalShop(): Promise<void> {
-  shop = await (await fetch("data/global_shop.json")).json() as GlobalShopData;
-  await Assets.load([
-    "assets/game/global_map/global_map.webp",
-    ...shop.items.map((i) => `assets/global_shop_items/${i.name}.webp`),
-  ]);
+  const res = await fetch("data/global_shop.json");
+  if (!res.ok) throw new Error(`global_shop.json: HTTP ${res.status}`);
+  shop = validateGlobalShop(await res.json());
+}
+
+let mapAssetsPromise: Promise<void> | null = null;
+
+/** Картинки карты и иконок товаров (загружаются один раз при первом открытии). */
+export function loadGlobalMapAssets(): Promise<void> {
+  mapAssetsPromise ??= Assets.load(manifestImages("globalMap")).then(() => undefined, (e) => {
+    mapAssetsPromise = null;
+    throw e;
+  });
+  return mapAssetsPromise;
 }
 
 export function shopItems(): GlobalShopItem[] {
@@ -150,18 +157,13 @@ export class GlobalShopScreen extends Container {
   }
 
   private buy(item: GlobalShopItem) {
-    const cost = this.game.discounted(itemPrice(item));
-    if (this.game.gold < cost) {
+    const result = buyGlobalShopItem(this.game, item, itemPrice(item));
+    if (result === "noMoney") {
       sfx.play("hint");
       toast(this, "Не хватает значков");
       return;
     }
-    this.game.pay(cost);
-    this.game.questItems[item.name] = (this.game.questItems[item.name] ?? 0) + 1;
-    // Раздача делает то же самое через task.activate magic_mirror — движок его не выполняет
-    this.game.marks.add("have_global_shop");
     sfx.play("money");
-    this.game.changed();
     this.refresh();
     toast(this, `${item.label} куплен`);
   }

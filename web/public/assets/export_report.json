@@ -1,13 +1,7 @@
 [
  {
-  "file": "game/farms/a3d/location_1/decoration/tree/tree_6",
-  "frames": 300,
-  "unique": 228,
-  "page": [
-   2046,
-   1614
-  ],
-  "scale": 0.421875,
-  "seconds": 73.7
+  "file": "game/farms/a3d/location_5/location_5.a3d",
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '../extracted/data/game/farms/a3d/location_5/location_5.a3d'",
+  "seconds": 0.0
  }
 ]

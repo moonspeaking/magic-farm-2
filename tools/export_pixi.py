@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image
 
 from a3d_render import Scene, bbox, rasterize, to_image
+from asset_manifest import refresh_manifest
 
 FPS = 30
 MAX_PAGE = 2048
@@ -188,6 +189,7 @@ def main():
     report.sort(key=lambda r: r["file"])
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "export_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+    refresh_manifest(out_root.parent)
 
 
 def run_job(job):

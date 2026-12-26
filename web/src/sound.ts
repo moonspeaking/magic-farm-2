@@ -2,6 +2,8 @@
 // Файлы лежат в public/audio с теми же именами, что внутри main.pak (data/...).
 // Плейлисты: музыка фермы — data/music/game_list.txt оригинала, музыка меню — menu.ogg.
 
+import { readStorage, writeStorage } from "./storage";
+
 const BASE = "audio/";
 
 /** Имя → файл внутри public/audio (без .ogg). */
@@ -93,6 +95,7 @@ type MusicList = keyof typeof PLAYLISTS;
 
 const MUSIC_VOLUME = 0.45;
 const AMBIENT_VOLUME = 0.25;
+/** Служебная настройка звука — не игровое сохранение. */
 const KEY = "magicfarm2-sound";
 
 class Sound {
@@ -106,7 +109,7 @@ class Sound {
   /** Множители громкости из экрана «Опции» (0..1). */
   private musicVolume = 1;
   private soundVolume = 1;
-  muted = localStorage.getItem(KEY) === "off";
+  muted = readStorage(KEY) === "off";
 
   /** Загружает и декодирует все эффекты. Вызывается один раз при старте. */
   async load() {
@@ -150,7 +153,7 @@ class Sound {
 
   setMuted(m: boolean) {
     this.muted = m;
-    localStorage.setItem(KEY, m ? "off" : "on");
+    writeStorage(KEY, m ? "off" : "on");
     if (m) this.music?.pause();
     else {
       void this.ctx?.resume();

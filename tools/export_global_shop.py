@@ -15,6 +15,23 @@ from pathlib import Path
 from PIL import Image
 
 from export_ui import load, load_ilnk
+from asset_manifest import refresh_manifest
+
+SCHEMA_VERSION = 1
+
+
+def normalize_bonus(tag, attrs):
+    """Бонус товара одним числом: флаг double_prizes = 1, иначе percent/count/level_add."""
+    if tag == "double_prizes":
+        return 1.0
+    for key in ("percent", "percents", "count", "level_add"):
+        value = attrs.get(key)
+        if value not in (None, ""):
+            try:
+                return float(str(value).rstrip("f"))
+            except ValueError:
+                pass
+    return 0.0
 
 
 def main():
@@ -33,7 +50,7 @@ def main():
             continue
         prices = {p.attrib["money_location"]: int(p.attrib["price_value"])
                   for p in el.find("prices") or []}
-        bonuses = {b.tag: dict(b.attrib) for b in el if b.tag != "prices"}
+        bonuses = {b.tag: normalize_bonus(b.tag, b.attrib) for b in el if b.tag != "prices"}
         info = names.get(name, {})
         items.append({
             "name": name,
@@ -50,7 +67,7 @@ def main():
 
     data_out.mkdir(parents=True, exist_ok=True)
     (data_out / "global_shop.json").write_text(
-        json.dumps({"items": items}, ensure_ascii=False, indent=1), encoding="utf-8")
+        json.dumps({"schema_version": SCHEMA_VERSION, "items": items}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # Фон карты локаций (альфа из соседнего .gif, если есть)
     map_src = data_root / "game/global_map/a3d/global_map.webp"
@@ -58,6 +75,7 @@ def main():
         map_out = assets_out / "game/global_map"
         map_out.mkdir(parents=True, exist_ok=True)
         load(map_src).save(map_out / "global_map.webp", lossless=True)
+    refresh_manifest(assets_out.parent)
     print(f"global_shop: {len(items)} товаров, иконки {icons}")
 
 

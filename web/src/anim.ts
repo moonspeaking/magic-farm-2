@@ -1,5 +1,6 @@
 // Анимации, экспортированные tools/export_pixi.py: атлас PixiJS + метаданные сцены a3d.
-import { AnimatedSprite, Assets, Spritesheet, Texture } from "pixi.js";
+import { AnimatedSprite, Texture } from "pixi.js";
+import { loadSpritesheet } from "./assetLoader";
 
 export interface A3dMeta {
   fps: number;
@@ -17,16 +18,31 @@ export interface Anim {
 }
 
 const cache = new Map<string, Anim>();
+const loading = new Map<string, Promise<void>>();
 
-export async function loadAnims(paths: string[]): Promise<void> {
-  await Promise.all(
-    paths.map(async (path) => {
-      const sheet = await Assets.load<Spritesheet>(`assets/${path}.json`);
+async function loadAnim(path: string): Promise<void> {
+  if (cache.has(path)) return;
+  let pending = loading.get(path);
+  if (!pending) {
+    pending = (async () => {
+      const sheet = await loadSpritesheet(`assets/${path}.json`);
       const name = path.split("/").pop()!;
-      const meta = (sheet.data as unknown as { a3d: A3dMeta }).a3d;
-      cache.set(path, { textures: sheet.animations[name], meta });
-    }),
-  );
+      const raw = typeof sheet.data === "string" ? JSON.parse(sheet.data) : sheet.data;
+      const meta = raw?.a3d ?? raw?.meta?.a3d;
+      cache.set(path, { textures: sheet.animations?.[name], meta: meta as A3dMeta });
+    })().finally(() => loading.delete(path));
+    loading.set(path, pending);
+  }
+  await pending;
+}
+
+/** Загружает только недостающие анимации (идемпотентно, параллельно, без повторов). */
+export async function ensureAnims(paths: readonly string[]): Promise<void> {
+  await Promise.all([...new Set(paths)].map((path) => loadAnim(path)));
+}
+
+export function isAnimLoaded(path: string): boolean {
+  return cache.has(path);
 }
 
 export function anim(path: string): Anim {

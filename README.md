@@ -12,10 +12,12 @@
 | `tools/a3d.py` | парсер `.a3d` (`--check <папка>` читает все 595 файлов байт в байт) |
 | `tools/a3d_render.py` | рендер сцены `.a3d` в момент времени t |
 | `tools/export_pixi.py` | запекание `.a3d` в атласы PixiJS (`.webp` + `.json`) |
-| `tools/export_rules.py` | правила, цены, уровни построек и русские тексты из `xml/` → `rules.json` |
+| `tools/asset_manifest.py` | сборка `web/public/data/assets_manifest.json` (группы анимаций, иконки, precache ядра фермы); вызывается экспортёрами |
+| `tools/test_exporters.py` | тесты Python-экспортёров (`python3 -m unittest discover -s tools -p 'test_*.py'`) |
+| `tools/export_rules.py` | правила, цены, уровни построек и русские тексты из `xml/` → `rules.json` (с `schema_version`) |
 | `tools/export_ui.py` | статичная графика интерфейса (кнопки, рамки, иконки магазина) → `web/public/ui` |
 | `tools/export_hos.py` | сцены скрытых объектов HOS 1–6 и лаборатории 3-го этапа (слои, предметы, названия) → `web/public/assets/hos` |
-| `tools/export_global_shop.py` | товары, цены, иконки магазина и фон глобальной карты → `web/public/data/global_shop.json`, `web/public/assets` |
+| `tools/export_global_shop.py` | товары, цены, нормализованные бонусы (числа), иконки магазина и фон глобальной карты → `web/public/data/global_shop.json`, `web/public/assets` |
 | `tools/export_menu.py` | фон главного меню — кадр 3D-сцены `main_menu.a3d` → `web/public/ui/menu_bg.webp` |
 | `tools/bake_perch.py` | запекание флипбука «птица на насесте» (декорация `robin_relax`) в атлас PixiJS |
 | `tools/shot_server.py` | приёмник скриншотов рендера PixiJS из браузера для автопроверок → `preview/` |
@@ -36,6 +38,10 @@ python3 export_rules.py "$GAME/xml" ../web/public/data/rules.json fialka_1 fialk
 python3 export_ui.py ../extracted/data ../web/public/ui
 ```
 
+После экспорта `asset_manifest.py` автоматически пересобирает `web/public/data/assets_manifest.json`:
+экранные группы анимаций (`farm`, `helper`, `quests`, `bouquet`, `town`, `flycatcher`, `hos`, `bugs`), базовые
+картинки/иконки перков и список `precache` для ядра фермы. Ручных списков анимаций в TypeScript больше нет.
+
 Каждая анимация становится одной страницей атласа `имя.webp` и файлом `имя.json` в формате
 TexturePacker JSON Hash. `PIXI.Assets.load()` читает его как обычный Spritesheet. Сверх стандарта в JSON есть:
 - `frames[*].anchor` — начало координат сцены оригинала, поэтому спрайт встаёт в ту же точку, что в игре;
@@ -50,8 +56,25 @@ PixiJS учитывает его сам. `python3 export_pixi.py <data> <out> --
 ```bash
 cd web
 npm install
+npm test               # юнит- и интеграционные тесты (rules/save/квесты/сцены/манифест)
+npm run test:exporters # Python-тесты экспортёров (нужны Pillow и numpy)
+npm run test:e2e       # Playwright-смоук UI + офлайн-режим PWA (нужен playwright для Python)
 npm run dev            # http://localhost:5173, ?speed=10 ускоряет игровые таймеры
 ```
+
+Устройство `web/src`:
+- `main.ts` — только загрузка Pixi и главного меню/UI, тикер и debug-мост `window.__game`;
+- `session.ts` — игровой сеанс: старт фермы, переходы ферма ↔ букеты ↔ город ↔ карта ↔ магазин, запуск мини-игр и выдача наград;
+- `sceneManager.ts` — единственный владелец активного оверлея и модальной мини-игры (создание/уничтожение экранов);
+- `state.ts` — состояние `Game`; `bonuses.ts` — типизированные ключи бонусов и источники (`BonusSource`);
+- `save.ts` / `storage.ts` — версия сохранения, валидация/нормализация при загрузке, доступ к `localStorage`;
+- `rules.ts` — типы, проверка схемы и кросс-валидация ссылок `rules.json` при загрузке;
+- `assetManifest.ts` — загрузка и проверка `data/assets_manifest.json`, группы анимаций по экранам;
+- `domain/` — консолидированные расчёты и правила без PixiJS (покрыты тестами);
+- `anim.ts` / `assetLoader.ts` — ленивая загрузка анимаций (`ensureAnims`) по экранам и уникальные ключи кэша атласов;
+- экраны разделены на представление и логику: `farm.ts` + `farmShop.ts` / `farmBuildings.ts` / `farmRidges.ts` / `farmInteraction.ts`,
+  `bugs.ts` + `bugDefs.ts` / `bugView.ts`, `quests.ts` + `questDialog.ts`, `helper.ts` + `helperView.ts`,
+  `bouquet.ts` + `bouquetView.ts` / `bouquetCrates.ts`, `flycatcher.ts` + `flycatcherView.ts`, `ridge.ts` + `ridgeParts.ts`.
 
 Цикл как в оригинале: **подготовка к дню (магазин) → игровой день → итоги**. Прогресс сохраняется
 в `localStorage` (кнопка «Новая игра» сбрасывает его).
@@ -315,13 +338,17 @@ npm run dev            # http://localhost:5173, ?speed=10 ускоряет иг�
 
 ## PWA и публикация
 
-Игра — PWA: `public/manifest.webmanifest`, значки, service worker (vite-plugin-pwa) кэширует всю игру, и она
-работает без сети. Её можно установить на рабочий стол или экран «Домой» (`src/install.ts` предлагает это сам).
+Игра — PWA: `public/manifest.webmanifest`, значки, service worker (vite-plugin-pwa) кэширует оболочку,
+UI, шрифты, данные и **ядро фермы** из `assets_manifest.json` (`precache`: стартовая локация, семена, постройки,
+помощник, базовые вредители) — поэтому меню и ферма запускаются офлайн даже без первого визита на неё.
+Остальные ассеты и звук кэшируются по мере открытия экранов (runtime cache) и после этого тоже доступны без сети.
+Иконки 34 перков грузятся лениво только при открытии журнала перков (`loadPerksUi` + `loadPerkIcons`). Её можно установить на рабочий стол или экран «Домой» (`src/install.ts` предлагает это сам).
 Новая версия скачивается в фоне при запуске; если игрок между днями, страница перезагружается сразу,
 иначе новая версия включится при следующем запуске (`src/update.ts`).
 
 ```bash
 cd web && npm run build && npm run preview   # проверка собранной версии с service worker
+cd web && python3 e2e/smoke.py              # dev UI-смоук + офлайн-проверка (нужен playwright Python)
 ```
 
 При пуше в `main` GitHub Actions (`.github/workflows/pages.yml`) собирает `web/dist` и публикует на GitHub Pages.

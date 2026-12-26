@@ -1,106 +1,26 @@
 // Экран магазина букетов: заказы (4 на витрине + 3 в очереди), сборка из корзин,
 // украшения из вредителей и продажа (перетаскивание на поднос или «всё сразу»).
-import { AnimatedSprite, Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
+import { AnimatedSprite, Container, FederatedPointerEvent, Graphics, Rectangle, Sprite, Text } from "pixi.js";
 import { sprite } from "./anim";
 import { sfx } from "./sound";
 import { Game } from "./state";
-import { openQuestLog, QuestButton, Quests } from "./quests";
+import { Quests } from "./quests";
+import { openQuestLog, QuestButton } from "./questLog";
 import { Perks } from "./perks";
-import { BouquetClass, Rules, text } from "./rules";
-import { ImageButton, imageButton, icon, label, frame, style, tex, toast } from "./ui";
+import { Rules, text } from "./rules";
+import { bouquetOrderPrice } from "./domain/bouquet";
+import { sellBouquet, type BouquetSaleResult } from "./domain/bouquet";
+import { ImageButton, imageButton, icon, label, tex, toast } from "./ui";
+import { renderCrates, renderDecor } from "./bouquetCrates";
+import {
+  BASE_ORDER_SLOTS, SNAP,
+  bugHint, centerSprite, createOrderView, flowerSprite, layoutOrders, lessonStep,
+  maxFrameHeight, orderHint, productHint,
+  type BouquetDrag as Drag, type BouquetOrder as Order,
+} from "./bouquetView";
 
 const W = 1024;
 const H = 768;
-
-/** Пул заказов: только продукты с готовыми спрайтами (9 штук). */
-const ORDER_PRODUCTS = [
-  "p_fialka_1", "p_fialka_2_1", "p_fialka_3_1",
-  "p_lotos_1", "p_lotos_2_1", "p_lotos_3_1",
-  "p_orhideya_1", "p_orhideya_2_1", "p_orhideya_3_1",
-];
-
-/** Классы обычных букетов (у c2 нет вазы — заказы начинаются с c3). */
-const BASE_CLASSES = ["c3", "c4", "c5"];
-/** Таймерные букеты (timed c4/c5 в XML — заглушки со слотами 0;0). */
-const TIMED_CLASSES = ["c6", "c7"];
-/** Вазы таймерных классов (в timed_points нет animation_name). */
-const TIMED_ANIM: Record<string, string> = { c6: "buquet_special", c7: "buquet_special_1" };
-/** С 3-го дня появляются таймерные заказы (в оригинале гейтится квестами). */
-const TIMED_FROM_DAY = 3;
-const TIMED_CHANCE = 0.5;
-/** Радиус прилипания слота, мировых пикселей. */
-const SNAP = 45;
-/** Базово заказов на экране: 4 на витрине + 3 в очереди; перк «Творческая натура» добавляет. */
-const BASE_ORDER_SLOTS = 7;
-
-/** Предметы декора с готовыми спрайтами (локация 1). */
-const DECOR_LIST = [
-  "q_dye", "q_dye_2", "q_dye_3",
-  "q_butterfly_wings", "q_butterfly_wings_2", "q_butterfly_wings_3",
-  "q_mustaches", "q_mustaches_2", "q_mustaches_3",
-];
-
-/** Анимации экрана букетов (предзагрузка в main.ts). */
-export const BOUQUET_ANIMS = [
-  "game/bouquets/a3d/shop_bg",
-  ...["buquet_1", "buquet_2", "buquet_3", "buquet_special", "buquet_special_1"].map((n) => `bouquets_shop/bouquets_a3d/${n}`),
-  "bouquets_shop/stopwatch/stopwatch",
-  ...ORDER_PRODUCTS.map((p) => `products_a3d/${p}/${p}`),
-  ...DECOR_LIST.map((n) => `bug_items_a3d/${n}`),
-];
-
-/** Размер текущего кадра в сценных пикселях (pixi сам делит кадры на meta.scale атласа). */
-function frameSize(s: AnimatedSprite, i: number) {
-  const t = s.textures[i] as Texture;
-  return t.trim ? [t.trim.width, t.trim.height] : [t.frame.width, t.frame.height];
-}
-
-function maxFrameHeight(s: AnimatedSprite) {
-  let h = 1;
-  for (let i = 0; i < s.totalFrames; i++) h = Math.max(h, frameSize(s, i)[1]);
-  return h;
-}
-
-/** Обёртка со спрайтом по центру: у атласов якорь задан началом сцены, а не центром. */
-function centerSprite(s: AnimatedSprite) {
-  const t = s.texture;
-  const trim = t.trim ?? { x: 0, y: 0, width: t.orig.width, height: t.orig.height };
-  s.position.set(s.anchor.x * t.orig.width - trim.x - trim.width / 2, s.anchor.y * t.orig.height - trim.y - trim.height / 2);
-  const c = new Container();
-  c.addChild(s);
-  return c;
-}
-
-interface Order {
-  key: string;
-  cls: BouquetClass;
-  timed: boolean;
-  /** Полное время таймера, с (0 — обычный заказ). */
-  total: number;
-  timeLeft: number;
-  /** Таймер тикает, только когда заказ стоит на витрине (не в очереди). */
-  started: boolean;
-  flowers: (string | null)[];
-  flowerViews: (AnimatedSprite | null)[];
-  bug: string | null;
-  bugView: AnimatedSprite | null;
-  view: Container;
-  art: Container;
-  priceLabel: Text;
-  timerLabel: Text | null;
-}
-
-interface Drag {
-  kind: "flower" | "bug" | "order";
-  name: string;
-  sprite: Container;
-  /** Спрайт внутри обёртки (переставляется в слот букета). */
-  inner?: AnimatedSprite;
-  /** Откуда снят цветок/украшение (для возврата на место). */
-  from: { order: Order; slot: number } | null;
-  offset: [number, number];
-  order?: Order;
-}
 
 /** Экран магазина букетов. */
 export class BouquetScreen extends Container {
@@ -206,57 +126,14 @@ export class BouquetScreen extends Container {
 
   /** Новый заказ: обычный (c3…c5) или таймерный (c6/c7, с 3-го дня). */
   private spawnOrder() {
-    const b = this.rules.bouquets;
-    const timed = this.game.day >= TIMED_FROM_DAY && Math.random() < TIMED_CHANCE;
-    const key = timed
-      ? TIMED_CLASSES[Math.floor(Math.random() * TIMED_CLASSES.length)]
-      : BASE_CLASSES[Math.floor(Math.random() * BASE_CLASSES.length)];
-    const cls = timed ? b.timed_points[key] : b.points[key];
-    // допущение: min/max_time_for_one заданы в минутах (3…4 минуты)
-    // товар «Хронометр»: таймерные букеты живут на 25% дольше
-    const total = timed
-      ? (b.timed.min_time_for_one + Math.random() * (b.timed.max_time_for_one - b.timed.min_time_for_one)) * 60
-        * (1 + (this.game.bonus("percent_add_time_to_timed_bouquet") || 0))
-      : 0;
-    const view = new Container();
-    const art = new Container();
-    art.scale.set(cls.zoom);
-    view.addChild(art);
-    const animName = cls.animation_name ?? TIMED_ANIM[key] ?? "buquet_1";
-    const vase = sprite(`bouquets_shop/bouquets_a3d/${animName}`);
-    vase.eventMode = "static";
-    vase.cursor = "pointer";
-    art.addChild(vase);
-    const priceLabel = label("", 20);
-    priceLabel.anchor.set(0.5, 0);
-    priceLabel.position.set(102, 246);
-    priceLabel.visible = false;
-    art.addChild(priceLabel);
-    let timerLabel: Text | null = null;
-    if (timed) {
-      const sw = sprite("bouquets_shop/stopwatch/stopwatch", { play: false, loop: false });
-      sw.anchor.set(0.5);
-      sw.scale.set(0.7);
-      sw.position.set(102, 22);
-      art.addChild(sw);
-      timerLabel = label("", 17);
-      timerLabel.anchor.set(0.5, 0);
-      timerLabel.position.set(102, 48);
-      art.addChild(timerLabel);
-    }
-    const order: Order = {
-      key, cls, timed, total, timeLeft: total, started: false,
-      flowers: cls.slots.map(() => null),
-      flowerViews: cls.slots.map(() => null),
-      bug: null, bugView: null,
-      view, art, priceLabel, timerLabel,
-    };
-    vase.on("pointerdown", (e) => this.startOrderDrag(order, e.global));
-    vase.on("pointerover", () => this.showOrderHint(order));
-    vase.on("pointerout", () => this.showHint(null));
+    const order = createOrderView(this.rules, this.game, {
+      onDragStart: (o, global) => this.startOrderDrag(o, global),
+      onHint: (o) => this.showOrderHint(o),
+      onHintOut: () => this.showHint(null),
+    });
     this.orders.push(order);
-    this.orderLayer.addChild(view);
-    if (timed && !this.game.timedTutorial) {
+    this.orderLayer.addChild(order.view);
+    if (order.timed && !this.game.timedTutorial) {
       this.game.timedTutorial = true;
       this.game.changed();
       this.say([text(this.rules.texts.tutorials.timed_bouquet_tutorial)]);
@@ -265,16 +142,7 @@ export class BouquetScreen extends Container {
 
   /** Раскладка заказов по слотам витрины и очереди; таймер запускается на витрине. */
   private layout() {
-    const L = this.rules.bouquets.layout;
-    this.orders.forEach((o, i) => {
-      const q = i - L.orders.length;
-      // Дополнительные заказы от перка creativity не помещаются в исходные
-      // три слота очереди — ставим их левее, чуть меньше, та же колонка.
-      const r = q < 0 ? L.orders[i] : L.queue[q % L.queue.length];
-      o.view.position.set(r.position[0] - (q >= L.queue.length ? 70 : 0), r.position[1]);
-      o.view.scale.set(q >= L.queue.length ? 0.8 : 1);
-      if (o.timed && !o.started && i < L.orders.length) o.started = true;
-    });
+    layoutOrders(this.orders, this.rules.bouquets.layout);
   }
 
   /** Ближайший свободный слот цветов под точкой. */
@@ -305,21 +173,17 @@ export class BouquetScreen extends Container {
 
   /** Цена букета: цветы × класс × бонус времени × бонус экрана + украшение. */
   private orderPrice(o: Order) {
-    const b = this.rules.bouquets;
-    let sum = 0;
-    for (const f of o.flowers) if (f) sum += this.rules.products[f]?.price ?? 0;
-    sum *= o.cls.price_k;
-    if (o.timed && o.total > 0) sum *= 0.5 + (0.5 * Math.max(0, o.timeLeft)) / o.total;
-    sum *= 1 + b.screen.bouquets_bonus;
-    if (o.bug) {
-      const def = b.dropped_bug_items.find((d) => d.name === o.bug);
-      if (def) {
-        let add = def.price;
-        for (const bon of def.bonuses) if (bon.type === "money") add = add * bon.multiply + bon.add;
-        sum += add;
-      }
-    }
-    return Math.round(sum);
+    return bouquetOrderPrice(
+      {
+        flowers: o.flowers,
+        priceK: o.cls.price_k,
+        timed: o.timed,
+        total: o.total,
+        timeLeft: o.timeLeft,
+        bug: o.bug,
+      },
+      this.rules,
+    );
   }
 
   private updatePrice(o: Order) {
@@ -367,35 +231,22 @@ export class BouquetScreen extends Container {
 
   /** Продажа букета: цветы уходят из корзины, украшение тратится. */
   private sellOrder(o: Order) {
-    let gold = this.orderPrice(o);
-    // перк «Повозка» / «Торговец»: шанс продать букет вдвое дороже и +% к выручке
-    const doubleChance = this.game.bonus("percent_chance_sell_bouquet_2_price");
-    const doubled = doubleChance > 0 && Math.random() < doubleChance;
-    if (doubled) gold *= 2;
-    gold = Math.round(gold * (1 + this.game.bonus("add_trade_bonus_per")));
-    // трофей «Искусный торговец» и статуэтка: +% к цене букетов
-    gold = Math.round(gold * (1 + this.game.bonus("percent_add_price_to_sell_bouquet")));
-    // «Волшебная книга»: часть выручки идёт Experience
-    const book = this.game.bonus("percent_money_to_exp_on_sell_bouquet");
-    if (book > 0) this.perks?.addExp(Math.round(gold * book));
-    const counts = new Map<string, number>();
-    for (const f of o.flowers) if (f) counts.set(f, (counts.get(f) ?? 0) + 1);
-    for (const [name, n] of counts) {
-      this.game.unreserve(name, n);
-      this.game.takeBasket(name, n);
-    }
-    if (o.bug) {
-      const left = (this.game.bugItems[o.bug] ?? 0) - 1;
-      if (left > 0) this.game.bugItems[o.bug] = left;
-      else delete this.game.bugItems[o.bug];
-    }
-    this.game.gold += gold;
-    this.game.addSoldFlowers(o.flowers.filter((f): f is string => !!f).length, this.rules.bouquets.auto_bouquet_levels);
-    this.game.addSoldBouquet();
-    this.perks?.sellGain([...counts.entries()]);
+    const sale: BouquetSaleResult = sellBouquet(
+      this.game,
+      this.perks,
+      {
+        flowers: o.flowers,
+        priceK: o.cls.price_k,
+        timed: o.timed,
+        total: o.total,
+        timeLeft: o.timeLeft,
+        bug: o.bug,
+      },
+      this.rules,
+    );
     sfx.play("bouquetSubmited");
     sfx.play("money");
-    toast(this, doubled ? `×2! +${gold}` : `+${gold}`, 300);
+    toast(this, sale.doubled ? `×2! +${sale.gold}` : `+${sale.gold}`, 300);
     this.removeOrder(o);
     this.refresh();
   }
@@ -423,69 +274,21 @@ export class BouquetScreen extends Container {
 
   // ================================================================ корзины и декор
 
-  private flowerSprite(name: string, height: number) {
-    const s = sprite(`products_a3d/${name}/${name}`);
-    s.scale.set(height / maxFrameHeight(s));
-    return s;
-  }
-
   private refreshCrates() {
-    this.crateLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
-    // до 4 видов с наличием, по убыванию остатка
-    const kinds = ORDER_PRODUCTS
-      .map((p) => ({ p, n: this.game.available(p) }))
-      .filter((x) => x.n > 0)
-      .sort((a, b) => b.n - a.n)
-      .slice(0, 4);
-    kinds.forEach((k, i) => {
-      const box = this.rules.bouquets.boxes[i];
-      const c = new Container();
-      c.position.set(box.position[0], box.position[1]);
-      c.eventMode = "static";
-      c.cursor = "pointer";
-      const s = this.flowerSprite(k.p, Math.min(120, this.rules.products[k.p].height));
-      const w = centerSprite(s);
-      w.position.set(box.dimensions[0] / 2, box.dimensions[1] / 2);
-      const count = label(String(k.n), 24);
-      count.anchor.set(1, 1);
-      count.position.set(box.dimensions[0] - 10, box.dimensions[1] - 8);
-      c.addChild(w, count);
-      c.on("pointerdown", (e) => this.startFlowerDrag(k.p, e.global));
-      c.on("pointerover", () => this.showProductHint(k.p));
-      c.on("pointerout", () => this.showHint(null));
-      this.crateLayer.addChild(c);
+    renderCrates(this.crateLayer, this.rules, this.game, {
+      onDown: (name, global) => this.startFlowerDrag(name, global),
+      onHover: (name) => this.showProductHint(name),
+      onOut: () => this.showHint(null),
     });
   }
 
   private refreshDecor() {
-    this.decorLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const items = DECOR_LIST.filter((n) => (this.game.bugItems[n] ?? 0) > 0);
-    const L = this.rules.bouquets.layout;
-    const cell = 80;
-    items.slice(0, 8).forEach((name, i) => {
-      const c = new Container();
-      c.position.set(L.items_info_control.position[0] + 12 + i * cell, L.items_info_control.position[1] + 10);
-      c.eventMode = "static";
-      c.cursor = "pointer";
-      const s = sprite(`bug_items_a3d/${name}`);
-      s.scale.set(Math.min(1.2, 64 / maxFrameHeight(s)));
-      const w = centerSprite(s);
-      w.position.set(cell / 2, 34);
-      const count = label(String(this.game.bugItems[name]), 18);
-      count.anchor.set(1, 1);
-      count.position.set(cell - 6, 62);
-      c.addChild(w, count);
-      c.on("pointerdown", (e) => this.startBugDrag(name, e.global));
-      c.on("pointerover", () => this.showBugHint(name));
-      c.on("pointerout", () => this.showHint(null));
-      this.decorLayer.addChild(c);
+    renderDecor(this.decorLayer, this.rules, this.game, {
+      onDown: (name, global) => this.startBugDrag(name, global),
+      onHover: (name) => this.showBugHint(name),
+      onOut: () => this.showHint(null),
+      onTutorial: (steps) => this.say(steps),
     });
-    if (items.length && !this.game.decorTutorial) {
-      this.game.decorTutorial = true;
-      this.game.changed();
-      const t = this.rules.texts.tutorials;
-      this.say([text(t.sell_dropped_bug_items_tutorial), text(t.sell_dropped_bug_items_tutorial_1)]);
-    }
   }
 
   private refresh() {
@@ -530,7 +333,7 @@ export class BouquetScreen extends Container {
 
   private startFlowerDrag(name: string, global: { x: number; y: number }) {
     if (this.drag || this.game.available(name) <= 0) return;
-    const inner = this.flowerSprite(name, Math.min(120, this.rules.products[name].height));
+    const inner = flowerSprite(name, Math.min(120, this.rules.products[name].height));
     const s = centerSprite(inner);
     s.alpha = 0.9;
     this.startDrag({ kind: "flower", name, sprite: s, inner, from: null, offset: [0, 0] }, global);
@@ -637,24 +440,15 @@ export class BouquetScreen extends Container {
   }
 
   private showProductHint(name: string) {
-    const p = this.rules.products[name];
-    this.showHint(`${this.rules.texts.names[name] ?? name}\nЦена: ${p?.price ?? 0}`);
+    this.showHint(productHint(this.rules, name));
   }
 
   private showBugHint(name: string) {
-    const def = this.rules.bouquets.dropped_bug_items.find((d) => d.name === name);
-    const nm = this.rules.texts.bug_item_names[name] ?? name;
-    const desc = this.rules.texts.bug_item_descs[name] ?? "";
-    this.showHint(`${nm}\n${desc}\nЦена: ${def?.price ?? 0}`);
+    this.showHint(bugHint(this.rules, name));
   }
 
   private showOrderHint(o: Order) {
-    const names = this.rules.texts.names;
-    const parts = o.flowers.filter((f): f is string => !!f).map((f) => names[f] ?? f);
-    const lines = [`Букет (${o.flowers.filter(Boolean).length}/${o.cls.slots.length})`];
-    if (o.timed) lines.push(`Осталось: ${Math.max(0, Math.ceil(o.timeLeft))} с`);
-    if (parts.length) lines.push(parts.join(", "));
-    this.showHint(lines.join("\n"));
+    this.showHint(orderHint(o, this.rules));
   }
 
   /** Обучение экрана — один раз (флаг в сохранении). */
@@ -677,26 +471,6 @@ export class BouquetScreen extends Container {
   }
 
   private lessonStep(s: string) {
-    return new Promise<void>((resolve) => {
-      const layer = new Container();
-      const shade = new Graphics().rect(0, 0, W, H).fill({ color: 0x000000, alpha: 0.45 });
-      shade.eventMode = "static";
-      const box = new Container();
-      const bg = frame("frame_green", 620, 190);
-      bg.position.set(-310, -95);
-      const body = new Text({ text: s, style: style(20, { wordWrap: true, wordWrapWidth: 540, align: "center", lineHeight: 26 }) });
-      body.anchor.set(0.5);
-      body.y = -18;
-      const finish = () => {
-        layer.destroy({ children: true });
-        resolve();
-      };
-      const btn = imageButton("medium", "Дальше", finish, 22);
-      btn.position.set(0, 56);
-      box.addChild(bg, body, btn);
-      box.position.set(W / 2, H / 2 - 60);
-      layer.addChild(shade, box);
-      this.addChild(layer);
-    });
+    return lessonStep(this, s);
   }
 }

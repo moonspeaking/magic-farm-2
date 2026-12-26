@@ -4,16 +4,13 @@ import { Assets, Container, Rectangle, Sprite, Text } from "pixi.js";
 import { sprite } from "./anim";
 import { sfx } from "./sound";
 import { Game } from "./state";
-import { NPC_NAMES, Quests, TOWN_NPC_ANIMS } from "./quests";
+import { NPC_NAMES, Quests } from "./quests";
 import { Perks } from "./perks";
 import { Rules, text } from "./rules";
 import { dialog, icon, imageButton, label, price, tex, toast } from "./ui";
 
 const W = 1024;
 const H = 768;
-
-/** Анимации экрана города (предзагрузка в main.ts). */
-export const TOWN_ANIMS = ["game/towns/a3d/location_1/location_1", ...TOWN_NPC_ANIMS];
 
 /** Экран города. */
 export class TownScreen extends Container {
@@ -27,11 +24,13 @@ export class TownScreen extends Container {
     private readonly hooks: { onFarm: () => void; onMap?: () => void },
     private readonly quests?: Quests,
     private readonly perks?: Perks,
+    location: number = 1,
   ) {
     super();
     this.eventMode = "static";
     this.hitArea = new Rectangle(0, 0, W, H);
-    this.addChild(sprite("game/towns/a3d/location_1/location_1", { loop: false }));
+    const townLoc = location >= 2 ? 1 : location;
+    this.addChild(sprite(`game/towns/a3d/location_${townLoc}/location_${townLoc}`, { loop: false }));
 
     // деньги — как на ферме
     const holder = new Sprite(tex("money_holder"));
