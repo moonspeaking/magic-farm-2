@@ -149,7 +149,6 @@ export function applyQuestStateAction(
     case "show":
     case "hide":
     case "start_talk":
-    case "enable_farm":
       return true;
 
     case "start_script_func":
@@ -191,7 +190,9 @@ export function applyQuestStateAction(
       return true;
 
     default:
-      return true;
+      // Не наше действие (диалоги, завершение задач, мини-игры и т. п.) —
+      // передаём его в questActionEffect(), иначе эффекты никогда не выполнятся.
+      return false;
   }
 }
 
