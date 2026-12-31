@@ -1,6 +1,7 @@
 // Magic Farm 2 на PixiJS: точка входа. Меню, ферма и переходы экранов — в GameSession.
 import { Application, Container, Graphics } from "pixi.js";
 import { loadAssetManifest } from "./assetManifest";
+import { initBugDefs, setAvailableBugAnims } from "./bugDefs";
 import { loadGlobalShop } from "./global_map";
 import { loadHelperIcons } from "./helper";
 import { loadMenu } from "./menu";
@@ -24,7 +25,9 @@ async function main() {
   document.getElementById("game")!.appendChild(app.canvas);
 
   const rules = await loadRules();
-  await loadAssetManifest();
+  const manifest = await loadAssetManifest();
+  setAvailableBugAnims(manifest.anims.bugs);
+  initBugDefs(rules);
   // Заставка и главное меню: грузим только их (ассеты экранов — лениво при открытии).
   await Promise.all([loadGlobalShop(), loadUi(), loadMenu(), sfx.load(), loadHelperIcons(), loadQuestUi(), loadPerksUi()]);
   document.getElementById("loading")!.remove();

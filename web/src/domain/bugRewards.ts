@@ -25,7 +25,8 @@ export function rollBugDrops(
   const mainItems: string[] = [];
   if (def.item) {
     const extraRoll = rng() < game.bonus("add_bug_items_per") + game.bonus("percent_bug_items_add");
-    const count = (extraRoll ? 2 : 1) * (game.bonus("double_prizes") > 0 ? 2 : 1);
+    const questEnabled = Number(game.flags[`bug_item_${def.item}`] ?? 0) > 0;
+    const count = (extraRoll ? 2 : 1) * (game.bonus("double_prizes") > 0 ? 2 : 1) + (questEnabled ? 1 : 0);
     for (let i = 0; i < count; i++) mainItems.push(def.item);
   }
 
@@ -62,8 +63,38 @@ export function applyBugPrizePickup(game: Game, kind: BugPrizeKind, value: numbe
   game.changed();
 }
 
-export function applyBugKillReward(game: Game, defExp: number): void {
+export type BugKillSource = "hero" | "peck" | "fire" | "other";
+
+/**
+ * Награда за убитого вредителя по 5347F0/4BBC70/4B9EB0:
+ * - клюв Робина (helperFlag=1): опыт Робина с шансом percent_chance_multiple_exp_helper;
+ *   при 533750 (life <= 0 и не проигрывается reincorn/dead-анимация) 4BBC70
+ *   начисляет ещё такой же опыт;
+ * - огонь (helperFlag=0 в 5347F0): базовый опыт героя с шансом
+ *   percent_chance_multiple_exp_hero, а 4B9EB0 при 533750 добавляет ещё опыт героя
+ *   напрямую через 456340 без шанса удвоения;
+ * - герой/прочее: прежний опыт героя с шансом.
+ *
+ * 533750 не читает XML-атрибут `reincorn`, а проверяет флаги активных анимаций;
+ * при смертельном ударе они ещё не запущены, поэтому extraExp по умолчанию true.
+ */
+export function applyBugKillReward(
+  game: Game,
+  defExp: number,
+  source: BugKillSource = "hero",
+  extraExp = true,
+): void {
   game.bugsKilled += 1;
+  if (source === "peck") {
+    game.grantBugExp(defExp, { helper: true });
+    if (extraExp) game.grantBugExp(defExp, { helper: true });
+    return;
+  }
+  if (source === "fire") {
+    game.grantBugExp(defExp, { helper: false });
+    if (extraExp) game.grantBugExp(defExp, { helper: false, doubleChance: false });
+    return;
+  }
   game.grantBugExp(defExp);
 }
 
@@ -75,6 +106,7 @@ export function rollBugPrizes(
   game: Game,
   prizeK: number,
   rng: () => number = Math.random,
+  extraCount = 0,
 ): BugPrize[] {
   const chance = 0.35 * prizeK + game.bonus("add_prizes_chance_per");
   if (rng() >= chance) return [];
@@ -97,7 +129,7 @@ export function rollBugPrizes(
     1,
     Math.round(5 * 2 ** tier * (1 + game.bonus("add_prizes_bonus_per") + game.bonus("percent_chance_prizes_add"))),
   );
-  const count = game.bonus("double_prizes") > 0 ? 2 : 1;
+  const count = (game.bonus("double_prizes") > 0 ? 2 : 1) + Math.max(0, extraCount);
 
   return Array.from({ length: count }, () => ({ kind, value }));
 }

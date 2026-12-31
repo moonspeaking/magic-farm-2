@@ -7,6 +7,8 @@ describe("sellBouquet", () => {
       basket: new Map([["fialka", 2]]),
       bugItems: { q_dye: 1 },
       gold: 0,
+      flags: {},
+      location: 1,
       unreserve: vi.fn(),
       takeBasket: vi.fn((name: string, amount: number) => {
         const left = (game.basket.get(name) ?? 0) - amount;
@@ -83,5 +85,26 @@ describe("sellBouquet", () => {
     expect(result.doubled).toBe(true);
     expect(result.bookExp).toBe(10); // Math.round(101 * 0.1)
     expect(perks.addExp).toHaveBeenCalledWith(10);
+  });
+
+  it("принимает букеты бесплатно только в заданной локации и учитывает продажу", () => {
+    const game = makeGame();
+    game.location = 2;
+    game.flags["location_2:no_price_bouquets_mode"] = true;
+    const perks = { addExp: vi.fn(), sellGain: vi.fn() } as any;
+    const order = { flowers: ["fialka", "fialka"], priceK: 2, timed: false, total: 0, timeLeft: 0, bug: "q_dye" };
+    game.bonus = () => 1;
+
+    const result = sellBouquet(game, perks, order, rules, () => 0);
+    expect(result).toMatchObject({ gold: 0, doubled: false, bookExp: 0, counts: { fialka: 2 } });
+    expect(game.gold).toBe(0);
+    expect(game.addSoldBouquet).toHaveBeenCalledOnce();
+    expect(game.basket.size).toBe(0);
+    expect(game.bugItems).toEqual({});
+    expect(perks.sellGain).toHaveBeenCalledWith([["fialka", 2]]);
+
+    const otherLocation = makeGame();
+    otherLocation.flags["location_2:no_price_bouquets_mode"] = true;
+    expect(sellBouquet(otherLocation, undefined, order, rules).gold).toBeGreaterThan(0);
   });
 });

@@ -8,13 +8,13 @@ import { Quests } from "./quests";
 import { openQuestLog, QuestButton } from "./questLog";
 import { Perks } from "./perks";
 import { Rules, text } from "./rules";
-import { bouquetOrderPrice } from "./domain/bouquet";
+import { bouquetOrderPrice, bouquetSlotCount, freeBouquetsMode } from "./domain/bouquet";
 import { sellBouquet, type BouquetSaleResult } from "./domain/bouquet";
 import { ImageButton, imageButton, icon, label, tex, toast } from "./ui";
 import { renderCrates, renderDecor } from "./bouquetCrates";
 import {
-  BASE_ORDER_SLOTS, SNAP,
-  bugHint, centerSprite, createOrderView, flowerSprite, layoutOrders, lessonStep,
+  SNAP, ORDER_PRODUCTS,
+  bugHint, centerSprite, createOrderView, flowerSprite, layoutOrders,
   maxFrameHeight, orderHint, productHint,
   type BouquetDrag as Drag, type BouquetOrder as Order,
 } from "./bouquetView";
@@ -35,7 +35,7 @@ export class BouquetScreen extends Container {
   private readonly sellAllBtn: ImageButton;
   private readonly exitBtn: ImageButton;
   private drag: Drag | null = null;
-  private lessonQueue: Promise<void> = Promise.resolve();
+  private highlightName: string | null = null;
 
   constructor(private readonly rules: Rules, private readonly game: Game, private readonly onTown: () => void, private readonly quests?: Quests, private readonly perks?: Perks) {
     super();
@@ -79,7 +79,7 @@ export class BouquetScreen extends Container {
     // кнопка квестов (в оригинале — 59;91 102×92, слева под деньгами;
     // a3d-элемент ставится в левый верхний угол своего прямоугольника)
     if (this.quests) {
-      const btn = new QuestButton(this.quests, () => openQuestLog(this, this.quests!, this.rules));
+      const btn = new QuestButton(this.quests, () => openQuestLog(this, this.quests!));
       btn.position.set(59, 91);
       this.addChild(btn);
     }
@@ -87,7 +87,6 @@ export class BouquetScreen extends Container {
     while (this.orders.length < this.slotCount) this.spawnOrder();
     this.layout();
     this.refresh();
-    void this.tutorial();
   }
 
   /** При уходе с экрана букеты распадаются: цветы и украшения возвращаются в корзину. */
@@ -105,6 +104,7 @@ export class BouquetScreen extends Container {
   }
 
   update(dt: number) {
+    if (!this.drag) this.syncOrders();
     for (const o of this.orders) {
       if (!o.timed || !o.started || this.drag?.order === o) continue;
       o.timeLeft -= dt;
@@ -121,7 +121,7 @@ export class BouquetScreen extends Container {
 
   /** Сколько заказов одновременно: перк creativity даёт +1 за уровень. */
   private get slotCount() {
-    return BASE_ORDER_SLOTS + Math.round(this.game.bonus("add_count_bouquets"));
+    return bouquetSlotCount(this.game);
   }
 
   /** Новый заказ: обычный (c3…c5) или таймерный (c6/c7, с 3-го дня). */
@@ -133,11 +133,6 @@ export class BouquetScreen extends Container {
     });
     this.orders.push(order);
     this.orderLayer.addChild(order.view);
-    if (order.timed && !this.game.timedTutorial) {
-      this.game.timedTutorial = true;
-      this.game.changed();
-      this.say([text(this.rules.texts.tutorials.timed_bouquet_tutorial)]);
-    }
   }
 
   /** Раскладка заказов по слотам витрины и очереди; таймер запускается на витрине. */
@@ -183,6 +178,7 @@ export class BouquetScreen extends Container {
         bug: o.bug,
       },
       this.rules,
+      freeBouquetsMode(this.game),
     );
   }
 
@@ -200,6 +196,15 @@ export class BouquetScreen extends Container {
     s.cursor = "pointer";
     s.removeAllListeners("pointerdown");
     s.on("pointerdown", (e) => this.startSlotDrag(o, slot, e.global));
+    // авто-букет 1-го уровня: наведение на цветок в букете подсвечивает этот вид в корзинах
+    s.on("pointerover", () => {
+      this.showProductHint(name);
+      if (this.game.autoBouquet >= 1) this.highlightProduct(name);
+    });
+    s.on("pointerout", () => {
+      this.showHint(null);
+      if (this.game.autoBouquet >= 1) this.highlightProduct(null);
+    });
     s.position.set(o.cls.slots[slot][0], o.cls.slots[slot][1]);
     o.art.addChild(s);
     this.updatePrice(o);
@@ -225,8 +230,17 @@ export class BouquetScreen extends Container {
   /** Добавить заказы под выросший уровень перка creativity (или после продажи). */
   syncOrders() {
     const had = this.orders.length;
+    while (this.orders.length > this.slotCount) {
+      const order = this.orders.pop()!;
+      for (const flower of order.flowers) if (flower) this.game.unreserve(flower);
+      if (order.bug) this.game.bugItems[order.bug] = (this.game.bugItems[order.bug] ?? 0) + 1;
+      order.view.destroy({ children: true });
+    }
     while (this.orders.length < this.slotCount) this.spawnOrder();
-    if (this.orders.length !== had) this.layout();
+    if (this.orders.length !== had) {
+      this.layout();
+      this.refresh();
+    }
   }
 
   /** Продажа букета: цветы уходят из корзины, украшение тратится. */
@@ -245,8 +259,8 @@ export class BouquetScreen extends Container {
       this.rules,
     );
     sfx.play("bouquetSubmited");
-    sfx.play("money");
-    toast(this, sale.doubled ? `×2! +${sale.gold}` : `+${sale.gold}`, 300);
+    if (sale.gold > 0) sfx.play("money");
+    toast(this, sale.gold === 0 ? "Букет сдан бесплатно" : sale.doubled ? `×2! +${sale.gold}` : `+${sale.gold}`, 300);
     this.removeOrder(o);
     this.refresh();
   }
@@ -274,11 +288,19 @@ export class BouquetScreen extends Container {
 
   // ================================================================ корзины и декор
 
+  /** Авто-букет 1-го уровня: подсветка вида цветка в корзинах. */
+  private highlightProduct(name: string | null) {
+    if (this.highlightName === name) return;
+    this.highlightName = name;
+    this.refreshCrates();
+  }
+
   private refreshCrates() {
     renderCrates(this.crateLayer, this.rules, this.game, {
       onDown: (name, global) => this.startFlowerDrag(name, global),
       onHover: (name) => this.showProductHint(name),
       onOut: () => this.showHint(null),
+      highlight: this.highlightName,
     });
   }
 
@@ -287,7 +309,6 @@ export class BouquetScreen extends Container {
       onDown: (name, global) => this.startBugDrag(name, global),
       onHover: (name) => this.showBugHint(name),
       onOut: () => this.showHint(null),
-      onTutorial: (steps) => this.say(steps),
     });
   }
 
@@ -301,6 +322,8 @@ export class BouquetScreen extends Container {
 
   private startDrag(d: Drag, global: { x: number; y: number }) {
     this.drag = d;
+    d.start = { x: global.x, y: global.y };
+    d.moved = false;
     if (d.kind !== "order") this.dragLayer.addChild(d.sprite);
     d.sprite.position.set(global.x - d.offset[0], global.y - d.offset[1]);
     this.zoneRing.visible = true;
@@ -312,6 +335,7 @@ export class BouquetScreen extends Container {
   private onDragMove = (e: FederatedPointerEvent) => {
     const d = this.drag;
     if (!d) return;
+    if (d.start && Math.hypot(e.global.x - d.start.x, e.global.y - d.start.y) > 6) d.moved = true;
     d.sprite.position.set(e.global.x - d.offset[0], e.global.y - d.offset[1]);
     const p = this.toLocal(e.global);
     const z = this.rules.bouquets.layout.sell_zone;
@@ -418,6 +442,12 @@ export class BouquetScreen extends Container {
   private dropOrder(d: Drag, global: { x: number; y: number }) {
     const o = d.order!;
     o.view.scale.set(1);
+    // авто-букет 2/3 уровня: короткий клик по букету без перетаскивания
+    if (!d.moved && this.game.autoBouquet >= 2) {
+      this.layout();
+      this.autoFillOrder(o, global);
+      return;
+    }
     const p = this.toLocal(global);
     const z = this.rules.bouquets.layout.sell_zone;
     if (Math.hypot(p.x - z.position[0], p.y - z.position[1]) < z.radius + 20) {
@@ -431,6 +461,39 @@ export class BouquetScreen extends Container {
     } else {
       this.layout();
     }
+  }
+
+  /** Авто-букет: 2 ур. — клик по пустому слоту, 3 ур. — клик по букету собирает его целиком. */
+  private autoFillOrder(o: Order, global: { x: number; y: number }) {
+    const empty = o.flowers.map((f, i) => (f ? -1 : i)).filter((i) => i >= 0);
+    if (empty.length === 0) return;
+    let slots = empty;
+    if (this.game.autoBouquet < 3) {
+      const local = o.art.toLocal(global);
+      let best = -1;
+      let bestD = SNAP * 1.4;
+      for (const i of empty) {
+        const [sx, sy] = o.cls.slots[i];
+        const dd = Math.hypot(local.x - sx, local.y - sy) * o.cls.zoom;
+        if (dd < bestD) { best = i; bestD = dd; }
+      }
+      if (best < 0) return;
+      slots = [best];
+    }
+    let placed = false;
+    for (const slot of slots) {
+      const name = ORDER_PRODUCTS.find((p) => this.game.available(p) > 0);
+      if (!name) break;
+      const inner = flowerSprite(name, Math.min(120, this.rules.products[name].height));
+      this.game.reserve(name);
+      this.placeFlower(o, slot, name, inner);
+      placed = true;
+    }
+    if (!placed) {
+      sfx.play("hint");
+      return;
+    }
+    this.refresh();
   }
 
   // ================================================================ подсказки и обучение
@@ -448,29 +511,7 @@ export class BouquetScreen extends Container {
   }
 
   private showOrderHint(o: Order) {
-    this.showHint(orderHint(o, this.rules));
-  }
-
-  /** Обучение экрана — один раз (флаг в сохранении). */
-  private async tutorial() {
-    if (!this.game.bouquetTutorial) {
-      const t = this.rules.texts.tutorials;
-      await this.lesson([text(t.sell_bouquets_tutorial), text(t.sell_bouquets_tutorial_1)]);
-      this.game.bouquetTutorial = true;
-      this.game.changed();
-    }
-  }
-
-  /** Уроки не перекрываются: выстраиваются в очередь. */
-  private say(steps: string[]) {
-    this.lessonQueue = this.lessonQueue.then(() => this.lesson(steps));
-  }
-
-  private async lesson(steps: string[]) {
-    for (const s of steps) await this.lessonStep(s);
-  }
-
-  private lessonStep(s: string) {
-    return lessonStep(this, s);
+    const hint = orderHint(o, this.rules);
+    this.showHint(freeBouquetsMode(this.game) ? `${hint}\n${this.rules.texts.bouquet_hint}` : hint);
   }
 }

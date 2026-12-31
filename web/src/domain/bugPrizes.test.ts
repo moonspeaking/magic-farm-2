@@ -31,3 +31,30 @@ describe("applyBugKillReward", () => {
     expect(game.grantBugExp).toHaveBeenCalledWith(3);
   });
 });
+
+describe("опыт за убийство по источнику (5347F0/4BBC70/4B9EB0)", () => {
+  it("клюв Робина: опыт Робина с шансом helper дважды для обычного жука", async () => {
+    const { applyBugKillReward } = await import("./bugRewards");
+    const game = { bugsKilled: 0, grantBugExp: vi.fn() } as any;
+    applyBugKillReward(game, 8, "peck");
+    expect(game.bugsKilled).toBe(1);
+    expect(game.grantBugExp.mock.calls).toEqual([[8, { helper: true }], [8, { helper: true }]]);
+  });
+
+  it("огонь Робина: базовый опыт героя с шансом + прямой опыт героя без шанса", async () => {
+    const { applyBugKillReward } = await import("./bugRewards");
+    const game = { bugsKilled: 0, grantBugExp: vi.fn() } as any;
+    applyBugKillReward(game, 8, "fire");
+    expect(game.grantBugExp.mock.calls).toEqual([
+      [8, { helper: false }],
+      [8, { helper: false, doubleChance: false }],
+    ]);
+  });
+
+  it("без дополнительного блока (533750 = false) опыт выдаётся один раз", async () => {
+    const { applyBugKillReward } = await import("./bugRewards");
+    const game = { bugsKilled: 0, grantBugExp: vi.fn() } as any;
+    applyBugKillReward(game, 8, "fire", false);
+    expect(game.grantBugExp.mock.calls).toEqual([[8, { helper: false }]]);
+  });
+});

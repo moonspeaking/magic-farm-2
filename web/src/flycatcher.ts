@@ -23,7 +23,6 @@ import { FlycatcherStage, type PlantState } from "./flycatcherView";
 const W = 1024;
 const H = 768;
 
-const ICON_VISIBLE = 1; // transparent_bug_start_time — иконка видна 1 с
 const ICON_FADE = 0.5; // длительность затухания иконки (допущение)
 const CATCH_TIME = 0.6; // catch_max_play_time
 const BAD_TARGET_TIME = 0.8; // bad_target_max_play_time
@@ -139,11 +138,18 @@ export class FlycatcherScreen extends Container {
     this.wanted = chooseWantedFly(alive, names);
     this.iconT = 0;
     this.stageView.pickWantedIcon(this.wanted);
+    if (this.wanted) sfx.play("flycatcherSelectBug");
   }
 
-  /** Уровень want_control: 1 — до 3 съеденных, 2 — до 7, дальше 3 (допущение). */
+  /** Уровень want_control по порогам count (3/4/5 из mini_games.xml). */
   private level(): 0 | 1 | 2 {
-    return this.eaten < 3 ? 0 : this.eaten < 7 ? 1 : 2;
+    const counts = this.rules.flycatcher.wantCounts;
+    if (!counts || counts.length < 3) return this.eaten < 3 ? 0 : this.eaten < 7 ? 1 : 2;
+    // count уровней: 3, 4, 5 — накапливаются до перехода на следующий уровень
+    let need = counts[0];
+    if (this.eaten < need) return 0;
+    need += counts[1];
+    return this.eaten < need ? 1 : 2;
   }
 
   /** Спавн мухи на маршруте: имя случайное из bug_names, скорость — bugs.xml. */
@@ -200,7 +206,7 @@ export class FlycatcherScreen extends Container {
       fly.speed *= 1 - this.rules.flycatcher.speedReduce[this.level()];
       fly.stunT = STUN_TIME;
       fly.view.alpha = 0.6; // оглушённая муха притушена, пока действует стан
-      sfx.play("miss");
+      sfx.play("flycatcherEatWrongBug");
       this.setPlantState("bad_target");
       return;
     }
@@ -212,7 +218,7 @@ export class FlycatcherScreen extends Container {
     fly.leaveT = 0;
     fly.from = [fly.view.x, fly.view.y];
     this.eaten += 1;
-    sfx.play("harvest");
+    sfx.play("flycatcherEatBug");
     this.setPlantState("catch");
     // трофей «Приручатель мухоловки» ускоряет переваривание (анимацию-catch)
     this.positionProgress(this.eaten / this.total);
@@ -248,7 +254,7 @@ export class FlycatcherScreen extends Container {
     for (let wi = 0; wi < F.ways.length; wi++) {
       this.spawnIn[wi] -= dt;
       if (this.spawnIn[wi] <= 0) {
-        this.spawnIn[wi] = SPAWN_DELAY;
+        this.spawnIn[wi] = F.waysDelay?.[wi] ?? SPAWN_DELAY;
         this.spawnFly(wi);
       }
     }
@@ -268,9 +274,11 @@ export class FlycatcherScreen extends Container {
     }
     // иконка пузыря: появляется вместе с пузырём, держится, затем бледнеет
     this.iconT += dt;
-    const a = this.iconT < 0.85
-      ? this.iconT / 0.85
-      : this.iconT < ICON_VISIBLE ? 1 : Math.max(0, 1 - (this.iconT - ICON_VISIBLE) / ICON_FADE);
+    const show = F.showTime;
+    const visible = F.transparentTime;
+    const a = this.iconT < show
+      ? this.iconT / show
+      : this.iconT < visible ? 1 : Math.max(0, 1 - (this.iconT - visible) / ICON_FADE);
     this.stageView.setBubbleIconAlpha(a);
     // эффекты
     this.stageView.updateFx(dt);

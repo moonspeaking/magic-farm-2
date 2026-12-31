@@ -1,14 +1,15 @@
 // Ферма первой локации: подготовка к дню (магазин) → игровой день → итоги.
-import { AnimatedSprite, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { ensureAnims, sprite } from "./anim";
+import { AnimatedSprite, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
+import { ensureAnims, isAnimLoaded, sprite } from "./anim";
 import { Bugs } from "./bugs";
+import { BigMama, BOSS_ANIMS } from "./boss";
 import { anims } from "./assetManifest";
 import { Helper } from "./helper";
 import { Quests } from "./quests";
 import { openQuestLog, QuestButton } from "./questLog";
 import type { FarmFacts } from "./domain/farmFacts";
 import { Perks } from "./perks";
-import { showPerksScreen, showTrophiesScreen } from "./perksUi";
+import { showPerksScreen } from "./perksUi";
 import { RidgeView } from "./ridge";
 import { locationRules, RidgeDef, Rules, text } from "./rules";
 import { sfx } from "./sound";
@@ -17,17 +18,25 @@ import { finishDay, startDayBlockMessage, startDayWarning } from "./domain/day";
 import { dayTimerView, tickDayTimer } from "./domain/day";
 import { collectFarmFacts, firstEmptyRidgeIndex } from "./domain/farmFacts";
 import { ridgeSortIndex } from "./domain/ridge";
-import { levelProgress } from "./domain/player";
 import { perkRidgeDefs } from "./domain/ridge";
-import { dialog, icon, imageButton, ImageButton, label, tex, toast } from "./ui";
+import { animatedOvalButton, dialog, frame, icon, imageButton, ImageButton, label, tex, toast } from "./ui";
 import { FarmBuildings } from "./farmBuildings";
 import { FarmRidges } from "./farmRidges";
 import { FarmInteraction } from "./farmInteraction";
 import { TIMER, plantIcon, waterIcon } from "./farmIcons";
 import { FarmShop, type ShopItem } from "./farmShop";
+import { decorationsFor, farmQuality } from "./domain/decor";
+import { characterLevel, skillEffectMultiplier, skillLevel } from "./domain/player";
+import type { NavRect } from "./domain/helperNav";
 
 const W = 1024;
 const H = 768;
+
+/** Загружает курсоры оружия из public/cursors до создания панели оружия. */
+export async function loadWeaponCursors(rules: Rules): Promise<void> {
+  const cursors = [...new Set(Object.values(rules.weapons).map((w) => w.cursor).filter(Boolean))];
+  await Assets.load(cursors.map((cursor) => ({ alias: `cursor:${cursor}`, src: `cursors/${cursor}.png` })));
+}
 
 type Mode = "shop" | "day";
 
@@ -35,30 +44,42 @@ export class Farm extends Container {
   private mode: Mode = "shop";
   private readonly ridges: RidgeView[] = [];
   private readonly ridgeLayer = new Container();
+  private readonly decorBack = new Container();
+  private readonly decorFront = new Container();
+  private decorSig = "";
   private readonly buildings: FarmBuildings;
   private readonly ridgesActions: FarmRidges;
   private readonly placement: FarmInteraction;
   private readonly bugs: Bugs;
+  private boss: BigMama | null = null;
   private readonly helper: Helper;
   private readonly ui = new Container();
+  private readonly weaponLayer = new Container();
   private readonly shop: FarmShop;
   private readonly hud: Text;
   private readonly gold: Text;
-  private readonly dayTitle: Text;
-  private readonly startBtn: ImageButton;
+  private readonly dayCount: Text;
+  private readonly qualityText: Text;
+  private readonly startBtn: Container;
   private readonly townBtn: ImageButton;
-  private expBar: Graphics | null = null;
-  private expText: Text | null = null;
+  private readonly btnWater: Container;
+  private readonly btnSell: Container;
+  private readonly btnFire: Container;
+  private readonly btnGather: Container;
+  private readonly buyCursor: AnimatedSprite;
   private readonly timer: AnimatedSprite;
   private readonly timerText: Text;
+  private menuLayer: Container | null = null;
   private dayLeft = 0;
+  private lostPlantToday = false;
 
   private readonly rules: Rules;
   private readonly location: number;
 
   constructor(rules: Rules, private readonly game: Game, private readonly hooks: {
-    onBouquets: () => void; onTown: () => void; onFlycatcher?: () => void;
-  }, private readonly quests?: Quests, private readonly perks?: Perks, location: number = 1) {
+    onBouquets: () => void; onTown: () => void; onMap?: () => void; onFlycatcher?: () => void;
+  }, private readonly quests?: Quests, private readonly perks?: Perks, location: number = 1,
+  initialPlants: (PlantSave | null)[] = []) {
 
     super();
     this.location = location;
@@ -68,10 +89,14 @@ export class Farm extends Container {
       rules: this.rules,
       game,
       ui: this.ui,
+      location,
       get mode() { return farm.mode; },
       get placing() { return farm.placement.placing; },
       setPlacing: (p) => this.placement.setPlacing(p),
       renderBuildings: () => this.renderBuildings(),
+      renderDecorations: () => this.renderDecorations(),
+      decorationIcon: (name, level, side) => this.decorationIcon(name, level, side),
+      setScreen: (name) => this.quests?.setScreen(name),
       hintEmptyRidges: () => this.hintEmptyRidges(),
       persist: () => this.persist(),
       plantIcon: (name, side) => plantIcon(name, side),
@@ -117,7 +142,7 @@ export class Farm extends Container {
       waterRidge: (r) => this.ridgesActions.water(r),
     });
     this.eventMode = "static";
-    const bgLoc = location >= 3 ? 1 : location;
+    const bgLoc = location === 2 ? 2 : 1;
     const bg = sprite(`game/farms/a3d/location_${bgLoc}/location_${bgLoc}`, { loop: false });
     this.bugs = new Bugs(game, () => this.ridges);
     this.helper = new Helper({
@@ -126,10 +151,32 @@ export class Farm extends Container {
       hasWater: () => this.game.water > 0,
       water: (r) => this.ridgesActions.water(r),
       robinAction: (skill) => this.perks?.robinAction(skill),
-      perk: (type) => this.game.bonus(type),
+      perk: (type) => this.game.bonusExcludingDecor(type),
+      decorBonus: (type) => this.game.decorBonus(type),
+      skillLevel: (skill) => skillLevel(this.rules, skill, this.game.skillValues),
+      skillMultiplier: (action) => {
+        const skill = action === "helper_pour_speed"
+          ? "helper_pour"
+          : action === "helper_product_speed"
+            ? "helper_product"
+            : "helper_attack";
+        return skillEffectMultiplier(this.rules, skill, action, this.game.skillValues);
+      },
+      robinLevel: () => characterLevel(this.rules, this.game.robinExp, true),
+      casual: () => !this.game.marks.has("hardcore"),
       pourEffects: (r) => this.ridgesActions.helperPourEffects(r),
-      harvestPrizes: (name) => this.ridgesActions.helperHarvestPrizes(name),
+      prizes: () => this.bugs.droppedItems,
       say: (message) => toast(this.ui, message, 300),
+      navBlockers: () => {
+        const rects: NavRect[] = [];
+        for (const o of this.rules.obstacles ?? []) {
+          rects.push({ x: o.position[0], y: o.position[1], w: o.dimensions[0], h: o.dimensions[1] });
+        }
+        for (const r of this.ridges) {
+          rects.push({ x: r.x, y: r.y, w: r.def.dimensions[0], h: r.def.dimensions[1] });
+        }
+        return rects;
+      },
       harvest: (r) => {
         const name = r.harvestOne();
         if (name) {
@@ -138,9 +185,16 @@ export class Farm extends Container {
         }
         return this.game.basketCount() >= this.game.basketMax ? "full" : null;
       },
+      enabled: () => {
+        const locFlag = this.game.flags[`location_${this.location}:helper_enabled`];
+        if (locFlag !== undefined) return locFlag !== false;
+        return this.game.flags.helper_enabled !== false;
+      },
+      fireEnabled: () => this.game.flags.robin_fire !== false,
     });
     // насест — под жуками, летающая птица — над ними
-    this.addChild(bg, this.buildings.layer, this.placement.ghostLayer, this.ridgeLayer, this.helper.perch, this.bugs.layer, this.helper, this.ui);
+    this.addChild(bg, this.decorBack, this.buildings.layer, this.placement.ghostLayer,
+      this.ridgeLayer, this.decorFront, this.helper.perch, this.bugs.layer, this.helper, this.ui);
 
     // клик мимо жуков и растений в дневном режиме — промах: комбо сбрасывается
     const missLayer = new Graphics().rect(0, 0, W, H).fill({ color: 0xffffff, alpha: 0.001 });
@@ -150,109 +204,121 @@ export class Farm extends Container {
     });
     this.addChildAt(missLayer, 1);
 
-    // ---------------- верх: деньги, вода, корзина; день и кнопка «Начать день»
-    const holder = new Sprite(tex("money_holder"));
-    holder.position.set(8, 4);
-    holder.scale.set(0.9);
-    const coin = icon("money", 46);
-    coin.position.set(8 + 40, 4 + 40);
-    this.gold = label("", 26);
-    this.gold.anchor.set(0, 0.5);
-    this.gold.position.set(96, 44);
-    this.hud = label("", 19);
-    this.hud.position.set(14, 90);
-    this.ui.addChild(holder, coin, this.gold, this.hud);
+    // анимированный курсор покупки из cursors_a3d/buy при выборе семени/лунки
+    this.buyCursor = sprite("cursors_a3d/buy");
+    this.buyCursor.eventMode = "none";
+    this.buyCursor.visible = false;
+    this.ui.addChild(this.buyCursor);
+    this.on("pointermove", (e) => {
+      const p = e.getLocalPosition(this);
+      this.buyCursor.position.set(p.x, p.y);
+    });
 
-    this.dayTitle = label("", 26);
-    this.dayTitle.anchor.set(0.5, 0);
-    this.dayTitle.position.set(W / 2 + 110, 84);
-    this.startBtn = imageButton("big", "Начать день", () => void this.startDay(), 26);
-    // позиция кнопки start_day из shop_screen_farm (518; 0), размер 209×95
-    this.startBtn.position.set(518 + 104, 48);
+    // ---------------- HUD: оригинальная раскладка game_screen
+    // верх-лево: медальон Айрис и Робина (levels_exp_control 0;0 173×179)
+    const medallion = new Container();
+    const heroPortrait = new Sprite(tex("level_hero"));
+    heroPortrait.position.set(11, 21);
+    const helperPortrait = new Sprite(tex("level_helper"));
+    helperPortrait.position.set(57, 28);
+    const cornerFrame = new Sprite(tex("level_corner"));
+    const levelOrb = new Sprite(tex("level_progress"));
+    levelOrb.anchor.set(0.5);
+    levelOrb.position.set(29, 133);
+    medallion.addChild(cornerFrame, heroPortrait, helperPortrait, levelOrb);
+    if (this.perks) {
+      medallion.eventMode = "static";
+      medallion.cursor = "pointer";
+      medallion.hitArea = new Rectangle(0, 0, 155, 160);
+      medallion.on("pointertap", (e) => {
+        e.stopPropagation();
+        sfx.play("button");
+        this.openPerks();
+      });
+    }
+    this.ui.addChild(medallion);
+    this.hud = label("", 16, { fill: 0xfff3c4 });
+    this.hud.position.set(10, 180);
+    this.ui.addChild(this.hud);
+
+    // верх-право: money_holder (771;0 253×176), часы и календарь дня
+    const holder = new Sprite(tex("money_holder_game"));
+    holder.position.set(771, 0);
+    const coin = new Sprite(tex(this.location === 2 ? "money2" : "money"));
+    if (this.location === 2) coin.position.set(771 + 122, 18);
+    else coin.position.set(771 + 125, 12);
+    this.gold = label("", 27, { fill: 0xffd800 });
+    this.gold.anchor.set(0.5, 0.5);
+    this.gold.position.set(771 + 66, 44);
     this.timer = sprite(TIMER, { play: false });
-    this.timer.scale.set(0.42);
-    this.timer.position.set(W / 2 - 40, 6);
-    this.timerText = label("", 24);
-    this.timerText.anchor.set(0, 0.5);
-    this.timerText.position.set(W / 2 + 40, 44);
-    this.ui.addChild(this.dayTitle, this.startBtn, this.timer, this.timerText);
+    this.timer.position.set(941, 51);
+    const days = new Sprite(tex("days_holder"));
+    days.position.set(957, 68);
+    this.dayCount = label("", 24, { fill: 0xffd800 });
+    this.dayCount.anchor.set(0.5);
+    this.dayCount.position.set(979, 97);
+    this.timerText = label("", 18, { fill: 0xfff3c4 });
+    this.timerText.anchor.set(0.5, 0);
+    this.timerText.position.set(982, 152);
+    this.ui.addChild(holder, coin, this.gold, this.timer, days, this.dayCount, this.timerText);
 
-    const restart = imageButton("medium", "Новая игра", () => void this.newGame(), 20);
-    restart.scale.set(0.7);
-    restart.position.set(W - 80, 28);
-    this.ui.addChild(restart);
+    // качество фермы (game_screen/item_stat/farm_quality 346;31)
+    this.qualityText = label("", 20, { fill: 0xffffff, fontWeight: "600" });
+    this.qualityText.position.set(346, 31);
+    this.ui.addChild(this.qualityText);
 
-    // экран настроек оригинала не перенесён — пока одна кнопка звука
-    const soundBtn = imageButton("medium", sfx.muted ? "Звук: выкл" : "Звук: вкл", () => {
-      sfx.setMuted(!sfx.muted);
-      soundBtn.setText(sfx.muted ? "Звук: выкл" : "Звук: вкл");
-    }, 16);
-    soundBtn.scale.set(0.55);
-    soundBtn.position.set(W - 208, 28);
-    this.ui.addChild(soundBtn);
+    // верх-центр: кнопки экрана магазина оригинала (shop_screen_farm)
+    const labels = this.rules.texts.labels;
+    // кнопка «Начать день»: анимированная подложка button_oval_big_blinking (shop_screen_farm)
+    this.startBtn = animatedOvalButton("buttons/button_oval_big_blinking", text(labels.start_new_day) || "Начать день", () => void this.startDay(), 26);
+    this.startBtn.position.set(518 + 104.5, 47.5);
+    this.townBtn = imageButton("big", text(labels.to_town_from_shop) || "В Город", () => this.hooks.onTown(), 24);
+    this.townBtn.position.set(235 + 104.5, 47.5);
+    this.ui.addChild(this.startBtn, this.townBtn);
 
-    // «В Город» — уход в город между днями (кнопка экрана магазина в оригинале)
-    this.townBtn = imageButton("medium", text(this.rules.texts.labels.to_town_from_shop), () => this.hooks.onTown(), 20);
-    this.townBtn.scale.set(0.7);
-    this.townBtn.position.set(W - 80, 88);
-    this.townBtn.visible = false;
-    this.ui.addChild(this.townBtn);
-
-    this.ui.addChild(this.placement.banner, this.shop.panel);
-
-    // кнопка квестов (в оригинале — слева внизу, rect quest_button −1;684 102×92);
-    // после панели магазина, чтобы быть поверх неё. a3d-элемент ставится
-    // в левый верхний угол своего прямоугольника (якорь = начало координат a3d)
+    // нижний-лево: кнопки меню и квестов (left_buttons_control -1;593)
+    const menuButton = this.makeRoundIconButton("a3dinterface/menu_button/menu_normal", () => this.openGameMenu());
+    menuButton.position.set(0, 622);
+    this.ui.addChild(menuButton);
     if (this.quests) {
-      const L = this.rules.bouquets.layout.quest_button;
-      const qb = new QuestButton(this.quests, () => openQuestLog(this, this.quests!, this.rules));
-      qb.position.set(L.position[0], L.position[1]);
+      const qb = new QuestButton(this.quests, () => openQuestLog(this, this.quests!));
+      qb.position.set(58, 684);
       this.ui.addChild(qb);
     }
 
-    // кнопка перков (аватар героя) с полоской опыта — рядом с кнопкой квестов
-    if (this.perks) {
-      const av = new Sprite(Texture.from("p:hero"));
-      av.scale.set(0.72);
-      av.position.set(104, 692);
-      av.eventMode = "static";
-      av.cursor = "pointer";
-      av.on("pointertap", (e) => {
-        e.stopPropagation();
-        sfx.play("button");
-        void showPerksScreen(this, this.rules, this.perks!, this.game).catch((e) => console.error("[perks]", e));
-      });
-      // кнопка трофеев — под аватаром героя
-      const tr = new Sprite(Texture.from("p:star"));
-      tr.scale.set(1.5);
-      tr.position.set(108, 756);
-      tr.anchor.set(0, 1);
-      tr.eventMode = "static";
-      tr.cursor = "pointer";
-      tr.on("pointertap", (e) => {
-        e.stopPropagation();
-        sfx.play("button");
-        showTrophiesScreen(this, this.rules, this.perks!, this.game);
-      });
-      this.ui.addChild(tr);
-      this.expBar = new Graphics();
-      this.expText = label("", 14, { fill: 0xfff3c4 });
-      this.expText.position.set(150, 742);
-      this.ui.addChild(av, this.expBar, this.expText);
-      this.ui.addChild(tr); // звезда поверх аватара
-      this.refreshExpHud();
-      this.perks.onRefresh(() => this.refreshExpHud());
-    }
+    // нижний-право: кнопки действий (right_buttons_control 848;592)
+    const right = new Container();
+    right.position.set(848, 592);
+    this.btnWater = this.makeRoundIconButton("a3dinterface/buy_water_button/buy_water_normal", () => void this.openWaterPurchase());
+    this.btnWater.position.set(29, 94);
+    this.btnSell = this.makeRoundIconButton("a3dinterface/sell_products_button/sell_products_normal", () => this.hooks.onBouquets());
+    this.btnSell.position.set(94, 38);
+    this.btnFire = this.makeRoundIconButton("a3dinterface/fire_button/fire_button", () => { this.helper.castFire(); });
+    this.btnFire.position.set(94, 38);
+    this.btnGather = this.makeRoundIconButton("a3dinterface/geather_button/geather_button", () => this.instantGather());
+    this.btnGather.position.set(29, 94);
+    right.addChild(this.btnWater, this.btnSell, this.btnFire, this.btnGather);
+    this.ui.addChild(right);
 
-    // ---------------- грядки и постройки
-    const save = Game.loadSave();
-    if (save) game.restore(save);
+    this.ui.addChild(this.placement.banner, this.shop.panel);
+
+    // ---------------- грядки, постройки и декор
     for (const def of this.rules.ridges) this.addRidge(def);
-    for (const i of game.boughtRidges) this.addRidge(this.rules.ridges_for_sale[i]);
-    save?.plants.forEach((p, i) => p && this.ridges[i]?.setPlant(p.name, p));
+    for (const i of game.boughtRidges) {
+      const def = this.rules.ridges_for_sale[i];
+      if (def) this.addRidge(def);
+    }
+    initialPlants.forEach((p, i) => p && this.ridges[i]?.setPlant(p.name, p));
     this.renderBuildings();
+    this.renderDecorations();
+    this.applyQuestPlantRequests();
 
-    game.onChange(() => this.renderHud());
+    game.onChange(() => {
+      this.renderHud();
+      this.syncDecorations();
+      this.renderWeapons();
+    });
+    this.ui.addChild(this.weaponLayer);
     this.enterShop();
   }
 
@@ -260,14 +326,16 @@ export class Farm extends Container {
 
   private enterShop() {
     this.mode = "shop";
+    this.quests?.setScreen("farm");
     for (const r of this.ridges) r.pause();
     this.startBtn.visible = true;
     this.townBtn.visible = true;
-    this.timer.visible = false;
+    this.timer.visible = true;
+    this.timer.gotoAndStop(0);
     this.timerText.visible = false;
-    this.dayTitle.visible = true;
     this.buildShop();
     this.renderHud();
+    this.renderWeapons();
     this.hintEmptyRidges();
     this.persist();
   }
@@ -292,31 +360,50 @@ export class Farm extends Container {
     }
     this.placement.setPlacing(null);
     await ensureAnims(anims("bugs")); // вредители грузятся при первом начале дня
+    if (this.game.flags.boss_bug === "boss_bigmama") await ensureAnims(BOSS_ANIMS);
     sfx.play("dayStart");
     this.mode = "day";
+    this.lostPlantToday = false;
+    this.quests?.setScreen("farm_day");
     this.bugs.beginDay();
+    if (this.game.flags.boss_bug === "boss_bigmama" && BOSS_ANIMS.every(isAnimLoaded)) {
+      this.boss = new BigMama(this.game, this.bugs, () => this.ridges);
+      this.addChildAt(this.boss, this.getChildIndex(this.ui));
+    }
     this.helper.beginDay();
     this.dayLeft = this.game.dayLength;
     this.startBtn.visible = false;
     this.townBtn.visible = false;
-    this.dayTitle.visible = false;
     this.shop.panel.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.timer.visible = true;
     this.timerText.visible = true;
+    const hud = dayTimerView(this.dayLeft, this.game.dayLength, this.timer.totalFrames);
+    this.timer.gotoAndStop(hud.frame);
+    this.timerText.text = hud.text;
     for (const r of this.ridges) r.setHint("");
     this.renderHud();
+    this.renderWeapons();
   }
 
   private async endDay() {
     this.mode = "shop";
+    this.quests?.setScreen("farm");
     for (const r of this.ridges) r.pause();
     this.bugs.endDay();
+    if (this.boss && !this.boss.destroyed) this.boss.destroy({ children: true });
+    this.boss = null;
     this.helper.endDay();
-    this.timer.visible = false;
+    this.timer.visible = true;
+    this.timer.gotoAndStop(0);
     this.timerText.visible = false;
+    this.startBtn.visible = true;
+    this.townBtn.visible = true;
+    this.renderHud();
     sfx.play("dayEnd");
+    sfx.play("night", 0.6);
     // собранные цветы остаются в корзине — их продаём букетами на следующем экране
-    const finished = finishDay(this.game, this.rules);
+    const fullFarm = this.ridges.length > 0 && this.ridges.every((ridge) => !!ridge.plant);
+    const finished = finishDay(this.game, this.rules, !this.lostPlantToday && fullFarm);
     this.persist();
     await dialog(this.ui, {
       title: `День ${finished} окончен`,
@@ -332,19 +419,35 @@ export class Farm extends Container {
       buttons: [{ text: "Да", value: "ok" }, { text: "Нет", value: "cancel" }],
     });
     if (r !== "ok") return;
-    Game.clearSave();
+    this.game.clearCurrentSave();
     location.reload();
   }
 
   update(dt: number) {
+    this.buyCursor.visible = this.mode === "shop" && this.placement.placing !== null;
     sfx.ambient(dt);
     this.syncPerkRidges();
+    this.applyQuestPlantRequests();
+    this.game.dayTimeLeft = this.mode === "day" ? this.dayLeft : 0;
+    if (this.mode === "shop" && this.game.flags.start_day_requested) {
+      this.game.flags.start_day_requested = false;
+      void this.startDay();
+    }
     if (this.mode !== "day") return;
     for (const r of this.ridges) r.update(dt);
     this.bugs.update(dt);
+    if (this.boss && !this.boss.destroyed) this.boss.update(dt);
     this.helper.update(dt);
     this.buildings.update(dt);
-    const dayTimer = tickDayTimer(this.dayLeft, dt);
+    const requestedTime = this.game.flags.time_left;
+    if (typeof requestedTime === "number" && Number.isFinite(requestedTime)) {
+      this.dayLeft = Math.max(0, requestedTime);
+      delete this.game.flags.time_left;
+    }
+    const loopKey = this.location === 1 ? "farm_day_loop" : `location_${this.location}:farm_day_loop`;
+    // Не удерживаем день бесконечно, если указанный квестом босс не был создан.
+    const loop = this.game.flags[loopKey] === true && (!this.game.flags.boss_bug || (!!this.boss && !this.boss.destroyed));
+    const dayTimer = tickDayTimer(this.dayLeft, dt, loop);
     this.dayLeft = dayTimer.dayLeft;
     const hud = dayTimerView(this.dayLeft, this.game.dayLength, this.timer.totalFrames);
     this.timer.gotoAndStop(hud.frame);
@@ -352,16 +455,113 @@ export class Farm extends Container {
     if (dayTimer.ended) void this.endDay();
   }
 
-  /** Полоска опыта героя в HUD. */
-  private refreshExpHud() {
-    const perks = this.perks;
-    if (!perks) return;
-    const g = this.game;
-    const lvl = perks.levelOf(g.exp, false);
-    const prog = levelProgress(g.exp, this.rules.skills.exp_levels, lvl);
-    this.expBar!.clear().roundRect(150, 700, 120, 14, 7).fill({ color: 0x1c2a12 }).roundRect(151, 701, 118 * prog.progress, 12, 6).fill({ color: 0xffe27a });
-    this.expText!.text = `ур. ${lvl}`;
-    this.expText!.position.set(150, 720);
+  /** Круглая кнопка HUD оригинала: синяя подложка + иконка-действие. */
+  private makeRoundIconButton(iconPath: string, onTap: () => void): Container {
+    const c = new Container();
+    const bg = new Sprite(tex("round_button"));
+    bg.width = 85;
+    bg.height = 85;
+    const ic = sprite(iconPath, { play: false });
+    ic.anchor.set(0.5);
+    ic.position.set(42.5, 42.5);
+    c.addChild(bg, ic);
+    c.eventMode = "static";
+    c.cursor = "pointer";
+    c.hitArea = new Rectangle(0, 0, 85, 85);
+    c.on("pointerdown", () => { bg.texture = tex("round_button_active"); });
+    c.on("pointerup", () => { bg.texture = tex("round_button"); });
+    c.on("pointerupoutside", () => { bg.texture = tex("round_button"); });
+    c.on("pointertap", (e) => {
+      e.stopPropagation();
+      sfx.play("button");
+      onTap();
+    });
+    return c;
+  }
+
+  private openPerks() {
+    if (!this.perks) return;
+    void showPerksScreen(this, this.rules, this.perks, this.game, (open) => {
+      if (open) this.quests?.setScreen("perks");
+      else if (this.quests?.screen === "perks") this.quests.setScreen(this.mode === "shop" ? "farm" : "farm_day");
+    }).catch((e) => console.error("[perks]", e));
+  }
+
+  /** Внутриигровое меню (кнопка слева внизу): продолжить, карта, звук, новая игра. */
+  private openGameMenu() {
+    if (this.menuLayer) return;
+    const layer = new Container();
+    const shade = new Graphics().rect(0, 0, W, H).fill({ color: 0x000000, alpha: 0.45 });
+    shade.eventMode = "static";
+    const box = new Container();
+    box.position.set(W / 2, H / 2);
+    const bg = frame("frame_blue", 460, 400);
+    bg.position.set(-230, -200);
+    const title = label("Меню", 26);
+    title.anchor.set(0.5);
+    title.position.set(0, -158);
+    box.addChild(bg, title);
+    const close = () => {
+      if (this.menuLayer === layer) this.menuLayer = null;
+      layer.destroy({ children: true });
+    };
+    const entries: [string, () => void][] = [
+      ["Продолжить", close],
+      ["На карту", () => { close(); this.hooks.onMap?.(); }],
+      [sfx.muted ? "Звук: выкл" : "Звук: вкл", () => { sfx.setMuted(!sfx.muted); close(); }],
+      ["Новая игра", () => { close(); void this.newGame(); }],
+    ];
+    entries.forEach(([caption, fn], i) => {
+      const y = -96 + i * 72;
+      if (caption === "Новая игра") {
+        // анимированная кнопка перезапуска из buttons/button_oval_big_reload
+        const btn = animatedOvalButton("buttons/button_oval_big_reload", caption, fn, 18);
+        btn.scale.set(0.82);
+        btn.position.set(0, y);
+        box.addChild(btn);
+        return;
+      }
+      const btn = imageButton("medium", caption, fn, 20);
+      btn.scale.set(0.82);
+      btn.position.set(0, y);
+      box.addChild(btn);
+    });
+    shade.on("pointertap", close);
+    layer.addChild(shade, box);
+    this.menuLayer = layer;
+    this.addChild(layer);
+  }
+
+  /** Кнопка «Покупка воды»: открывает предложение воды из магазина. */
+  private async openWaterPurchase() {
+    const item = this.shopItems().find((i) => i.id === "water");
+    if (item) await this.showItem(item);
+  }
+
+  /** Кнопка «Моментальный сбор» (герой): собрать все готовые цветы в корзину. */
+  private instantGather() {
+    if (!this.game.marks.has("geather_magic")) {
+      sfx.play("hint");
+      toast(this.ui, "Способность «Моментальный сбор» ещё не открыта");
+      return;
+    }
+    let got = 0;
+    for (const r of this.ridges) {
+      while (this.game.basketCount() < this.game.basketMax) {
+        const name = r.harvestOne();
+        if (!name) break;
+        this.ridgesActions.collectProduct(name);
+        got++;
+      }
+    }
+    if (!got) {
+      sfx.play("hint");
+      toast(this.ui, "Пока нечего собирать");
+      return;
+    }
+    sfx.play("gather");
+    this.game.changed();
+    this.persist();
   }
 
   /** Грядки от перка «Находчивый фермер»: +1 лунка за уровень. */
@@ -386,7 +586,13 @@ export class Farm extends Container {
 
   /** Сведения для квестовых условий (quests.ts). */
   questFacts(): FarmFacts {
-    return collectFarmFacts(this.ridges, this.bugs.all.length, this.bugs.droppedCount > 0);
+    const locFlag = this.game.flags[`location_${this.location}:helper_enabled`];
+    return {
+      ...collectFarmFacts(this.ridges, this.bugs.all.length, this.bugs.droppedCount > 0),
+      prizeItem: this.bugs.hasPrizeItem,
+      robin: (locFlag ?? this.game.flags.helper_enabled) !== false,
+      ridgePlants: this.ridges.map((r) => r.plant?.name ?? null),
+    };
   }
 
   // ================================================================ грядки
@@ -396,7 +602,10 @@ export class Farm extends Container {
       tap: (ridge) => void this.placement.tapRidge(ridge),
       say: (s) => toast(this.ui, s),
       collected: (name) => this.ridgesActions.onCollected(name),
-      died: () => this.ridgesActions.onPlantDied(),
+      died: () => {
+        if (this.mode === "day") this.lostPlantToday = true;
+        this.ridgesActions.onPlantDied();
+      },
     });
     this.ridges.push(r);
     // ниже на экране — ближе к зрителю
@@ -425,10 +634,102 @@ export class Farm extends Container {
     this.ridgesActions.speedHarvest(level, percent);
   }
 
-  // ================================================================ постройки
+  // ================================================================ постройки и декор
 
   private renderBuildings() {
     this.buildings.render();
+  }
+
+  /** Перерисовывает декор только при изменении уровней (квест/покупка). */
+  private syncDecorations() {
+    if (this.destroyed) return;
+    const levels = decorationsFor(this.rules, this.location);
+    const sig = Object.keys(levels)
+      .sort()
+      .map((name) => `${name}:${this.game.decorLevel(`location_${this.location}`, name)}`)
+      .join(",");
+    if (sig === this.decorSig) return;
+    this.renderDecorations();
+  }
+
+  /** Отрисовка купленных уровней декора фермы текущей локации. */
+  private renderDecorations() {
+    this.decorSig = Object.keys(decorationsFor(this.rules, this.location))
+      .sort()
+      .map((name) => `${name}:${this.game.decorLevel(`location_${this.location}`, name)}`)
+      .join(",");
+    this.decorBack.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.decorFront.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const items: { priority: number; sprite: Sprite | AnimatedSprite }[] = [];
+    for (const [name, def] of Object.entries(decorationsFor(this.rules, this.location))) {
+      if (!def.can_draw) continue;
+      const level = this.game.decorLevel(`location_${this.location}`, name);
+      if (level <= 0) continue;
+      const levelDef = def.levels[level];
+      if (!levelDef) continue;
+      const path = `game/farms/a3d/location_${this.location}/decoration/${name}/${name}_${level}`;
+      if (!isAnimLoaded(path)) continue;
+      const s = sprite(path, { play: false });
+      const lb = s.getLocalBounds();
+      s.position.set(levelDef.position[0] - lb.x, levelDef.position[1] - lb.y);
+      items.push({ priority: levelDef.draw_priority_add, sprite: s });
+    }
+    items.sort((a, b) => a.priority - b.priority);
+    for (const { priority, sprite: s } of items) {
+      (priority < 0 ? this.decorBack : this.decorFront).addChild(s);
+    }
+  }
+
+  /** Иконка декора для магазина: спрайт из анимаций фермы или заглушка. */
+  private decorationIcon(name: string, level: number, side: number): Container {
+    const path = `game/farms/a3d/location_${this.location}/decoration/${name}/${name}_${level}`;
+    if (!isAnimLoaded(path)) return icon("icon_ridge", side);
+    const s = sprite(path, { play: false });
+    const lb = s.getLocalBounds();
+    const w = Math.max(1, lb.width), h = Math.max(1, lb.height);
+    const k = Math.min(side / w, side / h);
+    s.scale.set(k);
+    s.position.set(-(lb.x + w / 2) * k, -(lb.y + h / 2) * k);
+    const c = new Container();
+    c.addChild(s);
+    return c;
+  }
+
+  /** Квестовые add_vegetation/remove_vegetation: сажаем/убираем растения на ферме. */
+  private applyQuestPlantRequests() {
+    const removes = this.game.pendingRemovePlants.splice(0);
+    const adds = this.game.pendingPlants.splice(0);
+    let changed = false;
+    for (const name of removes) {
+      for (const r of this.ridges) {
+        if (r.plant?.name === name) {
+          r.clearPlant();
+          changed = true;
+        }
+      }
+    }
+    for (const name of adds) {
+      const target = this.ridges.find((r) => !r.plant);
+      if (target) {
+        target.setPlant(name);
+        changed = true;
+      } else {
+        this.game.pendingPlants.push(name);
+      }
+    }
+    if (this.game.flags.restore_dying_vegetation) {
+      this.game.flags.restore_dying_vegetation = false;
+      for (const r of this.ridges) {
+        if (r.plant && r.plant.life <= 2) {
+          r.plant.life = r.plant.def.life;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.game.changed();
+      this.persist();
+    }
   }
 
   // ================================================================ магазин
@@ -455,11 +756,64 @@ export class Farm extends Container {
   }
 
   private renderHud() {
+    if (this.destroyed) return;
     const g = this.game;
-    const seeds = g.seedCount();
     this.gold.text = String(g.gold);
-    this.hud.text = `Вода ${g.water}/${g.waterMax}   Корзина ${g.basketCount()}/${g.basketMax}${seeds ? `   Семян ${seeds}` : ""}`;
-    this.dayTitle.text = `День ${g.day} · ${g.dayLength} с`;
+    this.dayCount.text = String(g.day);
+    this.hud.text = `Вода ${g.water}/${g.waterMax}   Корзина ${g.basketCount()}/${g.basketMax}`;
+    const quality = farmQuality(g, this.rules, this.location);
+    this.qualityText.text = quality > 0 ? `Качество фермы: ${quality}` : "";
+    const shop = this.mode === "shop";
+    if (shop) {
+      this.timer.gotoAndStop(0);
+      this.timerText.visible = false;
+    }
+    // справа внизу: в магазине — покупка воды и продажа цветов,
+    // в игровой день — огонь Робина и моментальный сбор (или покупка воды, если она кончилась)
+    this.btnWater.visible = shop || g.water === 0;
+    this.btnSell.visible = shop;
+    this.btnFire.visible = !shop;
+    this.btnGather.visible = !shop && g.water > 0;
+  }
+
+  /** Панель оружия из add_weapon: кнопки слева от грядок в игровой день. */
+  private renderWeapons() {
+    this.weaponLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.cursor = "pointer";
+    const unlocked = Array.isArray(this.game.flags.weapons) ? this.game.flags.weapons as unknown[] : [];
+    const names = unlocked.filter((n): n is string => typeof n === "string" && !!this.rules.weapons[n]);
+    if (this.mode !== "day" || names.length === 0) return;
+    const active = this.bugs.activeWeapon;
+    const activeDef = active ? this.rules.weapons[active] : null;
+    if (activeDef?.cursor) {
+      this.cursor = `url("/cursors/${activeDef.cursor}.png") 0 0, pointer`;
+    }
+    names.forEach((name, i) => {
+      const def = this.rules.weapons[name];
+      const btn = new Container();
+      const bg = new Sprite(tex(name === active ? "round_button_active" : "round_button"));
+      bg.width = 48;
+      bg.height = 48;
+      const icon = new Sprite(Texture.from(`cursor:${def.cursor}`));
+      icon.anchor.set(0.5);
+      icon.scale.set(0.5);
+      icon.position.set(24, 24);
+      const cap = label(`${def.attack}`, 12, { fill: 0xffe28a });
+      cap.anchor.set(0.5);
+      cap.position.set(24, 54);
+      btn.addChild(bg, icon, cap);
+      btn.position.set(18, 210 + i * 66);
+      btn.eventMode = "static";
+      btn.cursor = "pointer";
+      btn.hitArea = new Rectangle(0, 0, 48, 48);
+      btn.on("pointertap", (e) => {
+        e.stopPropagation();
+        sfx.play("button");
+        this.game.flags.active_weapon = this.game.flags.active_weapon === name ? "" : name;
+        this.game.changed();
+      });
+      this.weaponLayer.addChild(btn);
+    });
   }
 
   /** Между днями (в магазине) всё уже сохранено — страницу можно перезагрузить без потерь. */
@@ -470,6 +824,14 @@ export class Farm extends Container {
   persist() {
     const plants: (PlantSave | null)[] = this.ridges.map((r) => r.savePlant());
     this.game.save(plants);
+  }
+
+  /** Состояние фермы для сохранения при переключении локации. */
+  snapshot(): { boughtRidges: number[]; plants: (PlantSave | null)[] } {
+    return {
+      boughtRidges: [...this.game.boughtRidges],
+      plants: this.ridges.map((r) => r.savePlant()),
+    };
   }
 
   /** Для отладки из консоли. */

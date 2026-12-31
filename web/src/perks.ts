@@ -33,8 +33,10 @@ export class Perks implements BonusSource {
     game.addBonusSource(this);
     game.setProgression({
       grow: (action, times) => this.grow(action, times),
-      bugExpGain: (exp) => {
-        this.game.exp += this.bugExpGain(exp);
+      bugExpGain: (exp, helper, doubleChance) => {
+        const gain = this.bugExpGain(exp, helper ?? false, doubleChance ?? true);
+        if (helper) this.game.robinExp += gain;
+        else this.game.exp += gain;
       },
     });
     game.onChange(() => this.refresh());
@@ -83,6 +85,7 @@ export class Perks implements BonusSource {
       g.heroLevelSeen = levels.heroSeen;
       g.robinLevelSeen = levels.robinSeen;
       this.levelQueue.push(...levels.queue);
+      if (levels.queue.length) g.flags.level_up_pending = true;
       // разблокировка уровней перков: уровень i открывается, если открыты
       // предыдущие и выполнены его условия; «уровень героя/робина» без значения —
       // k-й такой уровень открывается на k-м уровне персонажа
@@ -141,12 +144,18 @@ export class Perks implements BonusSource {
     return expGain(base, expMultiplier((type) => this.bonus(type), true, fast));
   }
 
-  /** Опыт за убийство вредителя: перк «Углубленные познания» может удвоить его. */
-  bugExpGain(base: number): number {
-    const chance = this.bonus("percent_chance_multiple_exp_hero");
+  /**
+   * Опыт за убийство вредителя (5347F0). Герой: percent_chance_multiple_exp_hero (+0x3C)
+   * и add_exp_per; Робин: percent_chance_multiple_exp_helper (+0x40) и add_exp_per_helper.
+   * doubleChance=false соответствует прямому 456340 без шанса (доп. опыт огня).
+   */
+  bugExpGain(base: number, helper = false, doubleChance = true): number {
+    const chance = doubleChance
+      ? this.bonus(helper ? "percent_chance_multiple_exp_helper" : "percent_chance_multiple_exp_hero")
+      : 0;
     const mult = expDoubleChance(chance);
     const fast = performance.now() / 1000 - this.game.lastActionAt <= 3;
-    return expGain(base * mult, expMultiplier((type) => this.bonus(type), false, fast));
+    return expGain(base * mult, expMultiplier((type) => this.bonus(type), helper, fast));
   }
 
   /** Добавить опыт Робина (квесты, награды). */
@@ -155,17 +164,16 @@ export class Perks implements BonusSource {
     this.refresh();
   }
 
-  /** Действие Робина: опыт Робина и его навыки; «Мудрость дракона» удваивает опыт. */
+  /** Действие Робина: рост навыка и базовый опыт действия (без шанса удвоения). */
   robinAction(skill: string) {
     const k = this.rules.skills.grow[skill]?.actions[skill] ?? 0.1;
-    const chance = this.bonus("percent_chance_multiple_exp_helper");
-    const mult = expDoubleChance(chance);
     const fast = performance.now() / 1000 - this.game.lastActionAt <= 3;
-    this.game.robinExp += this.robinExpGain(k * mult, fast);
-    const def = this.rules.skills.grow[skill];
-    for (const [, kk] of Object.entries(def?.actions ?? {})) {
-      this.game.skillValues[skill] = (this.game.skillValues[skill] ?? 0) + kk;
-    }
+    // percent_chance_multiple_exp_helper (+0x40) в EXE читается только при
+    // убийстве жука Робином (4BBEC9/5352E9), но не в действиях Робина.
+    this.game.robinExp += this.robinExpGain(k, fast);
+    // Навык растёт только от своего действия: в уровне навыка k задаёт
+    // прибавку к эффекту (helper_attack_speed и т. п.), а не отдельный прирост.
+    this.game.skillValues[skill] = (this.game.skillValues[skill] ?? 0) + k;
     this.refresh();
   }
 

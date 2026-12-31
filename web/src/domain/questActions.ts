@@ -1,6 +1,9 @@
 // Консолидированный доменный модуль «questActions» (без PixiJS).
 import type { QuestAct, QuestNode, QuestTask } from "../rules";
 import type { Game } from "../state";
+import {
+  LOCATION_1, bouquetKey, normalizeLocation, questKey, taskKey, type QuestContext,
+} from "./questState";
 
 // ---- из questActivation.ts ----
 // Активация узла квеста: статус, база счётчика проданных букетов и действия активации.
@@ -8,22 +11,30 @@ import type { Game } from "../state";
 export interface QuestActivation {
   actions: QuestAct[];
   activateActions: QuestAct[];
-  ctx: { quest: string; sub: string };
+  ctx: QuestContext;
 }
 
 export function activateQuestNode(
   game: Game,
   path: string,
   node: QuestNode,
-  ctx: { quest: string; sub: string },
+  ctx: QuestContext,
 ): QuestActivation {
-  game.questStatus[path] = "active";
+  const loc = normalizeLocation(ctx.location) ?? LOCATION_1;
+  game.questStatus[questKey(loc, path)] = "active";
 
-  // База счётчика проданных букетов для условий bouqets_selled_counts этого узла.
+  // Базы счётчиков условий этого узла: продажи букетов и день старта day_delay.
   for (const task of Object.values(node.tasks ?? {})) {
     for (const condition of task.need ?? []) {
       if (condition.c === "bouqets_selled_counts") {
-        game.soldBouquets[String(condition.id ?? path)] = game.bouquetsSoldTotal;
+        const targetLoc = normalizeLocation(condition.location) ?? loc;
+        const id = String(condition.id ?? path);
+        game.soldBouquets[bouquetKey(targetLoc, id)] = game.bouquetsSoldTotal;
+      } else if (condition.c === "day_delay") {
+        const targetLoc = normalizeLocation(condition.location) ?? loc;
+        const id = String(condition.id ?? path);
+        const baseKey = `day_delay:${targetLoc}:${id}`;
+        if (game.flags[baseKey] === undefined) game.flags[baseKey] = game.day;
       }
     }
   }
@@ -31,7 +42,7 @@ export function activateQuestNode(
   return {
     actions: node.actions ?? [],
     activateActions: node.activate_actions ?? [],
-    ctx,
+    ctx: { ...ctx, location: loc },
   };
 }
 
@@ -41,7 +52,7 @@ export function activateQuestNode(
 export interface QuestTaskCompletion {
   completed: boolean;
   acts: QuestAct[];
-  ctx: { quest: string; sub: string };
+  ctx: QuestContext;
 }
 
 export function completeQuestTask(
@@ -49,20 +60,22 @@ export function completeQuestTask(
   nodePath: string,
   taskName: string,
   task: QuestTask | null | undefined,
+  location: string = LOCATION_1,
 ): QuestTaskCompletion | null {
   if (!taskName) return null;
+  const loc = normalizeLocation(location) ?? LOCATION_1;
+  const seg = nodePath.split("/").filter(Boolean);
+  const ctx: QuestContext = { quest: seg[0] ?? "", sub: seg.slice(1).join("/"), location: loc };
 
-  const key = `${nodePath}::${taskName}`;
+  const key = taskKey(loc, nodePath, taskName);
   if (game.taskDone[key]) {
-    const seg = nodePath.split("/").filter(Boolean);
-    return { completed: false, acts: [], ctx: { quest: seg[0] ?? "", sub: seg.slice(1).join("/") } };
+    return { completed: false, acts: [], ctx };
   }
 
   game.taskDone[key] = true;
-  const seg = nodePath.split("/").filter(Boolean);
   return {
     completed: true,
     acts: task?.complete ?? [],
-    ctx: { quest: seg[0] ?? "", sub: seg.slice(1).join("/") },
+    ctx,
   };
 }

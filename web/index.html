@@ -15,7 +15,9 @@
     <style>
       html, body { margin: 0; height: 100%; background: #10140c; overflow: hidden; touch-action: none; }
       #game { position: fixed; inset: 0; }
-      #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #e8f0c8; font: 18px system-ui, sans-serif; }
+      #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #e8f0c8; font: 18px system-ui, sans-serif;
+        background: #10140c url("assets/change_loading_a3d/loading.webp") center / cover no-repeat;
+        text-shadow: 0 2px 6px #000; }
       #install { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: flex-end; width: min(92vw, 460px); box-sizing: border-box; padding: 12px 14px; border-radius: 10px; background: rgba(20, 40, 12, 0.95); border: 1px solid #8fb24a; color: #e8f0c8; font: 14px/1.35 system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
       #install span { flex: 1 1 100%; }
       #install button { font: inherit; font-weight: 600; padding: 7px 14px; border: 0; border-radius: 6px; background: #8fb24a; color: #14280c; cursor: pointer; }

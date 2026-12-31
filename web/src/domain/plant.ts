@@ -93,14 +93,18 @@ export interface PlantTickResult {
   died: boolean;
 }
 
-export function tickPlant(plant: PlantGrowthState, dt: number): PlantTickResult {
+export function tickPlant(
+  plant: PlantGrowthState,
+  dt: number,
+  modes: { noThirst?: boolean; noProduction?: boolean } = {},
+): PlantTickResult {
   plant.upgradeIn -= dt;
 
-  if (plant.thirstIn > 0) {
-    plant.thirstIn -= dt;
-    const becameThirsty = plant.thirstIn <= 0;
+  if (plant.thirstIn > 0 || modes.noThirst) {
+    if (!modes.noThirst) plant.thirstIn -= dt;
+    const becameThirsty = !modes.noThirst && plant.thirstIn <= 0;
     let shouldSpawnProduct = false;
-    if (plant.products.includes(null)) {
+    if (!modes.noProduction && plant.products.includes(null)) {
       plant.produceIn -= dt;
       shouldSpawnProduct = plant.produceIn <= 0;
     }

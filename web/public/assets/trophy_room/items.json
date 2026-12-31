@@ -1,0 +1,692 @@
+{
+ "sherlock_d": {
+  "0": {
+   "src": "assets/trophy_room/sherlock_d_0.webp",
+   "position": [
+    278,
+    375
+   ],
+   "dimensions": [
+    138,
+    195
+   ],
+   "depth": 72,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/sherlock_d_1.webp",
+   "position": [
+    284,
+    383
+   ],
+   "dimensions": [
+    176,
+    193
+   ],
+   "depth": 71,
+   "visible": true
+  }
+ },
+ "final_fertilizer": {
+  "0": {
+   "src": "assets/trophy_room/final_fertilizer_0.webp",
+   "position": [
+    147,
+    2
+   ],
+   "dimensions": [
+    81,
+    90
+   ],
+   "depth": 69,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/final_fertilizer_1.webp",
+   "position": [
+    155,
+    10
+   ],
+   "dimensions": [
+    65,
+    74
+   ],
+   "depth": 68,
+   "visible": true
+  }
+ },
+ "fat_flycatcher": {
+  "0": {
+   "src": "assets/trophy_room/fat_flycatcher_0.webp",
+   "position": [
+    648,
+    193
+   ],
+   "dimensions": [
+    107,
+    174
+   ],
+   "depth": 66,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/fat_flycatcher_1.webp",
+   "position": [
+    654,
+    201
+   ],
+   "dimensions": [
+    94,
+    163
+   ],
+   "depth": 65,
+   "visible": true
+  }
+ },
+ "flower_bouquet": {
+  "0": {
+   "src": "assets/trophy_room/flower_bouquet_0.webp",
+   "position": [
+    759,
+    512
+   ],
+   "dimensions": [
+    246,
+    244
+   ],
+   "depth": 64,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/flower_bouquet_1.webp",
+   "position": [
+    743,
+    520
+   ],
+   "dimensions": [
+    254,
+    248
+   ],
+   "depth": 29,
+   "visible": true
+  },
+  "2": {
+   "src": "assets/trophy_room/flower_bouquet_2.webp",
+   "position": [
+    743,
+    520
+   ],
+   "dimensions": [
+    253,
+    248
+   ],
+   "depth": 28,
+   "visible": true
+  },
+  "3": {
+   "src": "assets/trophy_room/flower_bouquet_3.webp",
+   "position": [
+    743,
+    520
+   ],
+   "dimensions": [
+    253,
+    248
+   ],
+   "depth": 27,
+   "visible": true
+  }
+ },
+ "fast_motions": {
+  "0": {
+   "src": "assets/trophy_room/fast_motions_0.webp",
+   "position": [
+    131,
+    512
+   ],
+   "dimensions": [
+    254,
+    235
+   ],
+   "depth": 63,
+   "visible": false
+  },
+  "1": {
+   "src": "assets/trophy_room/fast_motions_1.webp",
+   "position": [
+    137,
+    521
+   ],
+   "dimensions": [
+    240,
+    234
+   ],
+   "depth": 26,
+   "visible": true
+  },
+  "2": {
+   "src": "assets/trophy_room/fast_motions_2.webp",
+   "position": [
+    137,
+    521
+   ],
+   "dimensions": [
+    240,
+    234
+   ],
+   "depth": 25,
+   "visible": true
+  },
+  "3": {
+   "src": "assets/trophy_room/fast_motions_3.webp",
+   "position": [
+    137,
+    521
+   ],
+   "dimensions": [
+    240,
+    234
+   ],
+   "depth": 24,
+   "visible": true
+  }
+ },
+ "economical_watering": {
+  "0": {
+   "src": "assets/trophy_room/economical_watering_0.webp",
+   "position": [
+    430,
+    15
+   ],
+   "dimensions": [
+    141,
+    182
+   ],
+   "depth": 61,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/economical_watering_1.webp",
+   "position": [
+    437,
+    0
+   ],
+   "dimensions": [
+    213,
+    197
+   ],
+   "depth": 14,
+   "visible": true
+  },
+  "2": {
+   "src": "assets/trophy_room/economical_watering_2.webp",
+   "position": [
+    438,
+    0
+   ],
+   "dimensions": [
+    212,
+    197
+   ],
+   "depth": 13,
+   "visible": true
+  },
+  "3": {
+   "src": "assets/trophy_room/economical_watering_3.webp",
+   "position": [
+    438,
+    0
+   ],
+   "dimensions": [
+    212,
+    197
+   ],
+   "depth": 12,
+   "visible": true
+  }
+ },
+ "robin_watering": {
+  "0": {
+   "src": "assets/trophy_room/robin_watering_0.webp",
+   "position": [
+    908,
+    454
+   ],
+   "dimensions": [
+    76,
+    104
+   ],
+   "depth": 60,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/robin_watering_1.webp",
+   "position": [
+    915,
+    462
+   ],
+   "dimensions": [
+    65,
+    88
+   ],
+   "depth": 4,
+   "visible": true
+  }
+ },
+ "robin_gathering": {
+  "0": {
+   "src": "assets/trophy_room/robin_gathering_0.webp",
+   "position": [
+    883,
+    368
+   ],
+   "dimensions": [
+    102,
+    98
+   ],
+   "depth": 59,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/robin_gathering_1.webp",
+   "position": [
+    891,
+    376
+   ],
+   "dimensions": [
+    121,
+    84
+   ],
+   "depth": 5,
+   "visible": true
+  }
+ },
+ "robin_attack": {
+  "0": {
+   "src": "assets/trophy_room/robin_attack_0.webp",
+   "position": [
+    903,
+    291
+   ],
+   "dimensions": [
+    84,
+    93
+   ],
+   "depth": 58,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/robin_attack_1.webp",
+   "position": [
+    910,
+    295
+   ],
+   "dimensions": [
+    107,
+    81
+   ],
+   "depth": 6,
+   "visible": true
+  }
+ },
+ "fire_heart": {
+  "0": {
+   "src": "assets/trophy_room/fire_heart_0.webp",
+   "position": [
+    0,
+    0
+   ],
+   "dimensions": [
+    91,
+    151
+   ],
+   "depth": 56,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/fire_heart_1.webp",
+   "position": [
+    1,
+    7
+   ],
+   "dimensions": [
+    81,
+    136
+   ],
+   "depth": 3,
+   "visible": true
+  }
+ },
+ "flying_basket": {
+  "0": {
+   "src": "assets/trophy_room/flying_basket_0.webp",
+   "position": [
+    314,
+    139
+   ],
+   "dimensions": [
+    131,
+    108
+   ],
+   "depth": 55,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/flying_basket_1.webp",
+   "position": [
+    321,
+    128
+   ],
+   "dimensions": [
+    133,
+    112
+   ],
+   "depth": 2,
+   "visible": true
+  }
+ },
+ "lily": {
+  "0": {
+   "src": "assets/trophy_room/lily_0.webp",
+   "position": [
+    317,
+    240
+   ],
+   "dimensions": [
+    97,
+    107
+   ],
+   "depth": 54,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/lily_1.webp",
+   "position": [
+    324,
+    243
+   ],
+   "dimensions": [
+    137,
+    98
+   ],
+   "depth": 7,
+   "visible": true
+  }
+ },
+ "farm_upgrades": {
+  "0": {
+   "src": "assets/trophy_room/farm_upgrades_0.webp",
+   "position": [
+    137,
+    227
+   ],
+   "dimensions": [
+    144,
+    132
+   ],
+   "depth": 53,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/farm_upgrades_1.webp",
+   "position": [
+    137,
+    227
+   ],
+   "dimensions": [
+    166,
+    132
+   ],
+   "depth": 11,
+   "visible": true
+  }
+ },
+ "bigmama_kill": {
+  "0": {
+   "src": "assets/trophy_room/bigmama_kill_0.webp",
+   "position": [
+    0,
+    506
+   ],
+   "dimensions": [
+    112,
+    173
+   ],
+   "depth": 52,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/bigmama_kill_1.webp",
+   "position": [
+    0,
+    513
+   ],
+   "dimensions": [
+    104,
+    160
+   ],
+   "depth": 23,
+   "visible": true
+  }
+ },
+ "bug_killer": {
+  "0": {
+   "src": "assets/trophy_room/bug_killer_0.webp",
+   "position": [
+    284,
+    0
+   ],
+   "dimensions": [
+    147,
+    129
+   ],
+   "depth": 51,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/bug_killer_1.webp",
+   "position": [
+    289,
+    0
+   ],
+   "dimensions": [
+    174,
+    121
+   ],
+   "depth": 10,
+   "visible": true
+  },
+  "2": {
+   "src": "assets/trophy_room/bug_killer_2.webp",
+   "position": [
+    289,
+    0
+   ],
+   "dimensions": [
+    174,
+    121
+   ],
+   "depth": 9,
+   "visible": true
+  },
+  "3": {
+   "src": "assets/trophy_room/bug_killer_3.webp",
+   "position": [
+    289,
+    0
+   ],
+   "dimensions": [
+    174,
+    121
+   ],
+   "depth": 8,
+   "visible": true
+  }
+ },
+ "cloud": {
+  "0": {
+   "src": "assets/trophy_room/cloud_0.webp",
+   "position": [
+    218,
+    14
+   ],
+   "dimensions": [
+    99,
+    97
+   ],
+   "depth": 50,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/cloud_1.webp",
+   "position": [
+    225,
+    22
+   ],
+   "dimensions": [
+    85,
+    82
+   ],
+   "depth": 15,
+   "visible": true
+  }
+ },
+ "armed_flower": {
+  "0": {
+   "src": "assets/trophy_room/armed_flower_0.webp",
+   "position": [
+    175,
+    102
+   ],
+   "dimensions": [
+    122,
+    136
+   ],
+   "depth": 49,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/armed_flower_1.webp",
+   "position": [
+    158,
+    97
+   ],
+   "dimensions": [
+    162,
+    141
+   ],
+   "depth": 22,
+   "visible": true
+  },
+  "2": {
+   "src": "assets/trophy_room/armed_flower_2.webp",
+   "position": [
+    158,
+    97
+   ],
+   "dimensions": [
+    162,
+    141
+   ],
+   "depth": 21,
+   "visible": true
+  },
+  "3": {
+   "src": "assets/trophy_room/armed_flower_3.webp",
+   "position": [
+    158,
+    97
+   ],
+   "dimensions": [
+    162,
+    141
+   ],
+   "depth": 20,
+   "visible": true
+  }
+ },
+ "robin_final": {
+  "0": {
+   "src": "assets/trophy_room/robin_final_0.webp",
+   "position": [
+    873,
+    140
+   ],
+   "dimensions": [
+    127,
+    134
+   ],
+   "depth": 41,
+   "visible": true
+  },
+  "1": {
+   "src": "assets/trophy_room/robin_final_1.webp",
+   "position": [
+    881,
+    147
+   ],
+   "dimensions": [
+    143,
+    127
+   ],
+   "depth": 39,
+   "visible": true
+  }
+ },
+ "scroll": {
+  "1": {
+   "src": "assets/trophy_room/scroll_1.webp",
+   "position": [
+    0,
+    309
+   ],
+   "dimensions": [
+    87,
+    162
+   ],
+   "depth": 19,
+   "visible": true
+  },
+  "2": {
+   "src": "assets/trophy_room/scroll_2.webp",
+   "position": [
+    0,
+    309
+   ],
+   "dimensions": [
+    87,
+    162
+   ],
+   "depth": 18,
+   "visible": true
+  },
+  "3": {
+   "src": "assets/trophy_room/scroll_3.webp",
+   "position": [
+    0,
+    309
+   ],
+   "dimensions": [
+    87,
+    162
+   ],
+   "depth": 17,
+   "visible": true
+  }
+ },
+ "pump": {
+  "1": {
+   "src": "assets/trophy_room/pump_1.webp",
+   "position": [
+    459,
+    189
+   ],
+   "dimensions": [
+    103,
+    112
+   ],
+   "depth": 16,
+   "visible": true
+  }
+ }
+}

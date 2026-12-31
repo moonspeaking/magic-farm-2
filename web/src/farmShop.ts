@@ -1,15 +1,12 @@
 // Панель магазина фермы: товары, цены со скидкой, диалоги покупки.
-import { Container, Text } from "pixi.js";
+import { Circle, Container, Graphics, Sprite, Text } from "pixi.js";
 import { sfx } from "./sound";
 import type { Rules } from "./rules";
 import type { Game } from "./state";
 import type { ShopOffer } from "./domain/shopOffers";
 import { shopOffers } from "./domain/shopOffers";
 import { purchaseShopItem } from "./domain/purchases";
-import { dialog, frame, icon, label, price, style, toast } from "./ui";
-
-const W = 1024;
-const H = 768;
+import { dialog, icon, label, price, style, tex, toast } from "./ui";
 
 export type Placing = { kind: "plant"; seed: string } | { kind: "ridge" } | null;
 
@@ -39,10 +36,15 @@ export interface FarmShopHost {
   persist(): void;
   plantIcon(name: string, side: number): Container;
   waterIcon(side: number): Container;
+  decorationIcon?(name: string, level: number, side: number): Container;
+  renderDecorations?(): void;
+  readonly location?: number;
+  setScreen?(name: string): void;
 }
 
 export class FarmShop {
   readonly panel = new Container();
+  private page = 0;
 
   constructor(private readonly host: FarmShopHost) {}
 
@@ -54,6 +56,10 @@ export class FarmShop {
       icon: (side) => {
         if (offer.kind === "seed") return this.host.plantIcon(offer.id, side);
         if (offer.kind === "water") return this.host.waterIcon(side);
+        if (offer.kind === "decoration" && offer.decoration && this.host.decorationIcon) {
+          const level = Number(offer.iconName?.split(":").pop()) || 1;
+          return this.host.decorationIcon(offer.decoration, level, side);
+        }
         if (offer.id === "ridge") return icon("icon_ridge", side);
         return icon(offer.iconName ?? "icon_ridge", side);
       },
@@ -78,37 +84,84 @@ export class FarmShop {
     if (offer.kind === "building") {
       this.host.renderBuildings();
     }
+    if (offer.kind === "decoration") {
+      this.host.renderDecorations?.();
+    }
   }
 
   build() {
     this.panel.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.host.mode !== "shop") return;
     const items = this.items();
+    const perPage = 6;
+    const pages = Math.max(1, Math.ceil(items.length / perPage));
+    this.page = Math.max(0, Math.min(this.page, pages - 1));
+    const shown = items.slice(this.page * perPage, (this.page + 1) * perPage);
+    // панель магазина оригинала: shop_items_menu 705×107, shop_items_control (158; 661)
+    const width = 705;
+    const height = 107;
+    this.panel.addChild(new Sprite(tex("shop_items_menu")));
     const slotW = 100;
-    const width = items.length * slotW + 40;
-    const bg = frame("frame_blue", width, 132);
-    bg.position.set(-width / 2, 0);
-    this.panel.addChild(bg);
-    items.forEach((item, i) => {
+    const offset = (width - shown.length * slotW) / 2;
+    shown.forEach((item, i) => {
       const slot = new Container();
-      slot.x = -width / 2 + 20 + slotW * i + slotW / 2;
-      const ic = item.icon(item.id in this.host.rules.vegetations ? 70 : 76);
-      ic.y = 52;
+      slot.x = offset + slotW * i + slotW / 2;
+      const ic = item.icon(52);
+      ic.y = 44;
       const raw = item.price();
       const cost = raw === null ? null : this.host.game.discounted(raw);
-      const p = cost === null ? label("—", 20) : price(cost, 18);
-      if (cost === null) (p as Text).anchor.set(0.5);
-      p.position.set(cost === null ? 0 : -18, 106);
+      const p = cost === null ? label("—", 18) : price(cost, 16);
+      if (cost === null) {
+        (p as Text).anchor.set(0.5);
+        p.position.set(0, 82);
+      } else {
+        p.position.set(-p.width / 2, 82);
+      }
       if (cost !== null && this.host.game.gold < cost) p.alpha = 0.65;
       slot.addChild(ic, p);
       slot.eventMode = "static";
       slot.cursor = "pointer";
-      slot.hitArea = { contains: (x: number, y: number) => Math.abs(x) < slotW / 2 && y > 0 && y < 132 };
+      slot.hitArea = { contains: (x: number, y: number) => Math.abs(x) < slotW / 2 && y > 10 && y < height };
       slot.on("pointertap", () => void this.showItem(item));
       this.panel.addChild(slot);
     });
-    // панель магазина оригинала стоит внизу по центру (shop_items_control: 158; 661, 700×120)
-    this.panel.position.set(W / 2, H - 138);
+    if (pages > 1) {
+      const nav = (dir: -1 | 1, enabled: boolean, onTap: () => void) => {
+        const c = new Container();
+        const plate = new Graphics().circle(0, 0, 14).fill({ color: 0x0c2a1b, alpha: 0.92 })
+          .stroke({ color: 0xffe27a, width: 2 });
+        const arrow = new Graphics()
+          .moveTo(dir < 0 ? 3 : -3, -6)
+          .lineTo(dir < 0 ? -5 : 5, 0)
+          .lineTo(dir < 0 ? 3 : -3, 6)
+          .closePath()
+          .fill({ color: enabled ? 0xffe27a : 0x7a7a6a });
+        c.addChild(plate, arrow);
+        c.position.set(dir < 0 ? 18 : width - 18, height / 2 + 2);
+        c.alpha = enabled ? 1 : 0.45;
+        c.eventMode = "static";
+        c.cursor = enabled ? "pointer" : "default";
+        c.hitArea = new Circle(0, 0, 16);
+        c.on("pointertap", (e) => {
+          e.stopPropagation();
+          if (enabled) onTap();
+        });
+        return c;
+      };
+      this.panel.addChild(
+        nav(-1, this.page > 0, () => {
+          this.page -= 1;
+          sfx.play("button");
+          this.build();
+        }),
+        nav(1, this.page < pages - 1, () => {
+          this.page += 1;
+          sfx.play("button");
+          this.build();
+        }),
+      );
+    }
+    this.panel.position.set(158, 661);
     this.panel.visible = !this.host.placing;
   }
 
@@ -127,6 +180,10 @@ export class FarmShop {
       p.position.set(line.x + line.width / 2 + 40, 0);
       extra.addChild(p);
     }
+    const modalScreen = item.offer.kind === "seed"
+      ? "buy_vegetation"
+      : item.offer.kind === "water" ? "buy_water" : null;
+    if (modalScreen) this.host.setScreen?.(modalScreen);
     const res = await dialog(this.host.ui, {
       title: item.name,
       body: info.body,
@@ -138,6 +195,7 @@ export class FarmShop {
       ],
       width: 600,
     });
+    if (modalScreen) this.host.setScreen?.(this.host.mode === "shop" ? "farm" : "farm_day");
     if (res !== "buy" || rawCost === null) return;
     const purchase = purchaseShopItem(this.host.game, item.offer, rawCost);
     if (purchase === "noMoney") {
@@ -145,7 +203,13 @@ export class FarmShop {
       return toast(this.host.ui, this.host.rules.texts.not_enough_money);
     }
     // лунка оплачивается после выбора места
-    if (item.id !== "ridge") sfx.play(item.sound as Parameters<typeof sfx.play>[0]);
+    if (item.id !== "ridge") {
+      if (item.offer.kind === "decoration" && item.offer.decoration) {
+        void sfx.playPath(`sounds/decorations/location_${this.host.location ?? 1}/on_buy_${item.offer.decoration}`);
+      } else {
+        sfx.play(item.sound as Parameters<typeof sfx.play>[0]);
+      }
+    }
     item.buy();
     this.build();
     this.host.hintEmptyRidges();

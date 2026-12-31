@@ -22,6 +22,8 @@ export interface Product {
   price: number;
   exp: number;
   height: number;
+  /** Метка квеста при сборе продукта в режиме set_grab_product_mark_mode (malahit_flower…). */
+  grab_set_mark?: string;
 }
 
 export interface RidgeDef {  name: string;
@@ -29,6 +31,12 @@ export interface RidgeDef {  name: string;
   dimensions: [number, number];
   ridge_offset: [number, number];
   image: string;
+}
+
+/** Прямоугольник препятствия из <obstacles> location_N.xml. */
+export interface ObstacleDef {
+  position: [number, number];
+  dimensions: [number, number];
 }
 
 export interface BuildingLevel {
@@ -46,6 +54,8 @@ export type BuildingKind = "product_storage" | "water_storage" | "well";
 export interface UiRect {
   position: [number, number];
   dimensions: [number, number];
+  /** Имя спрайта small_talkers для NPC города (properties.xml → quest_holders). */
+  image?: string;
 }
 
 /** Класс букета (c2…c7): слоты цветов, слот украшения, коэффициент цены. */
@@ -257,7 +267,54 @@ export interface FlycatcherRules {
   wantPosition: [number, number];
   /** Замедление мухи после промаха по уровням want_control (0.7/0.5/0.25). */
   speedReduce: number[];
+  /** Пороги count уровней want_control (3/4/5). */
+  wantCounts: number[];
+  showTime: number;
+  transparentTime: number;
+  wantZoom: number;
+  wantBugZoom: number;
+  delayFlycatcherAnim: number;
+  waysDelay: number[];
   ways: FlycatcherWay[];
+}
+
+/** Один уровень декора фермы (properties.xml/locations/location_N/decorations). */
+export interface DecorationLevel {
+  price: number;
+  position: [number, number];
+  dimensions: [number, number];
+  height: number;
+  /** Вклад уровня в «качество фермы» (условия max_farm_quality). */
+  quality: number;
+  draw_priority_add: number;
+  need_update: boolean;
+  /** Бонусы уровня: имя → значение (за каждый уровень). */
+  bonuses: Record<string, number>;
+  /** Условия покупки уровня (have_mark, have_items, max_farm_quality…). */
+  conditions: QuestCond[];
+}
+
+/** Декоративный объект фермы (colum, flowers, statue, bat, ridge…). */
+export interface DecorationDef {
+  name: string;
+  can_draw: boolean;
+  max_level: number;
+  position: [number, number];
+  dimensions: [number, number];
+  system: boolean;
+  own_desc: boolean;
+  own_name: boolean;
+  /** Уровни: index = уровень (0 — не куплено/начальное состояние). */
+  levels: DecorationLevel[];
+}
+
+/** Локализационные тексты построек/валюты (ru.xml/location_N). */
+export interface LocationTexts {
+  building_names?: Record<string, string>;
+  building_descs?: Record<string, string>;
+  money?: string;
+  /** Множители цен/products и воды из properties_ru.xml/location_N/common. */
+  common?: Record<string, string>;
 }
 
 /** Параметры одной локации, поверх общих правил (растения/продукты/постройки общие). */
@@ -266,10 +323,183 @@ export interface LocationRules {
   seeds: string[];
   ridges: RidgeDef[];
   ridges_for_sale: RidgeDef[];
+  obstacles?: ObstacleDef[];
   prices: { ridge: number; water: number };
   quests: Record<string, QuestNode>;
   holders: Record<string, UiRect>;
   bouquets?: BouquetsRules;
+  decorations?: Record<string, DecorationDef>;
+  texts?: LocationTexts;
+}
+
+/** Одна анимация жука из bugs.xml (<anims>/<name>). */
+export interface BugAnimDef {
+  play_time?: number;
+  loop?: boolean;
+  anim_one?: boolean;
+  additive?: boolean;
+  change_draw_priority?: number;
+  anim_cols?: number;
+  anim_rows?: number;
+}
+
+/** Запись items_set: вес выпадения и имя предмета (пустое имя — ничего не выпало). */
+export interface BugItemEntry {
+  item_k: number;
+  items: string;
+}
+
+/** Описание жука из bugs.xml. */
+export interface BugDefXml {
+  folder?: string;
+  life?: number;
+  total_life?: number;
+  speed?: number;
+  attack?: number | null;
+  attack_speed?: number;
+  exp?: number;
+  prize_k?: number;
+  zoom?: number;
+  click_radius?: number;
+  obst_radius?: number;
+  hits_anims_count?: number;
+  dead_anims_count?: number;
+  attack_anims_count?: number;
+  effect_radius?: number;
+  half_life_speed_multipler?: number;
+  time_to_produce_bug?: number;
+  produce_every?: number;
+  time_to_upgrade?: number;
+  prize_count?: number;
+  bug_attack_offset_x?: number;
+  bug_hit_speed_decrase?: number;
+  off_screen_x_pos?: number;
+  hit_time?: number;
+  times_to_kill_veg?: number;
+  a3d_animaton?: boolean;
+  can_destroy_product?: boolean;
+  can_upgrade?: boolean;
+  cant_attack?: boolean;
+  cant_walk?: boolean;
+  change_animation_if_half_life?: boolean;
+  have_born_anims?: boolean;
+  have_death_anims?: boolean;
+  have_reflect?: boolean;
+  produce_bugs?: boolean;
+  random_arrive?: boolean;
+  start_effect?: boolean;
+  offset?: [number, number];
+  reflect_offset?: [number, number];
+  stun_position?: [number, number];
+  shadow_offset?: [number, number];
+  bug_mask_offset?: [number, number];
+  behaviours?: string[];
+  produce_bugs_names?: string[];
+  bug_attacks_directions?: string[];
+  born_bugs_after_die?: string;
+  reincorn?: string;
+  upgrade_to?: string;
+  particiles?: string;
+  items?: string;
+  bug_run_away_mark?: string;
+  if_mark_hit?: string;
+  kill_bug_mark?: string;
+  anims?: Record<string, BugAnimDef>;
+  items_set?: BugItemEntry[];
+  behaviour_nodes?: Record<string, Record<string, number | string>>;
+}
+
+/** Раздел bugs.xml (жуки, боссы, combo_time). */
+export interface BugsRules {
+  combo_time: number;
+  bugs: Record<string, BugDefXml>;
+  boss_bugs: Record<string, BugDefXml>;
+}
+
+/** Группа вредителей внутри волны: строка токенов и случайная задержка. */
+export interface ArriverGroup {
+  bugs: string;
+  delay_min: number;
+  delay_max: number;
+  delay?: number;
+}
+
+export interface ArriverWave {
+  wave_name?: string;
+  groups: ArriverGroup[];
+}
+
+/** Диапазон качества фермы со списком волн. */
+export interface ArriverRange {
+  min_quality: number;
+  max_quality: number;
+  waves: ArriverWave[];
+}
+
+/** Секция волн, фильтруемая по pests_key. */
+export interface ArriverWavesGroup {
+  key: string;
+  ranges: ArriverRange[];
+}
+
+/** Один блок bug_arriver (или bug_arriver_<ключ>) из properties.xml. */
+export interface BugArriverSection {
+  arrive_position_count: number;
+  waves_group_count: number;
+  wave_loop: number;
+  waves_count: number;
+  arrive_positions: [number, number][];
+  waves_groups: ArriverWavesGroup[];
+  stole_products_count?: number;
+}
+
+/** Все секции bug_arriver по локациям (location_N → имя секции → данные). */
+export type BugArriverRules = Record<string, Record<string, BugArriverSection>>;
+
+/** Оружие Айрис из locations/items.xml (<weapons>). */
+export interface WeaponDef {
+  attack: number;
+  cursor: string;
+  price: number;
+}
+
+/** Геометрия окна из properties.xml (<mf_screen_tooltip_control> и кнопки экрана). */
+export interface UiWindow {
+  position: [number, number];
+  dimensions: [number, number];
+  buttons: Record<string, UiRect>;
+}
+
+/** Трек фонового плейлиста из xml/ambients/ambients_*.xml. */
+export interface AmbientTrack {
+  path: string;
+  pause: number;
+  start_delay_interval: [number, number];
+  time_interval: [number, number];
+}
+
+export interface AmbientPlaylist {
+  type: "random" | "sequence";
+  audio_count: number;
+  tracks: AmbientTrack[];
+}
+
+/** Дополнительный квест-чемпионат (champings/*.xml) со своим деревом квестов по локациям. */
+/** Справка «Как играть» (ru.xml/how_to_play). */
+export interface HowToPlayRules {
+  title: string;
+  pages: { texts: string[] }[];
+}
+
+export interface ChampingDef {
+  name: string;
+  title: string;
+  hero_level: number;
+  robin_level: number;
+  locations: string[];
+  auto_start_location: string;
+  opened_location: string;
+  quests: Record<string, Record<string, QuestNode>>;
 }
 
 export interface Rules {
@@ -279,6 +509,7 @@ export interface Rules {
   products: Record<string, Product>;
   ridges: RidgeDef[];
   ridges_for_sale: RidgeDef[];
+  obstacles?: ObstacleDef[];
   start: { gold: number; water: number; vegetations: string[] };
   day: { min_time: number; max_time: number; inc_time: number };
   seeds: string[];
@@ -290,17 +521,32 @@ export interface Rules {
   quests: Record<string, QuestNode>;
   /** Держатели (NPC) города: position/dimensions из properties. */
   holders: Record<string, UiRect>;
-  /** Параметры локаций 2–5 (если выгружены). */
+  /** Декор фермы локации 1 (location_1/decorations). */
+  decorations?: Record<string, DecorationDef>;
+  /** Действия завершения мини-игр (mini_games.xml: hidden_object_hos_N…). */
+  mini_games?: Record<string, QuestAct[]>;
+  /** Дополнительные квесты-чемпионаты (champings/*.xml). */
+  champings?: Record<string, ChampingDef>;
+  /** Справка «Как играть» (ru.xml/how_to_play). */
+  how_to_play?: HowToPlayRules;
+  /** Параметры локации 2 (если выгружены). */
   location2?: LocationRules;
-  location3?: LocationRules;
-  location4?: LocationRules;
-  location5?: LocationRules;
   /** Навыки: пороги опыта и коэффициенты роста. */
   skills: SkillsRules;
   /** Перки: 34 шт., по 3 уровня с условиями и бонусами. */
   perks: Record<string, PerkDef>;
   /** Трофеи: 20 шт., уровни по счётчикам достижений. */
   trophies: Record<string, TrophyDef>;
+  /** Описания вредителей из bugs.xml. */
+  bugs: BugsRules;
+  /** Волны/группы/точки прибытия из properties.xml (bug_arriver). */
+  bug_arriver: BugArriverRules;
+  /** Оружие из locations/items.xml (<weapons>). */
+  weapons: Record<string, WeaponDef>;
+  /** Фоновые плейлисты из xml/ambients/. */
+  ambients: Record<string, AmbientPlaylist>;
+  /** Геометрия окон из properties.xml. */
+  windows: Record<string, UiWindow>;
   /** Мини-игра «Мухоловка». */
   flycatcher: FlycatcherRules;
   /** Ступени комбо-атаки (combo_set). */
@@ -330,6 +576,12 @@ export interface Rules {
     bug_item_names: Record<string, string>;
     bug_item_descs: Record<string, string>;
     bouquet_hint: string;
+    /** Названия/описания декора фермы (colum_1, flowers_1…): {name, desc}. */
+    decorations?: Record<string, { name: string; desc: string }>;
+    /** Тексты экрана чемпионатов (ru.xml/champing_screen). */
+    champing_screen?: Record<string, string>;
+    /** Тексты экрана результатов (ru.xml/highscores + titles). */
+    highscores?: Record<string, string>;
   };
 }
 
@@ -423,9 +675,93 @@ export function validateRules(raw: unknown): Rules {
     fail("flycatcher.ways", "непустым массивом");
   }
   record("bonus_events");
+  const bugs = record("bugs");
+  if (!isRecord(bugs.bugs) || Object.keys(bugs.bugs).length === 0) fail("bugs.bugs", "непустым объектом");
+  if (!isRecord(bugs.boss_bugs)) fail("bugs.boss_bugs", "объектом");
+  const arriver = record("bug_arriver");
+  const checkArriverSection = (section: unknown, where: string) => {
+    if (!isRecord(section)) return fail(where, "объектом");
+    if (!Array.isArray(section.arrive_positions) || !Array.isArray(section.waves_groups)) {
+      return fail(where, "массивами arrive_positions/waves_groups");
+    }
+    for (const wg of section.waves_groups as unknown[]) {
+      if (!isRecord(wg) || typeof wg.key !== "string" || !Array.isArray(wg.ranges)) {
+        return fail(where, "секцией waves с ranges");
+      }
+      for (const r of wg.ranges as unknown[]) {
+        if (!isRecord(r) || !Array.isArray(r.waves)) return fail(where, "диапазоном с waves");
+        for (const w of r.waves as unknown[]) {
+          if (!isRecord(w) || !Array.isArray(w.groups)) return fail(where, "волной с groups");
+        }
+      }
+    }
+  };
+  for (const [loc, sections] of Object.entries(arriver)) {
+    if (!isRecord(sections)) return fail(`bug_arriver.${loc}`, "объектом");
+    for (const [name, section] of Object.entries(sections)) {
+      checkArriverSection(section, `bug_arriver.${loc}.${name}`);
+    }
+  }
+  const weapons = record("weapons");
+  for (const [name, def] of Object.entries(weapons)) {
+    if (!isRecord(def) || typeof def.attack !== "number") fail(`weapons.${name}`, "описанием с attack");
+  }
+  const ambients = record("ambients");
+  for (const [name, def] of Object.entries(ambients)) {
+    if (!isRecord(def) || !Array.isArray(def.tracks)) fail(`ambients.${name}`, "плейлистом с tracks");
+  }
+  const windows = record("windows");
+  for (const [name, def] of Object.entries(windows)) {
+    if (!isRecord(def) || !Array.isArray(def.position) || !Array.isArray(def.dimensions)) {
+      fail(`windows.${name}`, "окном с position/dimensions");
+    }
+  }
   const texts = record("texts");
   for (const k of ["names", "descriptions", "labels"]) {
     if (!isRecord(texts[k])) fail(`texts.${k}`, "объектом");
+  }
+  const checkDecorations = (decor: unknown, where: string) => {
+    if (decor === undefined) return;
+    if (!isRecord(decor)) fail(where, "объектом");
+    for (const [dname, d] of Object.entries(decor as Record<string, unknown>)) {
+      if (!isRecord(d)) fail(`${where}.${dname}`, "объектом");
+      const rec = d as Record<string, unknown>;
+      if (!Array.isArray(rec.levels)) fail(`${where}.${dname}.levels`, "массивом");
+      for (const lv of rec.levels as unknown[]) {
+        if (!isRecord(lv)) return fail(`${where}.${dname}.levels`, "объектом уровня");
+        if (!isRecord(lv.bonuses)) return fail(`${where}.${dname}.levels[].bonuses`, "объектом");
+      }
+    }
+  };
+  checkDecorations(raw.decorations, "decorations");
+  if (raw.mini_games !== undefined) {
+    if (!isRecord(raw.mini_games)) fail("mini_games", "объектом");
+    for (const [gname, acts] of Object.entries(raw.mini_games as Record<string, unknown>)) {
+      if (!Array.isArray(acts)) fail(`mini_games.${gname}`, "массивом");
+    }
+  }
+  if (raw.how_to_play !== undefined) {
+    const h = raw.how_to_play;
+    if (!isRecord(h)) return fail("how_to_play", "объектом");
+    if (!Array.isArray(h.pages)) return fail("how_to_play.pages", "массивом");
+    for (const page of h.pages as unknown[]) {
+      if (!isRecord(page) || !Array.isArray(page.texts)) return fail("how_to_play.pages[]", "объектом со texts");
+    }
+  }
+  if (raw.champings !== undefined) {
+    if (!isRecord(raw.champings)) fail("champings", "объектом");
+    for (const [cname, champ] of Object.entries(raw.champings as Record<string, unknown>)) {
+      if (!isRecord(champ)) return fail(`champings.${cname}`, "объектом");
+      if (!isRecord(champ.quests)) return fail(`champings.${cname}.quests`, "объектом");
+      if (!Array.isArray(champ.locations)) return fail(`champings.${cname}.locations`, "массивом");
+      for (const [loc, tree] of Object.entries(champ.quests as Record<string, unknown>)) {
+        if (!isRecord(tree)) return fail(`champings.${cname}.quests.${loc}`, "объектом");
+      }
+    }
+  }
+  for (const locId of [2]) {
+    const loc = raw[`location${locId}`];
+    if (isRecord(loc)) checkDecorations(loc.decorations, `location${locId}.decorations`);
   }
 
   // ---- кросс-валидация ссылок (растения, продукты, навыки, перки, квесты) ----
@@ -456,7 +792,7 @@ export function validateRules(raw: unknown): Rules {
   }
   for (const seed of array("seeds")) requireVeg("seeds", seed);
   for (const v of start.vegetations as unknown[]) requireVeg("start.vegetations", v);
-  for (const locId of [2, 3, 4, 5]) {
+  for (const locId of [2]) {
     const loc = raw[`location${locId}`];
     if (!isRecord(loc) || !Array.isArray(loc.seeds)) continue;
     for (const seed of loc.seeds as unknown[]) requireVeg(`location${locId}.seeds`, seed);
@@ -525,7 +861,7 @@ export function validateRules(raw: unknown): Rules {
   };
   const treeByLoc = new Map<string, QuestTreeIndex>();
   treeByLoc.set("location_1", indexTree(raw.quests as Record<string, unknown>));
-  for (const locId of [2, 3, 4, 5]) {
+  for (const locId of [2]) {
     const loc = raw[`location${locId}`];
     if (isRecord(loc) && isRecord(loc.quests)) {
       treeByLoc.set(`location_${locId}`, indexTree(loc.quests as Record<string, unknown>));
@@ -656,7 +992,7 @@ export function validateRules(raw: unknown): Rules {
     }
   };
   checkTree(raw.quests as Record<string, unknown>, treeByLoc.get("location_1")!);
-  for (const locId of [2, 3, 4, 5]) {
+  for (const locId of [2]) {
     const loc = raw[`location${locId}`];
     const index = treeByLoc.get(`location_${locId}`);
     if (isRecord(loc) && isRecord(loc.quests) && index) {
@@ -683,16 +1019,27 @@ export const rand = (min: number, max: number) => min + Math.random() * (max - m
 export function locationRules(rules: Rules, location: number): Rules {
   const loc = (rules as any)[`location${location}`] as LocationRules | undefined;
   if (!loc) return rules;
+  const texts = loc.texts
+    ? {
+        ...rules.texts,
+        building_names: { ...rules.texts.building_names, ...(loc.texts.building_names ?? {}) },
+        building_descs: { ...rules.texts.building_descs, ...(loc.texts.building_descs ?? {}) },
+        money: loc.texts.money ?? rules.texts.labels.money,
+        ...(loc.texts.common ? { common: loc.texts.common } : {}),
+      }
+    : rules.texts;
   return {
     ...rules,
     day: loc.day ?? rules.day,
     seeds: loc.seeds ?? rules.seeds,
     ridges: loc.ridges ?? rules.ridges,
     ridges_for_sale: loc.ridges_for_sale ?? rules.ridges_for_sale,
+    obstacles: loc.obstacles ?? rules.obstacles ?? [],
     prices: loc.prices ?? rules.prices,
     quests: loc.quests ?? rules.quests,
     holders: loc.holders ?? rules.holders,
     bouquets: loc.bouquets ?? rules.bouquets,
+    texts,
   };
 }
 

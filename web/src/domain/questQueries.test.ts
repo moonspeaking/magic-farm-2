@@ -23,4 +23,15 @@ describe("questQueries", () => {
     expect(shouldSkipHolderQuestPath("etap_1/talk", status)).toBe(true);
     expect(shouldSkipHolderQuestPath("etap_2/wait", status)).toBe(false);
   });
+
+  it("не даёт зависшему wait перекрывать NPC, но оставляет награду при незавершённой задаче корня", () => {
+    const status = {
+      "etap_1": "done", "etap_1/wait": "active",
+      "global_shop": "done", "global_shop/wait": "active",
+    } as Record<string, string>;
+    expect(shouldSkipHolderQuestPath("etap_1/wait", status, () => false)).toBe(true);
+    expect(shouldSkipHolderQuestPath("global_shop/wait", status, (_loc, root) => root === "global_shop")).toBe(false);
+    expect(holderHasActiveQuest(["etap_1/wait"], status, undefined, () => false)).toBe(false);
+    expect(holderHasActiveQuest(["global_shop/wait"], status, undefined, (_loc, root) => root === "global_shop")).toBe(true);
+  });
 });

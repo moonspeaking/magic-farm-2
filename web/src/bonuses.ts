@@ -61,6 +61,9 @@ export const BONUS_KEYS = [
   "perk_combo_attack_level",
   "perk_geather_magic_level",
   "perk_quest_level",
+  // бонусы декора фермы (properties.xml: hungry_multipler, veg_produce_per_add)
+  "hungry_multipler",
+  "veg_produce_per_add",
 ] as const;
 
 export type BonusKey = (typeof BONUS_KEYS)[number];

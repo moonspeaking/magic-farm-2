@@ -6,8 +6,7 @@ import { imageButton } from "./ui";
 
 const PLANT = "vegetations_a3d/muholovka_1/muholovka_1";
 const BUBBLE = "think_a3d/think_a3d_1";
-const BUBBLE_ZOOM = 2; // zoom want_control
-const BUG_ZOOM = 0.5; // zoom_bug want_control — экранная доля иконки мухи
+// zoom/zoom_bug из mini_games.xml/want_control берутся в конструкторе (rules.flycatcher)
 const IDLE_START = 129;
 const IDLE_FRAMES = 32;
 
@@ -25,11 +24,13 @@ export class FlycatcherStage extends Container {
   private readonly progressFrame: AnimatedSprite;
   private readonly progressFill: Sprite;
   private readonly barW: number;
+  private readonly iconZoom: number;
   private fx: Fx[] = [];
 
   constructor(rules: Rules, onSkip: () => void) {
     super();
     const F = rules.flycatcher;
+    this.iconZoom = F.wantBugZoom / F.wantZoom;
     // фон фермы и декорации из XML (деревья анимированы)
     this.addChild(sprite("game/farms/a3d/location_1/location_1", { loop: false }));
     const decos: [string, number, number][] = [
@@ -63,7 +64,7 @@ export class FlycatcherStage extends Container {
 
     // пузырь «хочу» — поверх мух
     this.bubble.position.set(F.wantPosition[0], F.wantPosition[1]);
-    this.bubble.scale.set(BUBBLE_ZOOM);
+    this.bubble.scale.set(F.wantZoom);
     this.bubbleView = sprite(BUBBLE, { loop: false });
     // иконка кладётся рядом с пузырём в одном контейнере (не внутрь AnimatedSprite:
     // листовые контейнеры Pixi не предназначены для addChild)
@@ -126,7 +127,7 @@ export class FlycatcherStage extends Container {
     this.bubbleIcon.removeChildren().forEach((c) => c.destroy({ children: true }));
     const icon = new Sprite(anim(`bugs/${wanted}/stand_right`).textures[0]);
     icon.anchor.set(0.5);
-    icon.scale.set(BUG_ZOOM / BUBBLE_ZOOM);
+    icon.scale.set(this.iconZoom);
     icon.position.set(lb.x + lb.width * 0.52, lb.y + lb.height * 0.4);
     this.bubbleIcon.addChild(icon);
     this.bubbleView.gotoAndPlay(0);

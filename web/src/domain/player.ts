@@ -41,6 +41,22 @@ export function skillLevel(rules: Rules, skill: string, skillValues: Record<stri
   return Math.min(def.levels, Math.floor(skillValues[skill] ?? 0));
 }
 
+/**
+ * Множитель действия навыка (4B3160/4B3450): 1 + k действия * достигнутый уровень.
+ * В оригинале уровни навыка суммируют k из каждого <level> и складывают с 1.0.
+ */
+export function skillEffectMultiplier(
+  rules: Rules,
+  skill: string,
+  actionKey: string,
+  skillValues: Record<string, number>,
+): number {
+  const def = rules.skills.grow[skill];
+  if (!def) return 1;
+  const k = def.actions[actionKey] ?? 0;
+  return 1 + skillLevel(rules, skill, skillValues) * k;
+}
+
 export function levelProgress(exp: number, thresholds: readonly number[], level: number): { current: number; next: number; progress: number } {
   const cur = thresholds[Math.max(0, Math.min(thresholds.length - 1, level - 1))] ?? 0;
   const next = thresholds[level] ?? cur;

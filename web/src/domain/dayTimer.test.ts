@@ -7,6 +7,13 @@ describe("dayTimer", () => {
     expect(tickDayTimer(0.2, 0.5)).toEqual({ dayLeft: -0.3, ended: true });
   });
 
+  it("keeps the day running at zero until the quest releases the loop", () => {
+    const waiting = tickDayTimer(0.2, 0.5, true);
+    expect(waiting).toEqual({ dayLeft: 0, ended: false });
+    expect(tickDayTimer(waiting.dayLeft, 0.1, true)).toEqual({ dayLeft: 0, ended: false });
+    expect(tickDayTimer(waiting.dayLeft, 0.1, false).ended).toBe(true);
+  });
+
   it("builds HUD view for middle of day", () => {
     const hud = dayTimerView(15, 30, 100);
     expect(hud.progress).toBeCloseTo(0.5);

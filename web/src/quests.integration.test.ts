@@ -17,6 +17,44 @@ const facts = {
 };
 
 describe("квестовый движок на реальном rules.json и Game", () => {
+  it("квестовая команда останавливает цикл дня только в своей локации", () => {
+    const game = new Game(rules);
+    const loc1 = { quest: "etap_4", sub: "talk", location: "location_1" };
+    const loc2 = { quest: "skolopendra_2", sub: "wait", location: "location_2" };
+    applyQuestStateAction(game, { a: "set_farm_day_loop", value: "true" }, loc1, "etap_4/talk");
+    applyQuestStateAction(game, { a: "set_farm_day_loop", value: "true" }, loc2, "skolopendra_2/wait");
+    applyQuestStateAction(game, { a: "brake_day_loop" }, loc2, "skolopendra_2/wait");
+    expect(game.flags.farm_day_loop).toBe(true);
+    expect(game.flags["location_2:farm_day_loop"]).toBe(false);
+  });
+
+  it("проверяет квестовый режим огня Робина", () => {
+    const game = new Game(rules);
+    const ctx = { quest: "tutorial", sub: "robin_fire_tutorial" };
+    const input = { screen: "farm_day", facts, game, rules, taskReady: () => false, itemCount: () => 0 };
+    const condition = { c: "script_fucntion_text", func_text: "return g_game ~= nil and g_game:have_robin_fire()" };
+    applyQuestStateAction(game, { a: "set_robin_fire", value: "false" }, ctx, "tutorial/robin_fire_tutorial");
+    expect(evaluateQuestCondition(condition, ctx, input)).toEqual({ value: false, known: true });
+    applyQuestStateAction(game, { a: "set_robin_fire", value: "true" }, ctx, "tutorial/robin_fire_tutorial");
+    expect(evaluateQuestCondition(condition, ctx, input)).toEqual({ value: true, known: true });
+  });
+  it("проверяет Робина, выпавший приз и открытый экран перков по текущему состоянию", () => {
+    const game = new Game(rules);
+    const input = {
+      screen: "farm", facts: { ...facts, robin: true, prizeItem: false }, game, rules,
+      taskReady: () => false, itemCount: () => 0,
+    };
+    const ctx = { quest: "tutorial", sub: "" };
+    expect(evaluateQuestCondition({ c: "have_robin" }, ctx, input).value).toBe(true);
+    expect(evaluateQuestCondition({ c: "have_prize_item" }, ctx, input).value).toBe(false);
+    input.facts.robin = false;
+    input.facts.prizeItem = true;
+    expect(evaluateQuestCondition({ c: "have_robin" }, ctx, input).value).toBe(false);
+    expect(evaluateQuestCondition({ c: "have_prize_item" }, ctx, input).value).toBe(true);
+    expect(evaluateQuestCondition({ c: "in_perks_screen" }, ctx, input).value).toBe(false);
+    input.screen = "perks";
+    expect(evaluateQuestCondition({ c: "in_perks_screen" }, ctx, input).value).toBe(true);
+  });
   it("этап 1: активация talk, сдача 3 фиалок и награда из действий", () => {
     const game = new Game(rules);
     const quest = rules.quests.etap_1;
@@ -122,6 +160,75 @@ describe("квестовый движок на реальном rules.json и Ga
 
     quests.runActs([{ a: "start_mini_game", name: "flycathcer" }], { quest: "etap_4", sub: "" });
     expect(miniGames).toEqual(["flycathcer:etap_4"]);
+  });
+
+  it("Quests.node находит диалог подквеста, а select_actions исполняет все подходящие действия", () => {
+    const game = new Game(rules);
+    const quests = new Quests(rules, game, {} as Container);
+    quests.setFacts(() => ({ ...facts, emptyRidge: true }));
+    quests.init();
+    expect(quests.node({ quest: "etap_1", sub: "talk", name: "talk" })?.dialogs?.talk?.length).toBeGreaterThan(0);
+
+    const ref = quests.runSelectActions("etap_7/talk");
+    expect(ref).toMatchObject({ quest: "etap_7", sub: "", name: "have_empty_ridge" });
+    expect(game.questEnabled["etap_7/wait"]).toBe(true);
+    expect(game.questStatus["etap_7/talk"]).toBe("done");
+    expect(game.taskActive["etap_7::wait_flowers"]).toBe(true);
+    expect(game.pendingPlants).toContain("engimus_1");
+    expect(game.flags.grab_product_mark_mode).toBe(true);
+  });
+
+  it("select_actions выбирает существующий диалог и talk_2 вместо talk_1", () => {
+    const game = new Game(rules);
+    const quests = new Quests(rules, game, {} as Container);
+    let emptyRidge = true;
+    quests.setFacts(() => ({ ...facts, emptyRidge }));
+    quests.configure("location_2");
+    expect(quests.runSelectActions("location_2:cover/wait")).toMatchObject({ quest: "cover", sub: "wait", name: "wait" });
+    expect(quests.runSelectActions("location_2:tablet/wait")).toMatchObject({ quest: "tablet", sub: "wait", name: "wait" });
+
+    quests.configure("location_1");
+    game.marks.add("etap_4_intro");
+    emptyRidge = false; // имеют право выполниться оба start_dialog_*, но приоритет у talk_2
+    expect(quests.runSelectActions("etap_4/talk")).toMatchObject({ quest: "etap_4", sub: "talk", name: "talk_2" });
+  });
+
+  it("вложенные enable_sub_quest/enable_quest открывают дочерние подквесты и соседей (хардкор этапа 5)", () => {
+    const game = new Game(rules);
+    game.marks.delete("casual");
+    game.marks.add("hardcore");
+    const quests = new Quests(rules, game, {} as Container);
+    quests.configure("location_1");
+    quests.init();
+    game.questStatus.etap_4 = "done";
+    quests.setScreen("town");
+    game.changed();
+    quests.update();
+    expect(game.questStatus["etap_5/talk_2"]).toBe("done");
+    expect(game.questStatus["etap_5/trademan"]).toBe("active");
+    expect(game.questStatus["etap_5/trademan/talk"]).toBe("active");
+    expect(game.holderQuests.trademan).toContain("etap_5/trademan/talk");
+  });
+
+  it("условия have_not_empty_ridge, can_level_up и need_sell_flowers", () => {
+    const game = new Game(rules);
+    const ctx = { quest: "tutorial", sub: "" };
+    const base = { screen: "farm", game, rules, taskReady: () => false, itemCount: () => 0 };
+    expect(evaluateQuestCondition({ c: "have_not_empty_ridge" }, ctx, {
+      ...base, facts: { ...facts, emptyRidge: false },
+    })).toEqual({ value: true, known: true });
+    expect(evaluateQuestCondition({ c: "have_not_empty_ridge" }, ctx, {
+      ...base, facts: { ...facts, emptyRidge: true },
+    })).toEqual({ value: false, known: true });
+
+    game.flags.level_up_pending = true;
+    expect(evaluateQuestCondition({ c: "can_level_up" }, ctx, {
+      ...base, facts: { ...facts },
+    })).toEqual({ value: true, known: true });
+    game.basket.set("p_fialka_1", 1);
+    expect(evaluateQuestCondition({ c: "need_sell_flowers" }, ctx, {
+      ...base, facts: { ...facts },
+    })).toEqual({ value: true, known: true });
   });
 
   it("покупка товара глобального магазина закрывает условие have_global_shop_item", () => {

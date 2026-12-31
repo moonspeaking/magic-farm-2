@@ -3,9 +3,11 @@ import { Assets, Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js
 import { Perks } from "./perks";
 import { isFarmFullyUpgraded } from "./domain/perkProgression";
 import { manifestImages } from "./assetManifest";
+import { sprite } from "./anim";
 import { PerkBonus, PerkDef, Rules, TrophyDef } from "./rules";
 import { Game } from "./state";
-import { frame, imageButton, label, tex } from "./ui";
+import { frame, imageButton, label, PERK_BUTTON_SOUNDS, tex } from "./ui";
+import { sfx } from "./sound";
 
 const W = 1024;
 const H = 768;
@@ -77,56 +79,60 @@ const fmtLevel = (name: string, level: number) => name.replace(/%level%/g, Strin
 /** Экран «новый уровень»: аватары, полосы опыта, навыки и открытые перки. */
 export function showLevelUpModal(parent: Container, rules: Rules, game: Game, perks: Perks, who: "hero" | "robin"): Promise<void> {
   return new Promise((resolve) => {
+    sfx.play("levelUp");
     game.modalLock += 1;
     const layer = new Container();
     const shade = new Graphics().rect(0, 0, W, H).fill({ color: 0x000000, alpha: 0.5 });
     shade.eventMode = "static";
     layer.addChild(shade);
 
+    const win = rules.windows.level_up ?? { position: [220, 96], dimensions: [550, 640] };
+    const [ww, wh] = win.dimensions;
     const box = new Container();
-    box.position.set(W / 2, H / 2);
-    const bg = frame("frame_blue", 760, 600);
-    bg.position.set(-380, -300);
+    box.position.set(win.position[0] + ww / 2, win.position[1] + wh / 2);
+    const bg = frame("frame_blue", ww, wh);
+    bg.position.set(-ww / 2, -wh / 2);
     const titleSpr = new Sprite(tex("title_bar"));
     titleSpr.anchor.set(0.5, 0.5);
-    titleSpr.scale.set(Math.min(1, 700 / titleSpr.width));
-    titleSpr.position.set(0, -286);
+    titleSpr.position.set(0, -wh / 2 + 34);
     const robin = who === "robin";
     const level = robin ? perks.levelOf(game.robinExp, true) : perks.levelOf(game.exp, false);
     const titleText = label(robin ? "Робин — новый уровень!" : "Айрис — новый уровень!", 26);
     titleText.anchor.set(0.5);
-    titleText.position.set(0, -286);
+    titleText.position.set(0, -wh / 2 + 34);
+    const titleW = titleSpr.texture.width;
+    if (titleW > 0) titleSpr.scale.set(Math.max(1, Math.min(1.8, (titleText.width + 90) / titleW)), 1);
     box.addChild(bg, titleSpr, titleText);
 
     // аватары персонажей
     const av = new Sprite(avatar(robin ? "helper" : "hero"));
     av.anchor.set(0.5);
-    av.scale.set(1.4);
-    av.position.set(0, -170);
+    av.scale.set(1.15);
+    av.position.set(0, -180);
     box.addChild(av);
     const expVal = robin ? game.robinExp : game.exp;
     const thresholds = robin ? rules.skills.exp_levels_robin : rules.skills.exp_levels;
     const cur = thresholds[Math.max(0, Math.min(thresholds.length - 1, level - 1))] ?? 0;
     const next = thresholds[level] ?? cur;
     const k = next > cur ? Math.min(1, (expVal - cur) / (next - cur)) : 1;
-    const bar = new Graphics().roundRect(-120, -104, 240, 16, 8).fill({ color: 0x1c2a12 }).roundRect(-119, -103, 238 * k, 14, 7).fill({ color: 0xffe27a });
+    const bar = new Graphics().roundRect(-110, -110, 220, 16, 8).fill({ color: 0x1c2a12 }).roundRect(-109, -109, 218 * k, 14, 7).fill({ color: 0xffe27a });
     box.addChild(bar);
     const expText = label(`Опыт ${Math.floor(expVal)} / ${next}`, 18, { fill: 0xfff3c4 });
     expText.anchor.set(0.5, 0);
     expText.position.set(0, -86);
     box.addChild(expText);
 
-    // навыки персонажа
+    // навыки персонажа: название и полоса прогресса в два ряда (длинные подписи не перекрывают полосу)
     const skills = robin ? HELPER_SKILLS : HERO_SKILLS;
-    let y = -46;
+    let y = -50;
     for (const s of skills) {
       const lvl = perks.skillLevel(s);
-      const row = label(`${SKILL_LABELS[s] ?? s} — уровень ${lvl}`, 20);
-      row.position.set(-330, y);
-      const barW = 220 * Math.min(1, (game.skillValues[s] ?? 0) / (lvl + 1));
-      const b = new Graphics().roundRect(-40, y + 4, 220, 14, 7).fill({ color: 0x1c2a12 }).roundRect(-39, y + 5, barW, 12, 6).fill({ color: 0x9fe8a0 });
+      const row = label(`${SKILL_LABELS[s] ?? s} — уровень ${lvl}`, 18);
+      row.position.set(-240, y);
+      const barW = 440 * Math.min(1, (game.skillValues[s] ?? 0) / (lvl + 1));
+      const b = new Graphics().roundRect(-240, y + 25, 440, 12, 6).fill({ color: 0x1c2a12 }).roundRect(-239, y + 26, barW, 10, 5).fill({ color: 0x9fe8a0 });
       box.addChild(row, b);
-      y += 40;
+      y += 48;
     }
 
     // перки этого персонажа с открытыми уровнями
@@ -135,25 +141,25 @@ export function showLevelUpModal(parent: Container, rules: Rules, game: Game, pe
       const lvl = perks.perkLevels[name] ?? 0;
       if (lvl > 0 && def.helper === robin) opened.push({ def, lvl });
     }
-    y = 88;
+    y = 110;
     if (opened.length) {
-      const t = label("Открытые перки:", 19, { fill: 0xd8e8ff, fontWeight: "500" });
-      t.position.set(-330, y - 26);
+      const t = label("Открытые перки:", 18, { fill: 0xd8e8ff, fontWeight: "500" });
+      t.position.set(-240, y - 28);
       box.addChild(t);
-      for (const { def, lvl } of opened.slice(0, 5)) {
-        const row = label(`★ ${fmtLevel(def.name, lvl)}`, 19);
-        row.position.set(-316, y);
+      for (const { def, lvl } of opened.slice(0, 3)) {
+        const row = label(`★ ${fmtLevel(def.name, lvl)}`, 18);
+        row.position.set(-226, y);
         box.addChild(row);
-        y += 30;
+        y += 27;
       }
-      if (opened.length > 5) {
-        const more = label(`и ещё ${opened.length - 5}…`, 17, { fill: 0xd8e8ff });
-        more.position.set(-316, y - 12);
+      if (opened.length > 3) {
+        const more = label(`и ещё ${opened.length - 3}…`, 16, { fill: 0xd8e8ff });
+        more.position.set(-226, y - 4);
         box.addChild(more);
       }
     } else {
-      const t = label("Перки пока не открыты — качайте навыки!", 19, { fill: 0xd8e8ff });
-      t.position.set(-330, y - 12);
+      const t = label("Перки пока не открыты — качайте навыки!", 18, { fill: 0xd8e8ff });
+      t.position.set(-240, y - 12);
       box.addChild(t);
     }
 
@@ -162,9 +168,11 @@ export function showLevelUpModal(parent: Container, rules: Rules, game: Game, pe
       layer.destroy({ children: true });
       resolve();
     };
-    const ok = imageButton("medium", "Продолжить", close, 22);
-    ok.position.set(0, 236);
-    box.addChild(ok);
+    const ok = imageButton("medium", "Продолжить", close, 22, PERK_BUTTON_SOUNDS);
+    ok.position.set(0, wh / 2 - 45);
+    const blink = sprite("buttons/button_level_up_blinking");
+    blink.position.set(-ok.width / 2 - 26, wh / 2 - 64);
+    box.addChild(ok, blink);
     shade.on("pointertap", close);
     layer.addChild(box);
     parent.addChild(layer);
@@ -174,7 +182,7 @@ export function showLevelUpModal(parent: Container, rules: Rules, game: Game, pe
 // ============================================================ журнал трофеев
 
 /** Прогресс условия трофея для строки списка. */
-function trophyStatus(rules: Rules, game: Game, perks: Perks, def: TrophyDef, lvl: number): string {
+export function trophyStatus(rules: Rules, game: Game, perks: Perks, def: TrophyDef, lvl: number): string {
   const next = def.levels[Math.min(lvl + 1, def.levels.length - 1)];
   const counters: Record<string, () => number> = {
     bug_killed: () => game.bugsKilled,
@@ -221,26 +229,28 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
   layer.addChild(shade);
   game.modalLock += 1;
 
+  const win = rules.windows.select_quest_screen ?? { position: [244, 142], dimensions: [565, 590] };
+  const [ww, wh] = win.dimensions;
   const box = new Container();
-  box.position.set(W / 2, H / 2);
-  const bg = frame("frame_blue", 720, 620);
-  bg.position.set(-360, -310);
+  box.position.set(win.position[0] + ww / 2, win.position[1] + wh / 2);
+  const bg = frame("frame_blue", ww, wh);
+  bg.position.set(-ww / 2, -wh / 2);
   const titleSpr = new Sprite(tex("title_bar"));
   titleSpr.anchor.set(0.5, 0.5);
-  titleSpr.scale.set(Math.min(1, 660 / titleSpr.width));
-  titleSpr.position.set(0, -296);
+  titleSpr.scale.set(Math.min(1, (ww - 40) / titleSpr.width));
+  titleSpr.position.set(0, -wh / 2 + 34);
   const titleText = label("Трофеи", 26);
   titleText.anchor.set(0.5);
-  titleText.position.set(0, -296);
+  titleText.position.set(0, -wh / 2 + 34);
   box.addChild(bg, titleSpr, titleText);
 
   const clip = new Container();
-  const mask = new Graphics().rect(-336, -250, 672, 440).fill(0xffffff);
+  const mask = new Graphics().rect(-250, -230, 500, 440).fill(0xffffff);
   clip.mask = mask;
   box.addChild(mask);
   box.addChild(clip);
   const list = new Container();
-  list.position.set(0, -250);
+  list.position.set(0, -230);
   clip.addChild(list);
 
   const ROW = 100;
@@ -248,7 +258,7 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
   for (const [name, def] of Object.entries(rules.trophies)) {
     const lvl = perks.trophyLevels[name] ?? 0;
     const row = new Container();
-    row.position.set(-336, y);
+    row.position.set(-250, y);
     const nm = label((def.name || name).replace(/%level%/g, String(Math.max(1, lvl))), 19);
     nm.alpha = def.enabled ? (lvl > 0 ? 1 : 0.55) : 0.3;
     row.addChild(nm);
@@ -261,7 +271,7 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
     const body = !def.enabled
       ? "недоступен в этом прохождении"
       : trophyStatus(rules, game, perks, def, lvl);
-    const st = label(body, 14, { fill: 0xd8e8ff, fontWeight: "400", wordWrap: true, wordWrapWidth: 660, lineHeight: 18 });
+    const st = label(body, 14, { fill: 0xd8e8ff, fontWeight: "400", wordWrap: true, wordWrapWidth: 500, lineHeight: 18 });
     st.position.set(4, 48);
     row.addChild(st);
     list.addChild(row);
@@ -272,7 +282,7 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
   let dragging = false;
   let lastY = 0;
   clip.eventMode = "static";
-  clip.hitArea = new Rectangle(-336, -250, 672, 440);
+  clip.hitArea = new Rectangle(-250, -230, 500, 440);
   clip.cursor = "grab";
   clip.on("pointerdown", (e) => {
     dragging = true;
@@ -283,7 +293,7 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
     if (!dragging) return;
     const dy = e.global.y - lastY;
     lastY = e.global.y;
-    list.y = Math.max(-250 + minY, Math.min(-250, list.y + dy));
+    list.y = Math.max(-230 + minY, Math.min(-230, list.y + dy));
   });
   layer.on("pointerup", () => (dragging = false));
   layer.on("pointerupoutside", () => (dragging = false));
@@ -292,8 +302,8 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
     game.modalLock -= 1;
     layer.destroy({ children: true });
   };
-  const closeBtn = imageButton("medium", "Закрыть", close, 22);
-  closeBtn.position.set(0, 246);
+  const closeBtn = imageButton("medium", "Закрыть", close, 22, PERK_BUTTON_SOUNDS);
+  closeBtn.position.set(0, wh / 2 - 45);
   box.addChild(closeBtn);
   shade.on("pointertap", close);
   layer.addChild(box);
@@ -303,36 +313,39 @@ export function showTrophiesScreen(parent: Container, rules: Rules, perks: Perks
 // ============================================================ журнал перков
 
 /** Экран перков: список с иконками, звёздами уровня и описаниями (прокрутка перетаскиванием). */
-export async function showPerksScreen(parent: Container, rules: Rules, perks: Perks, game: Game): Promise<void> {
+export async function showPerksScreen(parent: Container, rules: Rules, perks: Perks, game: Game, onVisibility?: (open: boolean) => void): Promise<void> {
   await loadPerkIcons();
   if (parent.destroyed) return;
+  sfx.play("perksScreen");
   const layer = new Container();
   const shade = new Graphics().rect(0, 0, W, H).fill({ color: 0x000000, alpha: 0.45 });
   shade.eventMode = "static";
   layer.addChild(shade);
   game.modalLock += 1;
 
+  const win = rules.windows.select_quest_screen ?? { position: [244, 142], dimensions: [565, 590] };
+  const [ww, wh] = win.dimensions;
   const box = new Container();
-  box.position.set(W / 2, H / 2);
-  const bg = frame("frame_blue", 720, 620);
-  bg.position.set(-360, -310);
+  box.position.set(win.position[0] + ww / 2, win.position[1] + wh / 2);
+  const bg = frame("frame_blue", ww, wh);
+  bg.position.set(-ww / 2, -wh / 2);
   const titleSpr = new Sprite(tex("title_bar"));
   titleSpr.anchor.set(0.5, 0.5);
-  titleSpr.scale.set(Math.min(1, 660 / titleSpr.width));
-  titleSpr.position.set(0, -296);
+  titleSpr.scale.set(Math.min(1, (ww - 40) / titleSpr.width));
+  titleSpr.position.set(0, -wh / 2 + 34);
   const titleText = label("Перки", 26);
   titleText.anchor.set(0.5);
-  titleText.position.set(0, -296);
+  titleText.position.set(0, -wh / 2 + 34);
   box.addChild(bg, titleSpr, titleText);
 
   // прокручиваемый список: одна колонка, перетаскивание вверх/вниз
   const clip = new Container();
-  const mask = new Graphics().rect(-336, -250, 672, 440).fill(0xffffff);
+  const mask = new Graphics().rect(-250, -230, 500, 440).fill(0xffffff);
   clip.mask = mask;
   box.addChild(mask);
   box.addChild(clip);
   const list = new Container();
-  list.position.set(0, -250);
+  list.position.set(0, -230);
   clip.addChild(list);
 
   const ROW = 100;
@@ -341,7 +354,7 @@ export async function showPerksScreen(parent: Container, rules: Rules, perks: Pe
   for (const [name, def] of names) {
     const lvl = perks.perkLevels[name] ?? 0;
     const row = new Container();
-    row.position.set(-336, y);
+    row.position.set(-250, y);
     const icon = perkIcon(name);
     if (icon) {
       const s = new Sprite(icon);
@@ -360,7 +373,7 @@ export async function showPerksScreen(parent: Container, rules: Rules, perks: Pe
       row.addChild(st);
     }
     const desc = label(lvl > 0 ? substDesc(def, unlockedBonuses(def, lvl)) : "не открыт", 14, {
-      fill: 0xd8e8ff, fontWeight: "400", wordWrap: true, wordWrapWidth: 580, lineHeight: 18,
+      fill: 0xd8e8ff, fontWeight: "400", wordWrap: true, wordWrapWidth: 430, lineHeight: 18,
     });
     desc.position.set(70, 48);
     row.addChild(desc);
@@ -373,7 +386,7 @@ export async function showPerksScreen(parent: Container, rules: Rules, perks: Pe
   let dragging = false;
   let lastY = 0;
   clip.eventMode = "static";
-  clip.hitArea = new Rectangle(-336, -250, 672, 440);
+  clip.hitArea = new Rectangle(-250, -230, 500, 440);
   clip.cursor = "grab";
   clip.on("pointerdown", (e) => {
     dragging = true;
@@ -384,7 +397,7 @@ export async function showPerksScreen(parent: Container, rules: Rules, perks: Pe
     if (!dragging) return;
     const dy = e.global.y - lastY;
     lastY = e.global.y;
-    list.y = Math.max(-250 + minY, Math.min(-250, list.y + dy));
+    list.y = Math.max(-230 + minY, Math.min(-230, list.y + dy));
   });
   layer.on("pointerup", () => (dragging = false));
   layer.on("pointerupoutside", () => (dragging = false));
@@ -392,11 +405,13 @@ export async function showPerksScreen(parent: Container, rules: Rules, perks: Pe
   const close = () => {
     game.modalLock -= 1;
     layer.destroy({ children: true });
+    onVisibility?.(false);
   };
-  const closeBtn = imageButton("medium", "Закрыть", close, 22);
-  closeBtn.position.set(0, 246);
+  const closeBtn = imageButton("medium", "Закрыть", close, 22, PERK_BUTTON_SOUNDS);
+  closeBtn.position.set(0, wh / 2 - 45);
   box.addChild(closeBtn);
   shade.on("pointertap", close);
   layer.addChild(box);
   parent.addChild(layer);
+  onVisibility?.(true);
 }

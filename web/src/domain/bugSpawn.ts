@@ -1,71 +1,198 @@
-// Расписание появления вредителей: пул по дню, выбор по весам и задержка до следующего спавна.
-// Вынесено из Bugs, чтобы правила спавна можно было проверять отдельно от PixiJS-представления.
-const W = 1024;
-const H = 768;
-const MAX_BUGS = 8;
+// Менеджер волн вредителей по оригинальному BugArriver (properties.xml/bug_arriver).
+//
+// Выбор секции по pests_key и waves_name_key, диапазона по качеству фермы, волны
+// по индексу, задержки групп и появление по точкам arrive_positions.
+// Отделен от PixiJS, чтобы алгоритм можно было проверять детерминированно.
+import type { ArriverRange, ArriverWavesGroup, BugArriverRules, BugArriverSection } from "../rules";
+import { parseBugTokens, type BugToken } from "./bugToken";
 
-export interface BugSpawnCandidate {
-  fromDay: number;
-  hole: boolean;
-  weight: number;
-  flies: boolean;
+export interface ActiveGroup {
+  tokens: BugToken[];
+  /** Оставшееся время до появления следующего жука из группы (поле +36 оригинала). */
+  timer: number;
+  delayMin: number;
+  delayMax: number;
 }
 
-export function shouldSpawnBug(aliveCount: number, maxBugs = MAX_BUGS): boolean {
-  return aliveCount < maxBugs;
+export interface ArriverState {
+  /** Имя выбранной секции (bug_arriver, bug_arriver_<waves_name_key>). */
+  sectionName: string;
+  /** Индекс волны внутри диапазона (this+0x40). */
+  waveIndex: number;
+  /** Счётчик оставшихся выборов волн (из waves_count); < 0 — без ограничения. */
+  wavesLeft: number;
+  /** Пауза выборов волн от set_no_bugs (this+0x48, sub_4154F0). */
+  pauseWaves: number;
+  /** Активный список групп (this+8). */
+  active: ActiveGroup[];
+  /** Таймер ожидания следующей волны, когда активный список пуст. */
+  nextWaveIn: number;
 }
 
-export function availableBugPool(
-  day: number,
-  holeAlive: boolean,
-  candidates: readonly BugSpawnCandidate[],
-): BugSpawnCandidate[] {
-  return candidates.filter((candidate) => candidate.fromDay <= day && !(candidate.hole && holeAlive));
+export interface ArriverContext {
+  /** rules.bug_arriver (все локации). */
+  arriver: BugArriverRules;
+  location: number;
+  quality: number;
+  pestsKey: string;
+  wavesNameKey: string;
+  mode: "casual" | "hardcore";
+  rng?: () => number;
 }
 
-export function chooseBug(
-  pool: readonly BugSpawnCandidate[],
-  rng: () => number = Math.random,
-): BugSpawnCandidate | null {
-  const total = pool.reduce((sum, candidate) => sum + candidate.weight, 0);
-  if (total <= 0) return null;
+const rand = (rng: () => number) => rng();
+const randRange = (min: number, max: number, rng: () => number) =>
+  max <= min ? min : min + rng() * (max - min);
+const pick = <T>(items: readonly T[], rng: () => number): T =>
+  items[Math.floor(rand(rng) * items.length) % items.length];
 
-  let rest = rng() * total;
-  for (const candidate of pool) {
-    rest -= candidate.weight;
-    if (rest <= 0) return candidate;
+export function arriverSections(ctx: ArriverContext): Record<string, BugArriverSection> | null {
+  return ctx.arriver[`location_${ctx.location}`] ?? null;
+}
+
+/** Выбор файла волн: bug_arriver_<waves_name_key> при наличии, иначе bug_arriver. */
+export function selectArriverSection(
+  ctx: ArriverContext,
+): { name: string; section: BugArriverSection } | null {
+  const sections = arriverSections(ctx);
+  if (!sections || ctx.wavesNameKey === "no_pets") return null;
+  const rng = ctx.rng ?? Math.random;
+  let name = "bug_arriver";
+  if (ctx.wavesNameKey) {
+    const custom = `bug_arriver_${ctx.wavesNameKey}`;
+    if (sections[custom]) name = custom;
+    else if (sections[ctx.wavesNameKey]) name = ctx.wavesNameKey;
   }
-  return pool[pool.length - 1] ?? null;
+  const section = sections[name];
+  if (!section || section.waves_groups.length === 0) return null;
+
+  // Фильтр секций по pests_key (sub_414400): key === pests_key.
+  const key = ctx.pestsKey || "";
+  const matching = section.waves_groups.filter((wg) => (wg.key || "") === key);
+  if (matching.length === 0) return null;
+  return { name, section: { ...section, waves_groups: [pick(matching, rng)] } };
 }
 
-export function nextBugSpawnDelay(day: number, rng: () => number = Math.random): number {
-  return Math.max(4.5, 10.5 - day * 0.7) * (0.75 + rng() * 0.5);
+/** Выбор диапазона по качеству фермы (sub_431210; max_quality == 0 — без ограничения). */
+export function selectRange(section: BugArriverSection, quality: number, rng: () => number): ArriverRange | null {
+  const groups: ArriverWavesGroup[] = section.waves_groups;
+  const all = groups.flatMap((g) => g.ranges);
+  if (all.length === 0) return null;
+  const matching = all.filter((r) =>
+    r.max_quality === 0 || (quality >= r.min_quality && quality <= r.max_quality));
+  const candidates = matching.length > 0
+    ? matching
+    : all.filter((r) => r.min_quality <= quality);
+  return pick(candidates.length > 0 ? candidates : all, rng);
 }
 
-export function bugSpawnEdge(candidate: { flies: boolean }, rng: () => number = Math.random): [number, number] {
-  const left = rng() < 0.5;
-  const x = left ? -40 : W + 40;
-  if (candidate.flies && rng() < 0.5) {
-    return [80 + rng() * (W - 160), -40];
+/** Формирование активного списка групп из выбранного диапазона (sub_414400). */
+export function selectWave(state: ArriverState, ctx: ArriverContext): ArriverState {
+  const chosen = selectArriverSection(ctx);
+  if (!chosen || state.wavesLeft === 0) {
+    return { ...state, active: [], nextWaveIn: 5 };
   }
-  return [x, 260 + rng() * (H - 320)];
+  const rng = ctx.rng ?? Math.random;
+  const range = selectRange(chosen.section, ctx.quality, rng);
+  if (!range || range.waves.length === 0) return { ...state, active: [], nextWaveIn: 5 };
+
+  const waveIndex = state.waveIndex % range.waves.length;
+  const wave = range.waves[waveIndex];
+  const active = wave.groups
+    .map((g) => ({
+      tokens: parseBugTokens(g.bugs),
+      delayMin: g.delay_min,
+      delayMax: g.delay_max,
+      timer: g.delay !== undefined ? g.delay : randRange(g.delay_min, g.delay_max, rng),
+    }))
+    .filter((g) => g.tokens.length > 0);
+
+  return {
+    ...state,
+    sectionName: chosen.name,
+    waveIndex: waveIndex + 1,
+    wavesLeft: state.wavesLeft > 0 ? state.wavesLeft - 1 : state.wavesLeft,
+    active,
+    nextWaveIn: active.length > 0 ? Math.min(...active.map((g) => g.timer)) : 5,
+  };
 }
 
-export function planBugSpawn<T extends BugSpawnCandidate>(
-  aliveCount: number,
-  day: number,
-  holeAlive: boolean,
-  candidates: readonly T[],
-  rng: () => number = Math.random,
-): { def: T | null; delay: number } {
-  let def: T | null = null;
-  if (shouldSpawnBug(aliveCount)) {
-    def = (chooseBug(availableBugPool(day, holeAlive, candidates), rng) as T | null);
+/** Начальное состояние для начала дня. */
+export function initialArriverState(ctx: ArriverContext, pause = 0): ArriverState {
+  const chosen = selectArriverSection(ctx);
+  const base: ArriverState = {
+    sectionName: chosen?.name ?? "bug_arriver",
+    waveIndex: 0,
+    wavesLeft: wavesLimitFor(chosen?.section ?? null),
+    pauseWaves: Math.max(0, pause),
+    active: [],
+    nextWaveIn: 0,
+  };
+  return pause > 0 ? { ...base, nextWaveIn: 5 } : selectWave(base, ctx);
+}
+
+/** Сброс волн при смене pests_key / waves_name_key / качества фермы (sub_417550). */
+export function applyArriverKey(state: ArriverState, ctx: ArriverContext): ArriverState {
+  return { ...selectWave({ ...state, active: [], waveIndex: 0 }, ctx), nextWaveIn: 0 };
+}
+
+/** set_no_bugs: приостанавливает count выборов волн (sub_411820 → sub_4154F0). */
+export function applyNoBugs(state: ArriverState, count: number): ArriverState {
+  return { ...state, pauseWaves: Math.max(0, count), active: [], nextWaveIn: 5 };
+}
+
+/** Ограничение числа волн из XML (waves_count); 0 — без ограничения. */
+export function wavesLimitFor(section: BugArriverSection | null): number {
+  return section && section.waves_count > 0 ? section.waves_count : -1;
+}
+
+export interface ArriverTickResult {
+  state: ArriverState;
+  /** Токены, которые нужно породить в этом тике. */
+  tokens: BugToken[];
+}
+
+/**
+ * Один тик активного списка групп (sub_414210):
+ * у случайной группы с истёкшим таймером берётся первый токен; опустевшая группа
+ * удаляется; когда групп не осталось, таймер следующей волны идёт вниз.
+ */
+export function tickArriver(state: ArriverState, ctx: ArriverContext, dt: number): ArriverTickResult {
+  const rng = ctx.rng ?? Math.random;
+  const tokens: BugToken[] = [];
+  let active = state.active.map((g) => ({ ...g, tokens: [...g.tokens], timer: g.timer - dt }));
+  const ready = active.filter((g) => g.timer <= 0 && g.tokens.length > 0);
+  if (ready.length > 0) {
+    const group = pick(ready, rng);
+    const token = group.tokens.shift()!;
+    tokens.push(token);
+    if (group.tokens.length === 0) {
+      active = active.filter((g) => g !== group);
+      // После опустевшей группы таймер оставшихся групп масштабируется quality-фактором.
+      const factor = ctx.quality > 0 ? 1 + Math.min(0.75, ctx.quality / 1000) : 1;
+      for (const g of active) g.timer *= factor;
+    } else {
+      group.timer = randRange(group.delayMin, group.delayMax, rng);
+    }
+    return { state: { ...state, active }, tokens };
   }
-  return { def, delay: nextBugSpawnDelay(day, rng) };
+  active = active.filter((g) => g.tokens.length > 0);
+  if (active.length > 0) return { state: { ...state, active }, tokens };
+
+  const nextWaveIn = state.nextWaveIn - dt;
+  if (nextWaveIn <= 0) {
+    if (state.pauseWaves > 0) {
+      return { state: { ...state, pauseWaves: state.pauseWaves - 1, active: [], nextWaveIn: 5 }, tokens };
+    }
+    return { state: selectWave({ ...state, active: [], nextWaveIn: 0 }, ctx), tokens };
+  }
+  return { state: { ...state, active, nextWaveIn }, tokens };
 }
 
-export function tickBugSpawnTimer(spawnIn: number, dt: number): { spawnIn: number; shouldSpawn: boolean } {
-  const next = spawnIn - dt;
-  return { spawnIn: next, shouldSpawn: next <= 0 };
+/** Выбор точки прибытия из arrive_positions (sub_4121C0 / sub_4123B0). */
+export function arrivePosition(ctx: ArriverContext, rng: () => number = Math.random): [number, number] {
+  const section = selectArriverSection(ctx);
+  const positions = section?.section.arrive_positions ?? arriverSections(ctx)?.bug_arriver?.arrive_positions ?? [];
+  if (positions.length === 0) return [0, 0];
+  return pick(positions, rng);
 }

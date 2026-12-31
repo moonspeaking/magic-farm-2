@@ -17,9 +17,6 @@ export const ORDER_PRODUCTS = [
 export const TIMED_ANIM: Record<string, string> = { c6: "buquet_special", c7: "buquet_special_1" };
 /** Радиус прилипания слота, мировых пикселей. */
 export const SNAP = 45;
-/** Базово заказов на экране: 4 на витрине + 3 в очереди; перк «Творческая натура» добавляет. */
-export const BASE_ORDER_SLOTS = 7;
-
 /** Предметы декора с готовыми спрайтами (локация 1). */
 export const DECOR_LIST = [
   "q_dye", "q_dye_2", "q_dye_3",
@@ -56,6 +53,9 @@ export interface BouquetDrag {
   from: { order: BouquetOrder; slot: number } | null;
   offset: [number, number];
   order?: BouquetOrder;
+  /** Точка нажатия и признак движения (для клика по букету в авто-букете). */
+  start?: { x: number; y: number };
+  moved?: boolean;
 }
 
 export interface OrderViewCallbacks {

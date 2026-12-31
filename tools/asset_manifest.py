@@ -29,6 +29,7 @@ SCHEMA_VERSION = 1
 # Базовые болтуны города (NPC_NAMES в quests.ts); эмоции грузятся лениво при диалоге.
 TOWN_NPC_NAMES = [
     "hero", "dekan", "gremlin", "herald", "pirat", "student", "trademan", "traveller",
+    "driada_warrior", "imerius", "lead", "main_driada", "studentgirl", "boy", "robin",
 ]
 
 # Анимации вредителей и их основных предметов (см. BUGS в web/src/bugs.ts).
@@ -43,7 +44,23 @@ BUGS = [
 ]
 
 
-def bug_anims() -> list[str]:
+def bug_anims(rules: dict | None = None) -> list[str]:
+    """Анимации вредителей из rules.json (bugs.xml), с запасным списком для тестов."""
+    bugs = ((rules or {}).get("bugs") or {}).get("bugs") or {}
+    if bugs:
+        out = []
+        items = set()
+        for name, defn in bugs.items():
+            folder = defn.get("folder") or name
+            for a in (defn.get("anims") or {}):
+                out.append(f"bugs/{folder}/{a}_right")
+            for entry in defn.get("items_set") or []:
+                item = entry.get("items")
+                if item:
+                    items.add(item)
+        for item in items:
+            out.append(f"quest_items_a3d/{item}/{item}")
+        return out
     out = []
     for name, anims, item in BUGS:
         out += [f"bugs/{name}/{a}_right" for a in anims]
@@ -51,6 +68,12 @@ def bug_anims() -> list[str]:
             out.append(f"quest_items_a3d/{item}/{item}")
     return out
 
+
+# Направленные анимации Робина (левые направления зеркалятся из right/right_up/right_down).
+HELPER_ACTIONS = ("move", "stand", "eat", "pour", "fire")
+HELPER_DIRECTIONS = ("right", "down", "up", "right_down", "right_up")
+HELPER_ANIMS = [f"bugs/helper/{a}_{d}" for a in HELPER_ACTIONS for d in HELPER_DIRECTIONS]
+HELPER_SHEETS = {f"{a}_{d}" for a in HELPER_ACTIONS for d in HELPER_DIRECTIONS} | {"fire_attack"}
 
 # Мини-набор для офлайн-старта фермы (локация 1, стартовые семена/постройки/помощник).
 CORE_ANIMS = [
@@ -83,16 +106,26 @@ CORE_ANIMS = [
     "prize_items_a3d/water",
     "prize_items_a3d/exp",
     "helper/robin_relax",
-    "bugs/helper/move_right",
-    "bugs/helper/stand_right",
-    "bugs/helper/eat_right",
-    "bugs/helper/pour_right",
-    "bugs/helper/fire_right",
+    *HELPER_ANIMS,
     "bugs/helper/fire_attack_a3d/fire_attack",
     "a3dinterface/quest_button/quest_normal",
     "a3dinterface/quest_button/quest_new",
     "a3dinterface/quest_button/quest_selected",
     "a3dinterface/quest_button/quest_active",
+    "a3dinterface/menu_button/menu_normal",
+    "a3dinterface/menu_button/menu_active",
+    "a3dinterface/fire_button/fire_button",
+    "a3dinterface/fire_button/fire_button_active",
+    "a3dinterface/geather_button/geather_button",
+    "a3dinterface/geather_button/geather_button_active",
+    "a3dinterface/buy_water_button/buy_water_normal",
+    "a3dinterface/sell_products_button/sell_products_normal",
+    # эффекты интерфейса, используемые фермой/кнопкой квестов/уровнем
+    "cursors_a3d/buy",
+    "buttons/button_oval_big_reload",
+    "buttons/button_oval_big_blinking",
+    "buttons/button_level_up_blinking",
+    "gui/blinks/animations/small/small",
 ]
 
 
@@ -168,6 +201,10 @@ def build_manifest(public_root: Path) -> dict:
                 p for p in sheets
                 if p.startswith(f"game/farms/ChangeCapacity/location_{loc}/{kind}/")
             ]
+        farm += [
+            p for p in sheets
+            if p.startswith(f"game/farms/a3d/location_{loc}/decoration/")
+        ]
     farm += [
         "effects/vegetation/without_water_take",
         "effects/vegetation/without_water_lose",
@@ -178,15 +215,31 @@ def build_manifest(public_root: Path) -> dict:
         "prize_items_a3d/exp",
     ]
 
-    helper_used = {
-        "move_right", "stand_right", "eat_right", "pour_right", "fire_right", "fire_attack",
-    }
     helper = [
         p for p in sheets
         if p == "helper/robin_relax"
-        or (p.startswith("bugs/helper/") and p.rsplit("/", 1)[-1] in helper_used)
+        or (p.startswith("bugs/helper/") and p.rsplit("/", 1)[-1] in HELPER_SHEETS)
     ]
-    quests = [p for p in sheets if p.startswith("a3dinterface/quest_button/")]
+    quests = [
+        "change_screen_effect/animation",
+        "change_loading_a3d/loading",
+        "buttons/button_level_up_blinking",
+        "buttons/button_oval_big_reload",
+        "buttons/button_oval_big_blinking",
+        "cursors_a3d/buy",
+        "cursors_a3d/sell",
+        "gui/blinks/animations/small/small",
+    ] + [
+        p for p in sheets
+        if p.startswith((
+            "a3dinterface/quest_button/",
+            "a3dinterface/menu_button/",
+            "a3dinterface/fire_button/",
+            "a3dinterface/geather_button/",
+            "a3dinterface/buy_water_button/",
+            "a3dinterface/sell_products_button/",
+        ))
+    ]
 
     bouquet = [
         "game/bouquets/a3d/shop_bg",
@@ -200,7 +253,10 @@ def build_manifest(public_root: Path) -> dict:
         bouquet += [p for p in sheets if p.startswith("products_a3d/")]
     bouquet += [p for p in sheets if p.startswith("bug_items_a3d/")]
 
-    town = ["game/towns/a3d/location_1/location_1"]
+    town = [
+        "game/towns/a3d/location_1/location_1",
+        "game/towns/a3d/location_2/location_2",
+    ]
     town += [
         p for p in sheets
         if p.startswith("game/towns/quests/quest_a3d_talker/")
@@ -229,7 +285,19 @@ def build_manifest(public_root: Path) -> dict:
         flycatcher += [f"bugs/{bug}/{a}" for a in fly_dirs]
 
     hos = [p for p in sheets if p.startswith("hos/") and "/a3d/" in p]
-    bugs = pick(bug_anims())
+    # эффекты интерфейса скрытых объектов (подсказка, штраф, зачёркивание имени, переходы)
+    hos += [
+        p for p in sheets
+        if p.startswith((
+            "gui/game/anim/hint/",
+            "gui/game/anim/click_penalty/",
+            "gui/game/anim/item_by_name_found/",
+            "Animations/transition/hos_",
+        ))
+        or p in ("buttons/a3d/hint", "buttons/a3d/bb", "buttons/button_hiddenhos_normal",
+                 "gui/blinks/animations/small/small")
+    ]
+    bugs = pick(bug_anims(rules))
     core = pick(
         CORE_ANIMS
         + bugs
@@ -274,6 +342,19 @@ def build_manifest(public_root: Path) -> dict:
         precache += [f"assets/{path}.json", f"assets/{path}.webp"]
     for group in (helper_icons, perks_base, quest_ui):
         precache += [e["src"] for e in group]
+    precache += sorted(
+        p.relative_to(public_root).as_posix()
+        for p in (images_root / "trophy_room").glob("*") if p.is_file()
+    )
+    precache += sorted(
+        p.relative_to(public_root).as_posix()
+        for p in (images_root / "game/towns/quests/small_talkers").rglob("*.webp")
+    )
+    precache += ["assets/change_loading_a3d/loading.webp", "assets/change_loading_a3d/loading.json"]
+    for weapon in (rules.get("weapons") or {}).values():
+        cursor = weapon.get("cursor") if isinstance(weapon, dict) else None
+        if isinstance(cursor, str) and cursor:
+            precache.append(f"cursors/{cursor}.png")
     precache = sorted(set(p for p in precache if (public_root / p).exists()))
 
     return {

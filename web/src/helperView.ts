@@ -1,6 +1,7 @@
-// Визуальная часть помощника-малиновки: насест, флипбук, анимации, огонь и иконки команд.
+// Визуальная часть помощника-малиновки: насест, флипбук, анимации, огонь и иконки.
 // Логика состояний и целей — в helper.ts.
 import { AnimatedSprite, Assets, Circle, Container, Sprite, Spritesheet, Texture } from "pixi.js";
+import { helperDirectionAngle } from "./domain/helperMotion";
 import { sprite } from "./anim";
 import { manifestImages } from "./assetManifest";
 
@@ -10,12 +11,24 @@ const PERCH: [number, number] = [863, 435];
 const CLICK_RADIUS = 35; // click_radius
 const ICON_OFFSET: [number, number] = [-13, -70]; // icon_offset −13;−67 (привязка к низу иконки — подбор)
 const BREATH_OFFSET: [number, number] = [20, -20]; // breath_offset
-const ZOOM = 0.7; // допущение: зум летящей птицы
+const START_ZOOM = 0.8; // start_helper_size
 
 export type Command = "pour" | "attack" | "product" | null;
 export const HELPER_ICON_NAMES = ["pour", "attack", "product", "gohome"] as const;
 export type HelperIconName = (typeof HELPER_ICON_NAMES)[number];
 const iconTex: Partial<Record<HelperIconName, Texture>> = {};
+
+/** Направление 0..7 → суффикс спрайта и зеркалирование (как в 401D30/4B63C0). */
+const DIRECTION_SPRITE: Record<number, { suffix: string; flip: boolean }> = {
+  0: { suffix: "right", flip: false },
+  1: { suffix: "right", flip: true },
+  2: { suffix: "down", flip: false },
+  3: { suffix: "up", flip: false },
+  4: { suffix: "right_down", flip: false },
+  5: { suffix: "right_down", flip: true },
+  6: { suffix: "right_up", flip: false },
+  7: { suffix: "right_up", flip: true },
+};
 
 /** Предзагрузка иконок команд (вызывается из main до создания фермы). */
 export async function loadHelperIcons(): Promise<void> {
@@ -36,9 +49,14 @@ export class HelperView extends Container {
   private readonly still: Sprite; // пустой насест, пока птица работает
   protected view: AnimatedSprite;
   private animName = "stand";
+  private animLoop = true;
+  private animDir = 0;
   private icon: Sprite;
   private fireFx: AnimatedSprite | null = null;
-  protected faceDir: 1 | -1 = 1;
+  private dir = 0;
+  private zoom = START_ZOOM;
+  private bodyCX = 0;
+  private bodyBY = 0;
 
   constructor(onClick: () => void) {
     super();
@@ -65,10 +83,17 @@ export class HelperView extends Container {
     });
 
     this.view = this.makeView("stand", true);
+    this.addChild(this.view);
     this.icon = new Sprite(iconTex.gohome ?? Texture.EMPTY);
     this.icon.anchor.set(0.5, 1);
     this.icon.position.set(...ICON_OFFSET);
-    this.addChild(this.view, this.icon);
+    this.addChild(this.icon);
+    this.applyViewTransform();
+  }
+
+  /** Текущее направление взгляда 0..7. */
+  get facing(): number {
+    return this.dir;
   }
 
   protected setHomeUI(home: boolean) {
@@ -83,30 +108,50 @@ export class HelperView extends Container {
     this.icon.visible = !!name;
   }
 
-  protected face(dx: number) {
-    if (Math.abs(dx) < 1) return;
-    const want: 1 | -1 = dx < 0 ? -1 : 1;
-    if (want === this.faceDir) return;
-    this.faceDir = want;
-    this.view.scale.set(ZOOM * want, ZOOM);
-    if (this.fireFx) this.fireFx.scale.set(want, 1);
+  /** Масштаб птицы (4B89B0: интерполяция по уровню Робина). */
+  setZoom(zoom: number) {
+    if (!Number.isFinite(zoom) || zoom <= 0 || zoom === this.zoom) return;
+    this.zoom = zoom;
+    this.applyViewTransform();
+    this.syncFireFx();
+  }
+
+  /** Смена направления 0..7 (401D30): меняет суффикс спрайта и зеркало. */
+  setDirection(dir: number) {
+    const next = ((Math.trunc(dir) % 8) + 8) % 8;
+    if (next === this.dir) return;
+    this.dir = next;
+    const name = this.animName;
+    const loop = this.animLoop;
+    this.playAnim(name, loop);
+    this.syncFireFx();
   }
 
   protected playAnim(name: string, loop: boolean) {
-    if (this.animName === name) return;
+    if (this.animName === name && this.animLoop === loop && this.animDir === this.dir) return;
     const next = this.makeView(name, loop);
     this.view.destroy();
     this.view = next;
     this.addChildAt(next, 0);
+    this.applyViewTransform();
   }
 
   protected startFireFx() {
     this.clearFireFx();
     const fx = sprite("bugs/helper/fire_attack_a3d/fire_attack", { loop: false });
-    fx.scale.set(this.faceDir, 1);
-    fx.position.set(this.faceDir * BREATH_OFFSET[0], BREATH_OFFSET[1]);
     this.fireFx = fx;
     this.addChildAt(fx, 1); // между телом и иконкой
+    this.syncFireFx();
+  }
+
+  private syncFireFx() {
+    if (!this.fireFx) return;
+    const angle = (helperDirectionAngle(this.dir) * Math.PI) / 180;
+    const info = DIRECTION_SPRITE[this.dir] ?? DIRECTION_SPRITE[0];
+    const sign = info.flip ? -1 : 1;
+    this.fireFx.rotation = angle;
+    this.fireFx.scale.set(this.zoom, this.zoom);
+    this.fireFx.position.set(sign * BREATH_OFFSET[0] * this.zoom, BREATH_OFFSET[1] * this.zoom);
   }
 
   protected clearFireFx() {
@@ -116,20 +161,31 @@ export class HelperView extends Container {
     }
   }
 
+  private applyViewTransform() {
+    const info = DIRECTION_SPRITE[this.dir] ?? DIRECTION_SPRITE[0];
+    const sign = info.flip ? -1 : 1;
+    const sx = this.zoom * sign;
+    this.view.scale.set(sx, this.zoom);
+    this.view.position.set(-this.bodyCX * sx, -this.bodyBY * this.zoom);
+  }
+
   private makeView(name: string, loop: boolean): AnimatedSprite {
-    const s = sprite(`bugs/helper/${name}_right`, { loop });
+    const info = DIRECTION_SPRITE[this.dir] ?? DIRECTION_SPRITE[0];
+    const s = sprite(`bugs/helper/${name}_${info.suffix}`, { loop });
     // кадры запечены на скорости сцены (1.33 с) — play_time из bugs.xml задаёт реальную длительность
     s.animationSpeed = s.totalFrames / ((ANIM_TIME[name] ?? 1.33) * 60);
-    const sx = ZOOM * this.faceDir;
-    s.scale.set(sx, ZOOM);
+    const sx = this.zoom * (info.flip ? -1 : 1);
+    s.scale.set(sx, this.zoom);
     // тело птицы внутри сцены смещено от начала координат — ставим спрайт так, чтобы
     // низ-центр тела совпал с логической точкой птицы (как у жуков)
     const t = s.texture;
     const trim = t.trim ?? { x: 0, y: 0, width: t.orig.width, height: t.orig.height };
-    const bodyCX = trim.x + trim.width / 2 - s.anchor.x * t.orig.width;
-    const bodyBY = trim.y + trim.height - s.anchor.y * t.orig.height;
-    s.position.set(-bodyCX * sx, -bodyBY * ZOOM);
+    this.bodyCX = trim.x + trim.width / 2 - s.anchor.x * t.orig.width;
+    this.bodyBY = trim.y + trim.height - s.anchor.y * t.orig.height;
+    s.position.set(-this.bodyCX * sx, -this.bodyBY * this.zoom);
     this.animName = name;
+    this.animLoop = loop;
+    this.animDir = this.dir;
     return s;
   }
 }

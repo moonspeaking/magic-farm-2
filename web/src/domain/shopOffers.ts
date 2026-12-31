@@ -4,8 +4,11 @@
 import type { BuildingKind, Rules } from "../rules";
 import { text } from "../rules";
 import type { Game } from "../state";
+import {
+  canBuyDecoration, decorationText, decorationsFor, nextDecorationLevel,
+} from "./decor";
 
-export type ShopOfferKind = "seed" | "ridge" | "building" | "water";
+export type ShopOfferKind = "seed" | "ridge" | "building" | "water" | "decoration";
 
 export interface ShopOffer {
   id: string;
@@ -16,6 +19,8 @@ export interface ShopOffer {
   extra: string;
   iconName?: string;
   buildingKind?: BuildingKind;
+  /** Имя декора фермы (colum, flowers, statue, bat, ridge…). */
+  decoration?: string;
   sound: string;
 }
 
@@ -23,6 +28,7 @@ export type ShopPurchaseEffect =
   | { kind: "placing"; placing: "plant"; seed: string }
   | { kind: "placing"; placing: "ridge" }
   | { kind: "building"; buildingKind: BuildingKind }
+  | { kind: "decoration"; decoration: string }
   | { kind: "water" };
 
 export function shopOffers(game: Game, rules: Rules): ShopOffer[] {
@@ -73,9 +79,9 @@ export function shopOffers(game: Game, rules: Rules): ShopOffer[] {
       sound,
     };
   };
-  offers.push(building("product_storage", "icon_product_storage", "цветов", "buyProductStorage"));
-  offers.push(building("water_storage", "icon_water_storage", "л", "buyWaterStorage"));
-  offers.push(building("well", "icon_well", "л", "buyWell"));
+  offers.push(building("product_storage", "icon_product_storage", "цветов", "boxBuy"));
+  offers.push(building("water_storage", "icon_water_storage", "л", "bochkaBuy"));
+  offers.push(building("well", "icon_well", "л", "wellBuy"));
 
   const missing = g.waterMax - g.water;
   offers.push({
@@ -87,6 +93,33 @@ export function shopOffers(game: Game, rules: Rules): ShopOffer[] {
     extra: `Вода: ${g.water} / ${g.waterMax} · ${rules.prices.water} за литр`,
     sound: "buyWaterAll",
   });
+
+  // Декор фермы локации: системные объекты (decorcrystal, robin_relax) не продаются.
+  const location = g.location ?? 1;
+  for (const [name, def] of Object.entries(decorationsFor(rules, location))) {
+    if (def.system) continue;
+    const cur = g.decorLevel(`location_${location}`, name);
+    const next = nextDecorationLevel(g, rules, location, name);
+    if (!next) continue; // максимальный уровень куплен — в магазине не показываем
+    const can = canBuyDecoration(g, rules, location, name);
+    // Ещё не открытый декор в магазине не показываем, чтобы не перегружать панель.
+    if (cur === 0 && !can) continue;
+    const txt = decorationText(rules, location, name, next.level);
+    const extra = can
+      ? `Уровень ${next.level}/${def.max_level}`
+      : `Уровень ${next.level}: условия не выполнены`;
+    offers.push({
+      id: `decor:${name}`,
+      kind: "decoration",
+      decoration: name,
+      name: txt.name,
+      rawPrice: can ? next.levelDef.price : null,
+      body: text(txt.desc),
+      extra,
+      iconName: `decor:${name}:${next.level}`,
+      sound: "buyProductStorage",
+    });
+  }
 
   return offers;
 }
@@ -108,6 +141,14 @@ export function applyShopPurchase(game: Game, offer: ShopOffer): ShopPurchaseEff
       if (kind === "water_storage") game.water = Math.min(game.water, game.waterMax);
     }
     return { kind: "building", buildingKind: kind };
+  }
+  if (offer.kind === "decoration") {
+    const location = game.location ?? 1;
+    const locName = `location_${location}`;
+    const name = offer.decoration ?? "";
+    const cur = game.decorLevel(locName, name);
+    game.setDecorLevel(locName, name, cur + 1);
+    return { kind: "decoration", decoration: name };
   }
   game.water = game.waterMax;
   return { kind: "water" };

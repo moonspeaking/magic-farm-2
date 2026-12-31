@@ -101,6 +101,13 @@ def dev_smoke() -> None:
             check(any("assets_manifest.json" in u for u in requests), "манифест ассетов не загружен")
             check(page.evaluate("!!window.__game"), "нет debug-моста __game в dev-режиме")
 
+            # все эффекты из sound.ts должны лежать в public/audio
+            import re
+            sound_src = (WEB / "src" / "sound.ts").read_text(encoding="utf-8")
+            sfx_paths = re.findall(r'^\s+[A-Za-z0-9_]+:\s+"(sounds/[^"]+)"', sound_src, re.M)
+            missing_audio = [p for p in sfx_paths if not (WEB / "public" / "audio" / f"{p}.ogg").exists()]
+            check(not missing_audio, "не хватает аудиофайлов из sound.ts", missing_audio)
+
             # 1) клик по кнопке «Игра» в главном меню (UI → сессия → ферма)
             page.mouse.click(508, 725)
             page.wait_for_function("window.__game && !!window.__game.farm", timeout=60000)
@@ -132,6 +139,28 @@ def dev_smoke() -> None:
                 return false;
             }""")
             check(bouquet_ok, "экран букетов не открылся")
+            bouquet_slots = page.evaluate("""() => {
+                const { bouquet, game } = window.__game;
+                const previous = game.flags.bouquets_count;
+                game.flags.bouquets_count = 4;
+                bouquet.syncOrders();
+                const initial = bouquet.orders.length;
+                const last = bouquet.orders.at(-1);
+                game.basket.set('p_fialka_1', 1);
+                game.reserve('p_fialka_1');
+                last.flowers[0] = 'p_fialka_1';
+                last.bug = 'q_dye';
+                game.flags.bouquets_count = 3;
+                bouquet.syncOrders();
+                const result = { initial, after: bouquet.orders.length,
+                                 reserved: game.reserved.get('p_fialka_1') ?? 0,
+                                 returned: game.bugItems.q_dye ?? 0 };
+                if (previous === undefined) delete game.flags.bouquets_count;
+                else game.flags.bouquets_count = previous;
+                return result;
+            }""")
+            check(bouquet_slots == {"initial": 4, "after": 3, "reserved": 0, "returned": 1},
+                  "ограничение букетов потеряло предметы", bouquet_slots)
             town_ok = page.evaluate("""async () => {
                 window.__game.farm.hooks.onTown();
                 for (let i = 0; i < 200; i++) {
@@ -185,6 +214,94 @@ def dev_smoke() -> None:
             }""")
             check(trophies_ok is True, "экран трофеев не открылся", trophies_ok)
             page.wait_for_timeout(300)
+
+            # 7) Сколопендра: настоящие атласы и обработчик нажатия в игровом дне.
+            boss_page = browser.new_page(viewport={"width": 1024, "height": 768})
+            boss_logs = watch(boss_page)
+            boss_page.goto(DEV_URL, wait_until="networkidle", timeout=60000)
+            boss_page.wait_for_function("!document.getElementById('loading')", timeout=60000)
+            boss_page.evaluate("window.__game.startFarm(true)")
+            boss_page.wait_for_function("!!window.__game.farm", timeout=60000)
+            boss_result = boss_page.evaluate("""async () => {
+                const { farm, game } = window.__game;
+                farm.debug().ridges[0].setPlant('fialka_1');
+                game.flags.boss_bug = 'boss_bigmama';
+                game.flags.farm_day_loop = true;
+                await farm.startDay();
+                const boss = farm.boss;
+                if (!boss) return { error: 'босс не появился' };
+                const click = () => boss.view.emit('pointertap', { stopPropagation() {} });
+                const before = boss.state.life;
+                click();
+                const lifeAfterHit = boss.state.life;
+                game.marks.add('boss_bigmama_can_hit');
+                boss.target = null;
+                click();
+                const slowAfterHit = boss.slowIn;
+                for (let i = 0; i < 250 && boss.state.outcome === 'active'; i++) click();
+                return { before, lifeAfterHit, slowAfterHit, outcome: boss.state.outcome,
+                         killed: game.marks.has('boss_bigmama_killed'), prizes: farm.debug().bugs.droppedCount };
+            }""")
+            check(boss_result.get("before") == 225 and 0 < boss_result.get("lifeAfterHit", 225) < 225
+                  and boss_result.get("slowAfterHit") == 0.75
+                  and boss_result.get("outcome") == "killed" and boss_result.get("killed") is True
+                  and boss_result.get("prizes", 0) >= 10,
+                  "бой со сколопендрой не завершился победой", boss_result)
+            room_result = boss_page.evaluate("""async () => {
+                const { farm, game, rules, perks } = window.__game;
+                const room = await import('/src/trophyRoom.ts');
+                const before = game.modalLock;
+                await room.showTrophyRoom(farm, rules, perks, game);
+                const scene = farm.children.at(-1);
+                const trophy = scene.children.find((child) => child.cursor === 'pointer' && child.texture);
+                if (!trophy) return { error: 'нет изображений трофеев' };
+                trophy.emit('pointertap', { stopPropagation() {} });
+                const info = scene.children.find((child) => child.children?.length === 3 && child.visible);
+                return { opened: game.modalLock === before + 1, items: scene.children.length, info: !!info };
+            }""")
+            check(room_result.get("opened") is True and room_result.get("info") is True and room_result.get("items", 0) > 5,
+                  "комната трофеев не открылась", room_result)
+            check(not bad_logs(boss_logs), "ошибки в бою со сколопендрой", bad_logs(boss_logs))
+
+            # 8) Возобновление чемпионата после перезагрузки и независимые слоты.
+            boss_page.reload(wait_until="networkidle", timeout=60000)
+            boss_page.wait_for_function("!document.getElementById('loading')", timeout=60000)
+            boss_page.evaluate("window.__game.startChampionship('first_champing')")
+            boss_page.wait_for_function("window.__game.game?.championship === 'first_champing' && !!window.__game.farm", timeout=60000)
+            boss_page.evaluate("""() => {
+                window.__game.game.day = 4;
+                window.__game.game.gold = 4321;
+                window.__game.farm.persist();
+            }""")
+            boss_page.reload(wait_until="networkidle", timeout=60000)
+            boss_page.wait_for_function("!document.getElementById('loading')", timeout=60000)
+            resume_button = boss_page.evaluate("""async () => {
+                const menu = window.__game.menu;
+                const mod = await import('/src/championships.ts');
+                mod.showChampionshipsScreen(menu, menu.rules,
+                    (name, resume) => window.__game.startChampionship(name, resume));
+                const panel = menu.children.at(-1).children[1];
+                const button = panel.children.find((child) => child.children?.some((part) => part.text === 'Продолжить'));
+                if (!button?.visible || button.cursor !== 'pointer') return false;
+                button.emit('pointertap', { stopPropagation() {} });
+                return true;
+            }""")
+            check(resume_button, "кнопка продолжения чемпионата недоступна")
+            boss_page.wait_for_function("window.__game.game?.championship === 'first_champing' && !!window.__game.farm", timeout=60000)
+            restored = boss_page.evaluate("""() => ({ day: window.__game.game.day, gold: window.__game.game.gold })""")
+            check(restored == {"day": 4, "gold": 4321}, "чемпионат не восстановился", restored)
+            boss_page.reload(wait_until="networkidle", timeout=60000)
+            boss_page.wait_for_function("!document.getElementById('loading')", timeout=60000)
+            boss_page.evaluate("window.__game.startChampionship('second_champing')")
+            boss_page.wait_for_function("window.__game.game?.championship === 'second_champing' && !!window.__game.farm", timeout=60000)
+            independent = boss_page.evaluate("""() => {
+                const first = JSON.parse(localStorage.getItem('magicfarm2-champ-save-v1:first_champing'));
+                const second = JSON.parse(localStorage.getItem('magicfarm2-champ-save-v1:second_champing'));
+                return first?.day === 4 && first?.gold === 4321 && second?.championship === 'second_champing';
+            }""")
+            check(independent, "чемпионаты перезаписали друг друга")
+            check(not bad_logs(boss_logs), "ошибки сохранения чемпионата", bad_logs(boss_logs))
+            boss_page.close()
 
             bad = bad_logs(logs)
             check(not bad, "ошибки/предупреждения в консоли dev-smoke", bad)

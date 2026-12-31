@@ -15,11 +15,14 @@ export interface DialogRef {
   sub: string;
   /** Имя диалога в node.dialogs. */
   name: string;
+  /** Локация дерева квестов (если не текущая). */
+  location?: string;
 }
 
 export interface QuestDialogContext {
   quest: string;
   sub: string;
+  location?: string;
 }
 
 /** Каналы управления диалогом, которые движок даёт экрану диалога. */
@@ -34,6 +37,7 @@ export interface QuestDialogHost {
   cond(c: QuestCond, ctx: QuestDialogContext): boolean;
   warn(key: string): void;
   runDialogActs(acts: QuestAct[], ctx: QuestDialogContext, emotions: Map<string, string>): { ref: DialogRef | null; stopped: boolean };
+  formatText?(s: string): string;
 }
 
 /** robin_m / dekan_mirrored → "robin"/"dekan" + признак зеркалирования. */
@@ -61,10 +65,20 @@ async function talkerTextures(key: string): Promise<Texture[] | null> {
 
 
 export class QuestDialogRenderer {
+  private current: Container | null = null;
+
   constructor(
     private readonly host: QuestDialogHost,
     private readonly stage: Container,
   ) {}
+
+  /** Диалог всегда поверх открытых экранов (город/карта/магазин добавляются в stage позже). */
+  bringToFront(): void {
+    const layer = this.current;
+    if (layer && !layer.destroyed && layer.parent === this.stage && this.stage.children.at(-1) !== layer) {
+      this.stage.addChild(layer);
+    }
+  }
 
   /** Диалоги идут цепочкой: start_dialog внутри страницы вкладывает следующий диалог. */
   async show(first: DialogRef): Promise<void> {
@@ -73,11 +87,13 @@ export class QuestDialogRenderer {
     shade.eventMode = "static";
     layer.addChild(shade);
     this.stage.addChild(layer);
+    this.current = layer;
     const emotions = new Map<string, string>();
     try {
       await this.dialogOne(first, layer, emotions);
     } finally {
       layer.destroy({ children: true });
+      if (this.current === layer) this.current = null;
     }
   }
 
@@ -89,7 +105,7 @@ export class QuestDialogRenderer {
       this.host.warn(`нет диалога ${ref.quest}/${ref.sub}::${ref.name}`);
       return;
     }
-    const ctx: QuestDialogContext = { quest: ref.quest, sub: ref.sub };
+    const ctx: QuestDialogContext = { quest: ref.quest, sub: ref.sub, location: ref.location };
     // слой болтунов живёт в рамках диалога, страницы перерисовываются поверх
     const castLayer = new Container();
     layer.addChild(castLayer);
@@ -138,7 +154,8 @@ export class QuestDialogRenderer {
       for (const [name, c] of cast) c.alpha = name === speaker ? 1 : 0.55;
     }
 
-    const body = say?.text ? text(say.text) : "";
+    const fmt = (s: string) => this.host.formatText ? this.host.formatText(s) : s;
+    const body = say?.text ? fmt(text(say.text)) : "";
     if (body) {
       const t = new Text({
         text: body,
@@ -173,13 +190,13 @@ export class QuestDialogRenderer {
       }
       let y = 468;
       if (caption) {
-        const c = label(text(caption), 18);
+        const c = label(fmt(text(caption)), 18);
         c.anchor.set(0.5, 0);
         c.position.set(W / 2, y - 26);
         pageLayer.addChild(c);
       }
       for (const b of buttons) {
-        const btn = imageButton("medium", text(b.label) || "Далее", () => {
+        const btn = imageButton("medium", fmt(text(b.label)) || "Далее", () => {
           pageLayer.destroy({ children: true });
           resolve(b);
         }, 22);

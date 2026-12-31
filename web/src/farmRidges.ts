@@ -10,7 +10,6 @@ import { dialog, toast } from "./ui";
 import { waterPlant } from "./domain/plantCare";
 import { heroPourEffects, helperPourEffects } from "./domain/plant";
 import { registerFastAction } from "./domain/player";
-import { ridgeHint } from "./domain/ridge";
 import { plantSeed as plantSeedDomain } from "./domain/plantCare";
 
 export interface FarmRidgesHost {
@@ -39,6 +38,11 @@ export class FarmRidges {
   /** Сбор продукта: «Сила сбора» ускоряет созревание всех политых растений. */
   collectProduct(name: string) {
     this.host.perks?.collectProduct(name, (level, percent) => this.speedHarvest(level, percent));
+    const mark = this.game.rules.products[name]?.grab_set_mark;
+    if (mark && this.game.flags.grab_product_mark_mode === true && !this.game.marks.has(mark)) {
+      this.game.marks.add(mark);
+      this.game.changed();
+    }
   }
 
   /** Растение погибло: полоса «без потерь» обнуляется. */
@@ -108,17 +112,6 @@ export class FarmRidges {
     }
   }
 
-  /** Перк «Собиратель»: призы за собранные Робином продукты. */
-  helperHarvestPrizes(name: string) {
-    const lvl = this.game.bonus("level_helper_geather_prizes");
-    if (lvl <= 0) return;
-    const g = this.game;
-    g.gold += Math.round(2 * lvl);
-    g.water = Math.min(g.waterMax, g.water + lvl);
-    this.host.perks?.addExp(lvl * (this.rules.products[name]?.exp ?? 1));
-    g.changed();
-  }
-
   /** «Сила сбора»: ускоряет созревание всех политых растений. */
   speedHarvest(level: number, percent: number) {
     for (const r of this.host.ridges()) r.hasteProduce((percent || 0.1) * level);
@@ -145,9 +138,7 @@ export class FarmRidges {
   }
 
   hintEmptyRidges() {
-    const seeds = this.game.seedCount();
-    for (const r of this.host.ridges()) {
-      r.setHint(ridgeHint(!!r.plant, r.canUpgrade(), this.host.mode === "shop", seeds));
-    }
+    // В оригинале над пустыми лунками нет подписей — оставляем грядки чистыми.
+    for (const r of this.host.ridges()) r.setHint("");
   }
 }

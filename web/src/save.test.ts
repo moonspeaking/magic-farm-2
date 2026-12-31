@@ -4,7 +4,7 @@ import globalShopJson from "../public/data/global_shop.json";
 import { parseRules, validateRules, RULES_SCHEMA_VERSION } from "./rules";
 import { BONUS_KEYS } from "./bonuses";
 import { Game, type PlantSave } from "./state";
-import { migrateSave, SAVE_KEY, parseSave, SAVE_VERSION, validateSave, type Save } from "./save";
+import { CHAMP_SAVE_KEY, championshipSaveKey, migrateSave, SAVE_KEY, parseSave, SAVE_VERSION, validateSave, type Save } from "./save";
 import { GlobalShopBonuses, type ShopBonusItem } from "./domain/globalShopBonuses";
 import { GLOBAL_SHOP_SCHEMA_VERSION, validateGlobalShop } from "./globalShopData";
 import { shopOffers } from "./domain/shopOffers";
@@ -22,6 +22,55 @@ function memoryStorage(): StorageLike & { data: Map<string, string> } {
 }
 
 const rules = parseRules(rulesJson);
+
+describe("сохранения чемпионатов", () => {
+  it("хранит независимый прогресс и читает старый общий слот только для его чемпионата", () => {
+    const storage = memoryStorage();
+    const legacy = new Game(rules, CHAMP_SAVE_KEY);
+    legacy.championship = "first_champing";
+    legacy.day = 4;
+    legacy.gold = 123;
+    legacy.save([], storage);
+    expect(Game.loadChampionshipSave("first_champing", storage)?.day).toBe(4);
+    expect(Game.loadChampionshipSave("second_champing", storage)).toBeNull();
+
+    const second = new Game(rules, championshipSaveKey("second_champing"));
+    second.championship = "second_champing";
+    second.day = 7;
+    second.save([], storage);
+    expect(Game.loadChampionshipSave("first_champing", storage)?.gold).toBe(123);
+    expect(Game.loadChampionshipSave("second_champing", storage)?.day).toBe(7);
+
+    const resumed = new Game(rules, championshipSaveKey("first_champing"));
+    resumed.restore(Game.loadChampionshipSave("first_champing", storage)!);
+    resumed.day = 5;
+    resumed.save([], storage);
+    expect(Game.loadChampionshipSave("first_champing", storage)?.day).toBe(5);
+    expect(Game.loadSave(storage, CHAMP_SAVE_KEY)?.day).toBe(4);
+    expect(Game.loadChampionshipSave("second_champing", storage)?.day).toBe(7);
+  });
+
+  it("сбрасывает только текущий чемпионат, включая его старый слот", () => {
+    const storage = memoryStorage();
+    const campaign = new Game(rules);
+    campaign.gold = 777;
+    campaign.save([], storage);
+    const legacy = new Game(rules, CHAMP_SAVE_KEY);
+    legacy.championship = "first_champing";
+    legacy.save([], storage);
+    const first = new Game(rules, championshipSaveKey("first_champing"));
+    first.championship = "first_champing";
+    first.save([], storage);
+    const second = new Game(rules, championshipSaveKey("second_champing"));
+    second.championship = "second_champing";
+    second.save([], storage);
+
+    first.clearCurrentSave(storage);
+    expect(Game.loadChampionshipSave("first_champing", storage)).toBeNull();
+    expect(Game.loadChampionshipSave("second_champing", storage)).not.toBeNull();
+    expect(Game.loadSave(storage)?.gold).toBe(777);
+  });
+});
 
 describe("rules.json", () => {
   it("проходит валидацию схемы", () => {

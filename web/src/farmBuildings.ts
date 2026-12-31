@@ -37,7 +37,7 @@ export class FarmBuildings {
       // корзины и резервуары стоят все купленные; фонтан один, текущего уровня (all_in_one)
       const shown = kind === "well" ? (level ? [level] : []) : Array.from({ length: level }, (_, i) => i + 1);
       for (const lv of shown) {
-        const buildingLoc = this.host.location >= 3 ? 1 : this.host.location;
+        const buildingLoc = this.host.location === 2 ? 2 : 1;
         const s = sprite(BUILDING(buildingLoc, kind, lv));
         const lb = s.getLocalBounds();
         s.position.set(levels[lv].position[0] - lb.x, levels[lv].position[1] - lb.y);

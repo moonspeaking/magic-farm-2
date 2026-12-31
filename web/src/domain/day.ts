@@ -6,9 +6,9 @@ import type { Game } from "../state";
 // ---- из dayTimer.ts ----
 // Таймер игрового дня: уменьшение оставшегося времени и признак окончания.
 // Вынесено из Farm, чтобы расчёт не зависел от PixiJS-представления.
-export function tickDayTimer(dayLeft: number, dt: number): { dayLeft: number; ended: boolean } {
+export function tickDayTimer(dayLeft: number, dt: number, loop = false): { dayLeft: number; ended: boolean } {
   const next = dayLeft - dt;
-  return { dayLeft: next, ended: next <= 0 };
+  return { dayLeft: loop ? Math.max(0, next) : next, ended: !loop && next <= 0 };
 }
 
 export interface DayTimerView {
@@ -53,9 +53,9 @@ export function advanceDay(game: Game, rules: Rules): void {
   game.dayLength = Math.min(rules.day.max_time, game.dayLength + rules.day.inc_time);
 }
 
-export function finishDay(game: Game, rules: Rules): number {
+export function finishDay(game: Game, rules: Rules, cleanFullFarm = true): number {
   const finished = game.day;
-  game.daysClean += 1; // день прошёл без потерь — трофей «Заботливый садовод»
+  if (cleanFullFarm) game.daysClean += 1;
   advanceDay(game, rules);
   game.changed();
   return finished;

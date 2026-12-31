@@ -3,9 +3,15 @@
 // элементы опций из data/options. Геометрия кнопок — properties_ru.xml (<main_menu>).
 import { Assets, Container, FederatedPointerEvent, Graphics, Rectangle, Sprite } from "pixi.js";
 import { options } from "./options";
+import { showChampionshipsScreen } from "./championships";
+import { showHowToPlayScreen } from "./howToPlay";
+import { showHighscoresScreen } from "./highscores";
+import { Perks } from "./perks";
+import type { Rules } from "./rules";
 import { sfx } from "./sound";
 import { Game } from "./state";
-import { dialog, frame, imageButton, label, tex, toast } from "./ui";
+import { showTrophyRoom } from "./trophyRoom";
+import { CHECKBOX_BUTTON_SOUNDS, dialog, imageButton, label, tex, toast } from "./ui";
 
 export const MENU_IMAGES = [
   "menu_bg", "menu_title",
@@ -59,7 +65,11 @@ function menuButton(text: string, w: number, h: number, fontSize: number, onTap:
 
 /** Главный экран: фон, логотип и кнопки (позиции — <main_menu> properties_ru.xml). */
 export class Menu extends Container {
-  constructor(private readonly onStart: (fresh: boolean) => void) {
+  constructor(
+    private readonly onStart: (fresh: boolean) => void,
+    private readonly onChampionship: (name: string, resume: boolean) => void,
+    private readonly rules: Rules,
+  ) {
     super();
     this.addChild(new Sprite(tex("menu_bg")));
     const logo = new Sprite(tex("menu_title")); // 658×167, в оригинале блок 658×153 на (131; 9)
@@ -72,12 +82,30 @@ export class Menu extends Container {
       return b;
     };
     add("Игра", 258, 675, 500, 100, 52, () => void this.newOrContinue());
-    add("Как играть", 25, 588, 164, 50, 21, () => toast(this, "Раздел появится в следующих шагах"));
-    add("Квесты", 28, 652, 164, 50, 21, () => toast(this, "Квесты появятся в следующих шагах"));
+    add("Как играть", 25, 588, 164, 50, 21, () => {
+      void showHowToPlayScreen(this, this.rules).catch((e) => {
+        console.error("[how to play]", e);
+        toast(this, "Не удалось открыть справку");
+      });
+    });
+    add("Квесты", 28, 652, 164, 50, 21, () => showChampionshipsScreen(this, this.rules, this.onChampionship));
     add("Опции", 42, 718, 164, 50, 21, () => this.openOptions());
-    add("Результаты", 839, 583, 164, 50, 21, () => toast(this, "Результаты появятся в следующих шагах"));
-    add("Награды", 836, 656, 164, 50, 21, () => toast(this, "Награды появятся в следующих шагах"));
+    add("Результаты", 839, 583, 164, 50, 21, () => showHighscoresScreen(this, this.rules));
+    add("Награды", 836, 656, 164, 50, 21, () => this.openTrophyRoom());
     add("Выйти", 814, 721, 164, 50, 21, () => void this.exit());
+  }
+
+  /** Комната трофеев из главного меню по последнему сохранению (или пустая). */
+  private openTrophyRoom() {
+    const game = new Game(this.rules);
+    const save = Game.loadSave();
+    if (save) game.restore(save);
+    const perks = new Perks(this.rules, game);
+    perks.refresh();
+    void showTrophyRoom(this, this.rules, perks, game).catch((e) => {
+      console.error("[trophy room]", e);
+      toast(this, "Не удалось открыть комнату трофеев");
+    });
   }
 
   /** Кнопка «Игра»: без сохранения — сразу новая ферма, с сохранением — выбор оригинала. */
@@ -115,49 +143,52 @@ export class Menu extends Container {
     setTimeout(() => toast(this, "Просто закройте вкладку браузера"), 150);
   }
 
-  /** Экран «Опции»: ползунки громкости и галочка «Предупреждения» оригинала. */
+  /** Экран «Опции»: ползунки громкости и галочка «Предупреждения» по properties.xml/properties_ru.xml. */
   private openOptions() {
     const layer = new Container();
     const shade = new Graphics().rect(0, 0, 1024, 768).fill({ color: 0x08130a, alpha: 0.8 });
     shade.eventMode = "static";
     layer.addChild(shade);
 
-    const W = 620;
-    const H = 460;
-    const panel = new Container();
-    panel.position.set(512, (768 - H) / 2);
-    const title = new Sprite(tex("title_bar"));
+    // /root/options: title (168;56 346×50), sound_volume_text (221;265),
+    // sound_back_image (221;319), music_volume_text (221;392), music_back_image (221;440),
+    // check_game_warnings (514;438), game_warnings_text (569;432)
+    const title = label("Опции", 24);
     title.anchor.set(0.5);
-    title.scale.set(Math.min(1, (W - 40) / title.width));
-    title.y = 6;
-    const titleText = label("Опции", 26);
-    titleText.anchor.set(0.5);
-    titleText.y = 6;
-    panel.addChild(frame("frame_green", W, H), title, titleText);
+    title.position.set(168 + 346 / 2, 56 + 25);
+    layer.addChild(title);
 
-    this.slider(panel, "Музыка", 110, options.music, (v) => this.applyVolumes(v, options.sound));
-    this.slider(panel, "Звуки", 200, options.sound, (v) => this.applyVolumes(options.music, v));
+    this.slider(layer, "Звуки", 221, 265, 221, 319, options.sound, (v) => this.applyVolumes(options.music, v));
+    this.slider(layer, "Музыка", 221, 392, 221, 440, options.music, (v) => this.applyVolumes(v, options.sound));
 
-    const cb = new Sprite(tex(options.warnings ? "options_checked" : "options_normal"));
-    cb.position.set(120, 288);
-    cb.eventMode = "static";
-    cb.cursor = "pointer";
-    cb.on("pointertap", () => {
-      options.warnings = !options.warnings;
-      cb.texture = tex(options.warnings ? "options_checked" : "options_normal");
-      sfx.play("button");
-      options.save();
-    });
-    const cbText = label("Предупреждения", 22);
-    cbText.anchor.set(0, 0.5);
-    cbText.position.set(175, 308);
-    panel.addChild(cb, cbText);
+    const toggle = (x: number, y: number, on: boolean, caption: string, save: (v: boolean) => void) => {
+      const cb = new Sprite(tex(on ? "options_checked" : "options_normal"));
+      cb.position.set(x, y);
+      cb.eventMode = "static";
+      cb.cursor = "pointer";
+      let state = on;
+      cb.on("pointerover", () => sfx.play(CHECKBOX_BUTTON_SOUNDS.over));
+      cb.on("pointerout", () => sfx.play(CHECKBOX_BUTTON_SOUNDS.out));
+      cb.on("pointerdown", () => sfx.play(CHECKBOX_BUTTON_SOUNDS.down));
+      cb.on("pointertap", () => {
+        state = !state;
+        cb.texture = tex(state ? "options_checked" : "options_normal");
+        save(state);
+      });
+      const t = label(caption, 20);
+      t.anchor.set(0, 0.5);
+      t.position.set(x + 55, y + 20);
+      layer.addChild(cb, t);
+    };
+    toggle(514, 438, options.warnings, "Предупреждения", (v) => { options.warnings = v; options.save(); });
+    toggle(514, 480, options.tutorial, "Обучение", (v) => { options.tutorial = v; options.save(); });
 
+    const okRect = this.rules.windows.options?.buttons.ok ?? { position: [407, 511], dimensions: [206, 62] };
     const back = imageButton("medium", "Вернуться", () => layer.destroy({ children: true }), 22);
-    back.position.set(0, H - 75);
-    panel.addChild(back);
+    back.position.set(okRect.position[0] + okRect.dimensions[0] / 2,
+      okRect.position[1] + okRect.dimensions[1] / 2);
+    layer.addChild(back);
 
-    layer.addChild(panel);
     this.addChild(layer);
   }
 
@@ -168,27 +199,29 @@ export class Menu extends Container {
     sfx.setVolumes(music / 100, sound / 100);
   }
 
-  /** Ползунок громкости: полоса и бегунок из data/options, тянется мышью и пальцем. */
-  private slider(parent: Container, text: string, y: number, value: number, onChange: (v: number) => void) {
+  /** Ползунок громкости: полоса options_bar (280×53) и бегунок options_thumb (39×54). */
+  private slider(
+    parent: Container, text: string, lx: number, ly: number, bx: number, by: number,
+    value: number, onChange: (v: number) => void,
+  ) {
     const c = new Container();
     const t = label(text, 22);
     t.anchor.set(0, 0.5);
-    t.position.set(60, 0);
+    t.position.set(lx, ly + 25);
     const bar = new Sprite(tex("options_bar")); // 280×53
-    bar.anchor.set(0, 0.5);
-    bar.position.set(190, 0);
+    bar.position.set(bx, by);
     const thumb = new Sprite(tex("options_thumb")); // 39×54
     thumb.anchor.set(0.5, 0.5);
-    const from = 190 + 20;
-    const to = 190 + 280 - 20;
+    const from = bx + 20;
+    const to = bx + 280 - 20;
     let v = value;
     const setX = () => (thumb.x = from + ((to - from) * v) / 100);
+    thumb.position.set(0, by + 53 / 2);
     setX();
     c.addChild(t, bar, thumb);
-    c.position.set(0, y);
     c.eventMode = "static";
     c.cursor = "pointer";
-    c.hitArea = new Rectangle(40, -30, 460, 60);
+    c.hitArea = new Rectangle(bx - 5, by - 30, 360, 90);
     const move = (e: FederatedPointerEvent) => {
       const p = c.toLocal(e.global);
       const nv = Math.min(100, Math.max(0, Math.round(((p.x - from) / (to - from)) * 100)));

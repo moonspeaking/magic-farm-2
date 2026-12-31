@@ -1,12 +1,40 @@
 // Элементы интерфейса на графике оригинала (tools/export_ui.py → public/ui).
-import { Assets, Container, Graphics, NineSliceSprite, Sprite, Text, TextStyleOptions, Texture } from "pixi.js";
-import { sfx } from "./sound";
+import { Assets, Container, Graphics, NineSliceSprite, Rectangle, Sprite, Text, TextStyleOptions, Texture } from "pixi.js";
+import { sfx, type SfxName } from "./sound";
+import { sprite } from "./anim";
+
+export interface ButtonSoundSet {
+  over: SfxName;
+  down: SfxName;
+  out: SfxName;
+  disable: SfxName;
+}
+
+export const SIMPLE_BUTTON_SOUNDS: ButtonSoundSet = {
+  over: "button", down: "buttonActivated", out: "buttonDeselected", disable: "buttonDeactivated",
+};
+export const DEFAULT_BUTTON_SOUNDS: ButtonSoundSet = {
+  over: "defaultButton", down: "defaultButtonActivated", out: "defaultButtonDeselected", disable: "defaultButtonDeactivated",
+};
+export const MAP_BUTTON_SOUNDS: ButtonSoundSet = {
+  over: "mapButton", down: "mapButtonActivated", out: "mapButtonDeselected", disable: "mapButtonDeactivated",
+};
+export const PERK_BUTTON_SOUNDS: ButtonSoundSet = {
+  over: "perkButton", down: "perkButtonActivated", out: "perkButtonDeselected", disable: "perkButtonDeactivated",
+};
+export const CHECKBOX_BUTTON_SOUNDS: ButtonSoundSet = {
+  over: "checkboxButton", down: "checkboxActivated", out: "checkboxDeselected", disable: "checkboxDeactivated",
+};
 
 export const UI_IMAGES = [
   "button_big", "button_big_selected", "button_big_disable", "button", "button_selected", "button_disable",
   "button_red", "button_red_selected", "shop_slot", "shop_slot_cant_buy", "frame_blue", "frame_green",
   "title_bar", "info_back", "money_holder", "money", "icon_ridge", "icon_product_storage",
   "icon_water_storage", "icon_well", "veg_card", "veg_card_glare",
+  // HUD фермы
+  "money_holder_game", "money2", "days_holder", "shop_items_menu",
+  "round_button", "round_button_active", "round_button_selected", "round_button_disable",
+  "level_corner", "level_hero", "level_helper", "level_progress",
 ];
 
 export async function loadUi() {
@@ -42,7 +70,10 @@ export interface ImageButton extends Container {
 }
 
 /** Кнопка оригинала: овальная большая или средняя, с подсветкой при нажатии. */
-export function imageButton(kind: "big" | "medium", text: string, onTap: () => void, size = 24): ImageButton {
+export function imageButton(
+  kind: "big" | "medium", text: string, onTap: () => void, size = 24,
+  sounds: ButtonSoundSet = SIMPLE_BUTTON_SOUNDS,
+): ImageButton {
   const base = kind === "big" ? "button_big" : "button";
   const c = new Container() as ImageButton;
   const bg = new Sprite(tex(base));
@@ -60,6 +91,7 @@ export function imageButton(kind: "big" | "medium", text: string, onTap: () => v
     t.text = s;
   };
   c.setEnabled = (on) => {
+    if (enabled && !on) sfx.play(sounds.disable);
     enabled = on;
     c.cursor = on ? "pointer" : "default";
     skin(false);
@@ -70,15 +102,44 @@ export function imageButton(kind: "big" | "medium", text: string, onTap: () => v
   };
   c.eventMode = "static";
   c.cursor = "pointer";
-  c.on("pointerdown", () => enabled && skin(true));
+  c.on("pointerover", () => enabled && sfx.play(sounds.over));
+  c.on("pointerdown", () => {
+    if (enabled) {
+      sfx.play(sounds.down);
+      skin(true);
+    }
+  });
+  c.on("pointerout", () => enabled && sfx.play(sounds.out));
   c.on("pointerupoutside", () => skin(false));
   c.on("pointertap", (e) => {
     e.stopPropagation();
     skin(false);
-    if (enabled) {
-      sfx.play("button");
-      onTap();
-    }
+    if (enabled) onTap();
+  });
+  return c;
+}
+
+/** Овальная кнопка с анимированной подложкой .a3d (button_oval_big_blinking/reload). */
+export function animatedOvalButton(path: string, text: string, onTap: () => void, size = 24): Container {
+  const c = new Container();
+  const bg = sprite(path);
+  const w = bg.texture.orig.width;
+  const h = bg.texture.orig.height;
+  const t = label(text, size);
+  t.anchor.set(0.5);
+  t.position.set(w / 2, h / 2);
+  c.addChild(bg, t);
+  // как imageButton: начало координат контейнера — центр кнопки
+  c.pivot.set(w / 2, h / 2);
+  c.eventMode = "static";
+  c.cursor = "pointer";
+  c.hitArea = new Rectangle(0, 0, w, h);
+  c.on("pointerover", () => sfx.play("button"));
+  c.on("pointerdown", () => sfx.play("buttonActivated"));
+  c.on("pointerout", () => sfx.play("buttonDeselected"));
+  c.on("pointertap", (e) => {
+    e.stopPropagation();
+    onTap();
   });
   return c;
 }
@@ -97,7 +158,7 @@ export function price(value: number, size = 22) {
   const m = icon("money", size * 1.3);
   const t = label(String(value), size);
   t.anchor.set(0, 0.5);
-  t.x = size * 0.55;
+  t.x = size * 0.82;
   c.addChild(m, t);
   m.x = 0;
   return c;

@@ -1,4 +1,4 @@
-// Игровой сеанс: меню → ферма, переходы экранов, мини-игры и награды.
+// Игровой сеанс: меню → ферма, переходы экранов, мини-игры и локации.
 // main.ts остаётся только точкой входа (Pixi-приложение, загрузка меню, тикер).
 import type { Container } from "pixi.js";
 import { ensureAnims } from "./anim";
@@ -8,23 +8,24 @@ import { BUGS } from "./bugs";
 import { flycatcherOutcome } from "./domain/flycatcher";
 import { GlobalShopBonuses } from "./domain/globalShopBonuses";
 import { NO_FACTS } from "./domain/farmFacts";
-import {
-  hosEarlyWinFallbackGold, hosLoseDialog, hosReward, hosWaitQuestPath, hosWinMarks, isEarlyHos,
-} from "./domain/hosRules";
-import { laboratoryOutcome } from "./domain/hosRules";
-import { Farm } from "./farm";
+import { hosLoseDialog, laboratoryOutcome } from "./domain/hosRules";
+import { Farm, loadWeaponCursors } from "./farm";
 import { FlycatcherScreen } from "./flycatcher";
 import { GlobalMapScreen, GlobalShopScreen, loadGlobalMapAssets, shopItems } from "./global_map";
 import { ensureHosScene, HosScreen, type HosId } from "./hos";
 import { Menu } from "./menu";
+import { options } from "./options";
 import { Perks } from "./perks";
 import { showLevelUpModal } from "./perksUi";
 import { Quests } from "./quests";
-import { locationRules, type Rules } from "./rules";
+import { locationRules, type QuestAct, type Rules } from "./rules";
+import { championshipSaveKey, type Save } from "./save";
 import { SceneManager } from "./sceneManager";
 import { sfx } from "./sound";
 import { Game } from "./state";
-import { TownScreen } from "./town";
+import { loadTownTalkers, TownScreen } from "./town";
+import { TutorialManager } from "./tutorial";
+import { toast } from "./ui";
 
 /** Полный набор анимаций фермы (локация 1/2, растения, постройки, помощник, кнопка квестов). */
 const farmAnims = () => [...anims("farm"), ...anims("helper"), ...anims("quests")];
@@ -43,6 +44,7 @@ export class GameSession {
   private shopScreen: GlobalShopScreen | null = null;
   private flycatcherScreen: FlycatcherScreen | null = null;
   private hosScreen: HosScreen | null = null;
+  private tutorials: TutorialManager | null = null;
 
   /** Правила локации текущей игры (в debug-мосте — как rules). */
   private activeRules: Rules | null = null;
@@ -53,8 +55,17 @@ export class GameSession {
 
   constructor(private readonly world: Container, private readonly rules: Rules) {
     this.scenes = new SceneManager(world);
-    this.menu = new Menu((fresh) => void this.startFarm(fresh));
+    this.menu = new Menu(
+      (fresh) => void this.startFarm(fresh),
+      (name, resume) => void this.startChampionship(name, resume),
+      this.rules,
+    );
     world.addChild(this.menu);
+  }
+
+  private locationEnabled(map: Record<string, boolean>, location: number): boolean {
+    const name = `location_${location}`;
+    return location === 1 ? map[name] !== false : !!map[name];
   }
 
   /** Запуск фермы из меню (создаёт Game, Quests, Perks, Farm и вешает их на сеанс). */
@@ -64,47 +75,33 @@ export class GameSession {
     this.starting = true;
     try {
       // офлайн-старт: в precache лежит ядро фермы (core); онлайн грузим все анимации фермы.
-      await ensureAnims(typeof navigator !== "undefined" && navigator.onLine === false ? anims("core") : farmAnims());
-      const requested = Number(new URLSearchParams(window.location.search).get("loc")) || 1;
-      // Локация 3 использует статические .ilnk-растения и фон локации 1.
-      const location = Math.min(Math.max(requested, 1), 5);
+      await Promise.all([
+        ensureAnims(typeof navigator !== "undefined" && navigator.onLine === false ? anims("core") : farmAnims()),
+        loadWeaponCursors(this.rules),
+      ]);
+      const requested = Number(new URLSearchParams(window.location.search).get("loc")) || 0;
+      const save = fresh ? null : Game.loadSave();
+      // Game всегда получает полный rules.json (деревья квестов всех локаций),
+      // экраны — правила активной локации через locationRules().
+      const game = new Game(this.rules);
+      if (save) game.restore(save);
+      const location = Math.min(Math.max(requested > 0 ? requested : game.location || 1, 1), 2);
+      if (requested > 0 && location !== (save?.location ?? 1)) {
+        game.boughtRidges = [];
+      }
+      game.location = location;
+      if (requested > 0) {
+        // Отладочный старт сразу в нужной локации: открываем её город и ферму.
+        game.townEnabled[`location_${location}`] = true;
+        game.farmEnabled[`location_${location}`] = true;
+      }
       const locRules = locationRules(this.rules, location);
-      this.activeRules = locRules;
-      this.location = location;
-
-      const game = new Game(locRules);
-      const quests = new Quests(locRules, game, this.world, {
-        startMiniGame: (name, path) => this.launchMiniGame(name, path),
-      });
-      quests.init();
-      // дневные подквесты etap_4 (break_day_loop*) следят за мухоловкой между днями —
-      // в порте управляются вручную из мини-игры, движку не оставляем
-      game.questStatus["etap_4/talk/break_day_loop"] = "done";
-      game.questStatus["etap_4/talk/break_day_loop_winner"] = "done";
-
-      const perks = new Perks(locRules, game);
-      // Товары глобального магазина хранятся в questItems; бонусы читаются динамически
-      // из нормализованных exporter'ом значений (global_shop.json).
-      game.addBonusSource(new GlobalShopBonuses(shopItems, (name) => game.questItems[name] ?? 0));
-
-      quests.setFacts(() => ({
-        ...(this.farm?.questFacts() ?? NO_FACTS),
-        timedOrder: this.bouquetScreen?.hasTimedOrder() ?? false,
-      }));
-
-      const farm = new Farm(this.rules, game, {
-        onBouquets: () => void this.showBouquets(),
-        onTown: () => void this.showTown(),
-      }, quests, perks, location);
-      perks.refresh(); // пересчёт после восстановления сохранения
-      this.world.addChild(farm);
-      this.farm = farm;
-      this.game = game;
-      this.quests = quests;
-      this.perks = perks;
-      this.menu?.destroy({ children: true });
-      this.menu = null;
-      sfx.playMusic("game");
+      if (!save || requested > 0) game.dayLength = locRules.day.min_time;
+      if (!save && !game.championship) {
+        if (options.tutorial) game.marks.add("tutorial_enabled");
+        else game.marks.delete("tutorial_enabled");
+      }
+      this.bootGame(game, location, locRules, save, !save);
     } catch (e) {
       console.error("[farm] не удалось начать игру", e);
     } finally {
@@ -112,10 +109,118 @@ export class GameSession {
     }
   }
 
+  /** Запуск выбранного из меню чемпионата (отдельное сохранение, своё дерево квестов). */
+  async startChampionship(name: string, resume = false) {
+    if (this.farm || this.starting) return;
+    const champ = this.rules.champings?.[name];
+    if (!champ) {
+      toast(this.world, "Соревнование недоступно");
+      return;
+    }
+    this.starting = true;
+    try {
+      await Promise.all([
+        ensureAnims(typeof navigator !== "undefined" && navigator.onLine === false ? anims("core") : farmAnims()),
+        loadWeaponCursors(this.rules),
+      ]);
+      const save = resume ? Game.loadChampionshipSave(name) : null;
+      if (resume && !save) {
+        toast(this.world, "Сохранение соревнования не найдено");
+        return;
+      }
+      const game = new Game(this.rules, championshipSaveKey(name));
+      if (save) game.restore(save);
+      game.championship = name;
+      const locName = champ.auto_start_location || champ.opened_location || champ.locations[0] || "location_1";
+      const location = Math.min(Math.max(
+        save?.location ?? (Number(locName.replace(/^location_/, "")) || 1), 1), 2);
+      game.location = location;
+      if (!save) {
+        game.townEnabled = { ...game.townEnabled, [`location_${location}`]: true };
+        game.farmEnabled = { ...game.farmEnabled, [`location_${location}`]: true };
+      }
+      const locRules = locationRules(this.rules, location);
+      if (!save) game.dayLength = locRules.day.min_time;
+      this.bootGame(game, location, locRules, save, !save);
+    } catch (e) {
+      console.error("[championship] не удалось начать соревнование", e);
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  /** Общая инициализация сеанса: Quests/Perks/Farm для готового Game. */
+  private bootGame(
+    game: Game,
+    location: number,
+    locRules: Rules,
+    save: Save | null,
+    fresh: boolean,
+  ) {
+    this.activeRules = locRules;
+    this.location = location;
+    this.game = game;
+    this.tutorials = game.championship ? null : new TutorialManager(this.world, this.rules, game);
+    const quests = new Quests(this.rules, game, this.world, {
+      startMiniGame: (name, path) => this.launchMiniGame(name, path),
+      startTutorial: (name, force) => this.tutorials?.show(name, force),
+    });
+    this.quests = quests;
+    quests.configure(`location_${location}`, game.championship);
+    if (fresh || !save) quests.init();
+
+    const perks = new Perks(this.rules, game);
+    this.perks = perks;
+    // Товары глобального магазина хранятся в questItems; бонусы читаются динамически
+    // из нормализованных exporter'ом значений (global_shop.json).
+    game.addBonusSource(new GlobalShopBonuses(shopItems, (name) => game.questItems[name] ?? 0));
+
+    quests.setFacts(() => ({
+      ...(this.farm?.questFacts() ?? NO_FACTS),
+      timedOrder: this.bouquetScreen?.hasTimedOrder() ?? false,
+    }));
+
+    const locName = `location_${location}`;
+    const farmState = game.farmStates[locName];
+    const initialPlants = farmState?.plants
+      ?? (save && (save.location ?? 1) === location ? save.plants : []);
+
+    const farm = new Farm(this.rules, game, {
+      onBouquets: () => void this.showBouquets(),
+      onTown: () => void this.showTown(),
+      onMap: () => void this.openMap(),
+    }, quests, perks, location, initialPlants);
+    perks.refresh(); // пересчёт после восстановления сохранения
+    this.world.addChild(farm);
+    this.farm = farm;
+    this.menu?.destroy({ children: true });
+    this.menu = null;
+    sfx.playMusic("game");
+    if (save) quests.tick();
+  }
+
+  /** Фоновый плейлист из xml/ambients/ под текущий экран (sub_5AB280 / sub_5AFB50). */
+  private syncAmbient() {
+    if (!this.game) return;
+    const loc = this.location <= 2 ? this.location : 1;
+    if (this.scenes.modalKind === "flycatcher") {
+      sfx.setAmbient(this.rules.ambients?.minigame_flycatcher ?? null);
+    } else if (this.scenes.overlayKind === "map" || this.scenes.overlayKind === "shop") {
+      sfx.setAmbient(this.rules.ambients?.global_map ?? null);
+    } else if (this.scenes.overlayKind === "town") {
+      sfx.setAmbient(this.rules.ambients?.[`town_location_${loc}`] ?? null);
+    } else {
+      sfx.setAmbient(this.rules.ambients?.[`farm_location_${loc}`] ?? null);
+    }
+  }
+
   update(dt: number) {
+    this.syncAmbient();
     this.farm?.update(dt);
     this.scenes.update(dt);
     this.quests?.tick();
+    this.quests?.bringDialogsToFront();
+    this.tutorials?.bringToFront();
     // экраны «новый уровень» — по очереди, поверх всего и не поверх диалогов квестов
     if (this.perks && !this.levelOpen && !this.quests?.dialogOpen && this.perks.levelQueue.length) {
       const who = this.perks.levelQueue[0];
@@ -137,6 +242,57 @@ export class GameSession {
 
   persist() {
     this.farm?.persist();
+  }
+
+  // ================================================================ локации
+
+  /** Переезд в другую локацию: сохраняем ферму и пересобираем экраны под новые правила. */
+  private travelTo(location: number) {
+    location = Math.min(Math.max(Math.floor(location), 1), 2);
+    const game = this.game;
+    const quests = this.quests;
+    if (!game || !quests) return;
+    if (location === this.location) {
+      this.scenes.closeOverlay("map");
+      void this.showTown();
+      return;
+    }
+    if (!this.locationEnabled(game.townEnabled, location)) {
+      toast(this.world, "Город этой локации ещё закрыт");
+      return;
+    }
+    // сохранить состояние фермы текущей локации
+    if (this.farm) {
+      game.farmStates[`location_${this.location}`] = this.farm.snapshot();
+      this.farm.persist();
+    }
+    const oldFarm = this.farm;
+    this.farm = null;
+    if (oldFarm) {
+      this.world.removeChild(oldFarm);
+      oldFarm.destroy({ children: true });
+    }
+    this.scenes.closeOverlay();
+
+    this.location = location;
+    game.location = location;
+    const locRules = locationRules(this.rules, location);
+    this.activeRules = locRules;
+    game.dayLength = locRules.day.min_time;
+    quests.setLocation(`location_${location}`);
+    const state = game.farmStates[`location_${location}`];
+    game.boughtRidges = [...(state?.boughtRidges ?? [])];
+    const farm = new Farm(this.rules, game, {
+      onBouquets: () => void this.showBouquets(),
+      onTown: () => void this.showTown(),
+      onMap: () => void this.openMap(),
+    }, quests, this.perks ?? undefined, location, state?.plants ?? []);
+    this.world.addChild(farm);
+    this.farm = farm;
+    this.farm.visible = false;
+    game.changed();
+    void this.showTown();
+    this.persist();
   }
 
   // ================================================================ оверлеи
@@ -167,10 +323,14 @@ export class GameSession {
 
   private async showTown() {
     if (!this.game || !this.quests || this.scenes.overlayKind === "town") return;
+    if (!this.locationEnabled(this.game.townEnabled, this.location)) {
+      toast(this.world, "Город этой локации закрыт");
+      return;
+    }
     if (this.farm) this.farm.visible = false;
     this.quests.setScreen("town");
     this.scenes.closeOverlay();
-    await ensureAnims(anims("town"));
+    await Promise.all([ensureAnims(anims("town")), loadTownTalkers(this.location)]);
     if (!this.game) return;
     const screen = new TownScreen(
       this.activeRules ?? this.rules,
@@ -193,7 +353,21 @@ export class GameSession {
   }
 
   private enterFarmFromTown() {
+    if (this.game && !this.locationEnabled(this.game.farmEnabled, this.location)) {
+      toast(this.world, "Ферма этой локации ещё не открыта");
+      return;
+    }
     this.scenes.closeOverlay("town");
+    if (this.farm) this.farm.visible = true;
+    this.quests?.setScreen("farm");
+  }
+
+  private enterFarmFromMap() {
+    if (this.game && !this.locationEnabled(this.game.farmEnabled, this.location)) {
+      toast(this.world, "Ферма этой локации ещё не открыта");
+      return;
+    }
+    this.scenes.closeOverlay("map");
     if (this.farm) this.farm.visible = true;
     this.quests?.setScreen("farm");
   }
@@ -209,6 +383,8 @@ export class GameSession {
       onTown: () => void this.showTown(),
       onShop: () => void this.showShop(),
       onHos: (level) => this.launchMiniGame(`hidden_object_hos_${level}`),
+      onTravel: (loc) => this.travelTo(loc),
+      onFarm: () => this.enterFarmFromMap(),
     });
     this.mapScreen = screen;
     this.scenes.showOverlay("map", {
@@ -237,6 +413,31 @@ export class GameSession {
   }
 
   // ================================================================ мини-игры
+
+  /** Завершающие действия мини-игры из mini_games.xml (метки/статусы/диалоги). */
+  private completeMiniGame(name: string, questRoot?: string) {
+    const quests = this.quests;
+    const game = this.game;
+    if (!quests || !game) return;
+    const actions = this.rules.mini_games?.[name] ?? [];
+    let acts: QuestAct[] = actions;
+    // hidden_object в XML привязан к etap_3; для etap_3_next_part подменяем путь.
+    if (name === "hidden_object" && questRoot && questRoot !== "etap_3") {
+      const rootNode = quests.nodeByPath(questRoot, "location_1");
+      acts = [];
+      for (const a of actions) {
+        if (a.a === "set_quest_status_by_path" && a.quest_path === "etap_3") {
+          acts.push({ ...a, quest_path: questRoot });
+        } else if (a.a === "start_dialog_path" && a.quest_path === "etap_3") {
+          if (rootNode?.dialogs?.result_dialog) acts.push({ ...a, quest_path: questRoot });
+        } else {
+          acts.push(a);
+        }
+      }
+    }
+    quests.runActs(acts, { quest: questRoot ?? "", sub: "", location: `location_${this.location}` });
+    game.changed();
+  }
 
   /** Точка входа из квестовых действий (start_mini_game) и кнопок карты. */
   private launchMiniGame(name: string, path?: string) {
@@ -268,7 +469,6 @@ export class GameSession {
     hosId: HosId | null,
   ) {
     const game = this.game!;
-    const quests = this.quests!;
     if (isFlycatcher) {
       sfx.playMusic("flycatcher");
       await ensureAnims(anims("flycatcher"));
@@ -278,12 +478,9 @@ export class GameSession {
         game.modalLock -= 1;
         sfx.playMusic("game");
         const outcome = flycatcherOutcome(won);
-        if (outcome.plantToPlace) {
-          // награда: мухоловка на свободной грядке; диалог compleated_mini_game_flycatcher
-          // сам ставит метку трофея и etap_4 done (actions страницы)
-          this.farm?.plantFree(outcome.plantToPlace);
-        }
-        game.pendingDialogs.push(outcome.dialog);
+        if (outcome.plantToPlace) this.farm?.plantFree(outcome.plantToPlace);
+        if (won) this.completeMiniGame("flycathcer");
+        else game.pendingDialogs.push(outcome.dialog);
         game.changed();
       }, (type) => game.bonus(type));
       this.flycatcherScreen = screen;
@@ -309,28 +506,7 @@ export class GameSession {
         sfx.playMusic("game");
         if (won) {
           // mini_games.xml: compleat_actions → set_mark hos_N_completed.
-          // hos_N_opened (и открытие следующей карты) ставим сами: движок пока
-          // не выполняет task.activate квестов второй локации.
-          for (const mark of hosWinMarks(level)) game.marks.add(mark);
-          if (isEarlyHos(level)) {
-            // select_actions подквеста wait: complete_task_path (деньги) →
-            // set_quest_status_by_path (done) → start_dialog completed. Обычно их
-            // выполняет клик по пирату, но wait не успевает зарегистрироваться
-            // на держателе до статуса метки, поэтому запускаем их напрямую.
-            const reward = quests.runSelectActions(hosWaitQuestPath(level));
-            if (reward) game.pendingDialogs.push(reward);
-            game.gold += hosEarlyWinFallbackGold(level, !!reward); // запуск с карты без квеста
-          } else {
-            // Награды из quests_location_2.xml/tasks/wait_mark: HOS 3 — опыт,
-            // 4 — 300 значков, 5 — 1500, 6 — 3000 и опыт.
-            const reward = hosReward(level);
-            game.gold += reward.gold;
-            if (reward.exp) {
-              this.perks?.addExp(reward.exp);
-              game.robinExp += reward.exp;
-              this.perks?.refresh();
-            }
-          }
+          this.completeMiniGame(`hidden_object_hos_${level}`);
         } else {
           const dialog = hosLoseDialog(level);
           if (dialog) game.pendingDialogs.push(dialog);
@@ -348,9 +524,7 @@ export class GameSession {
       return;
     }
 
-    // 3-й этап: лаборатория из levels/laboratory_hos.xml. Победа по
-    // mini_games.xml ставит метку shop_vegetation и etap_3 done, затем
-    // показывается result_dialog (у etap_3_next_part его нет).
+    // 3-й этап: лаборатория из levels/laboratory_hos.xml (mini_games.xml/hidden_object).
     const quest = path?.split("/")[0] ?? "etap_3";
     sfx.playMusic("alchemy");
     await ensureHosScene("laboratory");
@@ -359,10 +533,12 @@ export class GameSession {
       this.hosScreen = null;
       game.modalLock -= 1;
       sfx.playMusic("game");
-      const outcome = laboratoryOutcome(won, quest);
-      for (const mark of outcome.marks) game.marks.add(mark);
-      for (const q of outcome.questStatusDone) game.questStatus[q] = "done";
-      game.pendingDialogs.push(outcome.dialog);
+      if (won) {
+        this.completeMiniGame("hidden_object", quest);
+      } else {
+        const outcome = laboratoryOutcome(false, quest);
+        game.pendingDialogs.push(outcome.dialog);
+      }
       game.changed();
     });
     this.hosScreen = screen;
@@ -398,8 +574,10 @@ export class GameSession {
       get map() { return s.mapScreen; },
       get shop() { return s.shopScreen; },
       get levelOpen() { return s.levelOpen; },
+      get sceneManager() { return s.scenes; },
       openMap: () => void s.openMap(),
       startFarm: (fresh: boolean) => void s.startFarm(fresh),
+      startChampionship: (name: string, resume = false) => void s.startChampionship(name, resume),
     };
   }
 }

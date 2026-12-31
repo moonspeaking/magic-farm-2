@@ -1,7 +1,7 @@
 // Корзины с цветами и склад декора на экране букетов.
 import { Container } from "pixi.js";
 import { sprite } from "./anim";
-import { text, type Rules } from "./rules";
+import type { Rules } from "./rules";
 import type { Game } from "./state";
 import { label } from "./ui";
 import { DECOR_LIST, ORDER_PRODUCTS, centerSprite, flowerSprite, maxFrameHeight } from "./bouquetView";
@@ -10,6 +10,8 @@ export interface CrateHandlers {
   onDown(name: string, global: { x: number; y: number }): void;
   onHover(name: string): void;
   onOut(): void;
+  /** Авто-букет 1-го уровня: подсветка того же вида цветов в корзинах. */
+  highlight?: string | null;
 }
 
 export function renderCrates(layer: Container, rules: Rules, game: Game, h: CrateHandlers) {
@@ -26,6 +28,7 @@ export function renderCrates(layer: Container, rules: Rules, game: Game, h: Crat
     c.position.set(box.position[0], box.position[1]);
     c.eventMode = "static";
     c.cursor = "pointer";
+    if (h.highlight) c.alpha = k.p === h.highlight ? 1 : 0.45;
     const s = flowerSprite(k.p, Math.min(120, rules.products[k.p].height));
     const w = centerSprite(s);
     w.position.set(box.dimensions[0] / 2, box.dimensions[1] / 2);
@@ -44,7 +47,7 @@ export function renderDecor(
   layer: Container,
   rules: Rules,
   game: Game,
-  h: CrateHandlers & { onTutorial(steps: string[]): void },
+  h: CrateHandlers,
 ) {
   layer.removeChildren().forEach((c) => c.destroy({ children: true }));
   const items = DECOR_LIST.filter((n) => (game.bugItems[n] ?? 0) > 0);
@@ -68,10 +71,4 @@ export function renderDecor(
     c.on("pointerout", () => h.onOut());
     layer.addChild(c);
   });
-  if (items.length && !game.decorTutorial) {
-    game.decorTutorial = true;
-    game.changed();
-    const t = rules.texts.tutorials;
-    h.onTutorial([text(t.sell_dropped_bug_items_tutorial), text(t.sell_dropped_bug_items_tutorial_1)]);
-  }
 }

@@ -90,6 +90,16 @@ export class RidgeView extends Container {
     const upgradeK = 1 - Math.min(0.9, this.game.bonus("percent_time_upgrade_vegetation_decress"));
     const upgradeToExists = !!def.upgrade_to_vegetation && !!this.rules.vegetations[def.upgrade_to_vegetation];
     const state = createPlantState(def, upgradeToExists, lifeBonus, upgradeK, save);
+    if (!save) {
+      // Бонусы декора: дольше без воды (hungry_multipler) и быстрее созревание (veg_produce_per_add).
+      const hungerK = 1 + Math.max(0, this.game.bonus("hungry_multipler"));
+      if (hungerK !== 1) state.thirstIn *= hungerK;
+      const produceK = Math.max(0, this.game.bonus("veg_produce_per_add"));
+      if (produceK > 0) {
+        state.produceTotal /= 1 + produceK;
+        state.produceIn /= 1 + produceK;
+      }
+    }
     this.plant = {
       name, def, view,
       ...state,
@@ -132,7 +142,7 @@ export class RidgeView extends Container {
   water(): boolean {
     const p = this.plant;
     if (!p || p.thirstIn > 0) return false;
-    p.thirstIn = rollHungerDelay(p.def);
+    p.thirstIn = rollHungerDelay(p.def) * (1 + Math.max(0, this.game.bonus("hungry_multipler")));
     p.thirstyFor = 0;
     this.removeThirstFx(true);
     this.hintText = "";
@@ -162,7 +172,12 @@ export class RidgeView extends Container {
 
   /** Растение хочет пить — цель помощника для полива. */
   get thirsty() {
-    return !!this.plant && this.plant.thirstIn <= 0;
+    return !!this.plant && !this.questMode("no_want_water_flowers_mode") && this.plant.thirstIn <= 0;
+  }
+
+  private questMode(name: string): boolean {
+    const key = this.game.location === 1 ? name : `location_${this.game.location}:${name}`;
+    return this.game.flags[key] === true;
   }
 
   /** Основание растения в координатах фермы (для помощника). */
@@ -268,7 +283,11 @@ export class RidgeView extends Container {
   update(dt: number) {
     const p = this.plant;
     if (!p) return;
-    const result = tickPlant(p, dt);
+    const noThirst = this.questMode("no_want_water_flowers_mode");
+    const noProduction = this.questMode("no_producing_flowers_mode");
+    const result = tickPlant(p, dt, { noThirst, noProduction });
+    if (noThirst && this.thirstFx) this.removeThirstFx(false);
+    if (!noThirst && p.thirstIn <= 0 && !this.thirstFx) this.addThirstFx();
     if (result.becameThirsty) this.addThirstFx();
     if (result.shouldSpawnProduct && this.spawnProduct()) {
       p.produceTotal = rollProduceDelay(p.def.producing);
@@ -281,13 +300,13 @@ export class RidgeView extends Container {
       this.events.died?.();
       return;
     }
-    const producing = p.thirstIn > 0 && p.products.includes(null);
+    const producing = !noProduction && (p.thirstIn > 0 || noThirst) && p.products.includes(null);
     this.progress.visible = producing;
     if (producing) {
       this.progress.gotoAndStop(plantProgressFrame(p.produceIn, p.produceTotal, this.progress.totalFrames));
       this.progress.position.set(this.base[0] + 34, this.base[1] - 18);
     }
-    this.hintText = plantThirstHint(
+    this.hintText = noThirst ? "" : plantThirstHint(
       p.thirstIn,
       p.life,
       plantMaxLife(p.def.life, this.game.bonus("percent_add_vegetation_life")),

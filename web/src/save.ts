@@ -1,6 +1,12 @@
 // Формат сохранения, валидация и миграции между версиями.
 
 export const SAVE_KEY = "magicfarm2-save-v1";
+/** Отдельное сохранение чемпионатов, чтобы не перезаписывать кампанию. */
+export const CHAMP_SAVE_KEY = "magicfarm2-champ-save-v1";
+/** У каждого чемпионата собственный слот; старый общий слот остаётся читаемым. */
+export function championshipSaveKey(name: string): string {
+  return `${CHAMP_SAVE_KEY}:${name}`;
+}
 export const SAVE_VERSION = 1;
 
 export interface PlantSave {
@@ -22,6 +28,16 @@ export interface QuestsSave {
   enabled: string[];
   /** Выполненные задачи: "путь::задача" → true. */
   tasks: string[];
+  /** Взятые (активные) задачи квестов: start_task/start_root_task. */
+  tasksActive?: string[];
+  /** Флаги квестовых режимов (set_no_price_bouquets_mode, helper, pests_key…). */
+  flags?: Record<string, unknown>;
+  /** Растения, ожидающие посадки на свободную лунку (add_vegetation). */
+  pendingPlants?: string[];
+  /** Растения, ожидающие удаления с фермы (remove_vegetation). */
+  pendingRemovePlants?: string[];
+  /** Финальный квест пройден (win_game). */
+  won?: boolean;
   /** Отметки (set_mark). */
   marks: string[];
   /** Квестовые предметы (add_items q_…). */
@@ -31,7 +47,7 @@ export interface QuestsSave {
   /** Регистрация квестов на держателях: holder → пути узлов. */
   holders: Record<string, string[]>;
   /** Очередь диалогов на показ. */
-  pending: { quest: string; sub: string; name: string }[];
+  pending: { quest: string; sub: string; name: string; location?: string }[];
   /** Разрешённые к покупке семена (enable/disable_buy_vegetation). */
   seedEnabled: Record<string, boolean>;
   /** Опыт (add_exp). */
@@ -74,6 +90,17 @@ export interface Save {
   bouquetTutorial?: boolean;
   decorTutorial?: boolean;
   timedTutorial?: boolean;
+  /** Текущая локация игрока (1…5). */
+  location?: number;
+  /** Активный чемпионат (additional quests) или null для кампании. */
+  championship?: string | null;
+  /** Уровни декора фермы: location_N → имя → уровень. */
+  decorLevels?: Record<string, Record<string, number>>;
+  /** Доступность городов и ферм локаций. */
+  townEnabled?: Record<string, boolean>;
+  farmEnabled?: Record<string, boolean>;
+  /** Состояния ферм по локациям (растения и купленные лунки). */
+  farmStates?: Record<string, { boughtRidges: number[]; plants: (PlantSave | null)[] }>;
   /** Прогресс квестов (см. quests.ts). */
   quests?: QuestsSave;
 }
@@ -131,8 +158,13 @@ function parsePlant(v: unknown): PlantSave | null {
 function parseQuests(v: unknown): QuestsSave | undefined {
   if (!isRecord(v)) return undefined;
   const pending = Array.isArray(v.pending)
-    ? v.pending.filter((p): p is { quest: string; sub: string; name: string } =>
-      isRecord(p) && typeof p.quest === "string" && typeof p.sub === "string" && typeof p.name === "string")
+    ? v.pending
+      .filter((p): p is Record<string, unknown> =>
+        isRecord(p) && typeof p.quest === "string" && typeof p.sub === "string" && typeof p.name === "string")
+      .map((p) => ({
+        quest: p.quest as string, sub: p.sub as string, name: p.name as string,
+        ...(typeof p.location === "string" ? { location: p.location } : {}),
+      }))
     : [];
   const skillValues: Record<string, number> = {};
   for (const k of SKILL_KEYS) skillValues[k] = 0;
@@ -141,6 +173,11 @@ function parseQuests(v: unknown): QuestsSave | undefined {
     status: strRecord(v.status),
     enabled: strList(v.enabled),
     tasks: strList(v.tasks),
+    tasksActive: Array.isArray(v.tasksActive) ? strList(v.tasksActive) : undefined,
+    flags: isRecord(v.flags) ? { ...v.flags } : {},
+    pendingPlants: strList(v.pendingPlants),
+    pendingRemovePlants: strList(v.pendingRemovePlants),
+    won: bool(v.won),
     marks: strList(v.marks),
     items: numRecord(v.items),
     soldBouquets: numRecord(v.soldBouquets),
@@ -174,6 +211,22 @@ export function validateSave(raw: unknown): Save | null {
   const levels: Record<string, number> = { product_storage: 1, water_storage: 1, well: 0 };
   Object.assign(levels, numRecord(raw.levels));
   const plants = raw.plants.map(parsePlant);
+  const decorLevels: Record<string, Record<string, number>> = {};
+  if (isRecord(raw.decorLevels)) {
+    for (const [loc, rec] of Object.entries(raw.decorLevels)) decorLevels[loc] = numRecord(rec);
+  }
+  const farmStates: Record<string, { boughtRidges: number[]; plants: (PlantSave | null)[] }> = {};
+  if (isRecord(raw.farmStates)) {
+    for (const [loc, rec] of Object.entries(raw.farmStates)) {
+      if (!isRecord(rec)) continue;
+      farmStates[loc] = {
+        boughtRidges: Array.isArray(rec.boughtRidges)
+          ? rec.boughtRidges.filter((x): x is number => typeof x === "number" && Number.isFinite(x))
+          : [],
+        plants: Array.isArray(rec.plants) ? rec.plants.map(parsePlant) : [],
+      };
+    }
+  }
   return {
     version: SAVE_VERSION,
     day: num(raw.day, 1),
@@ -193,6 +246,12 @@ export function validateSave(raw: unknown): Save | null {
     bouquetTutorial: bool(raw.bouquetTutorial),
     decorTutorial: bool(raw.decorTutorial),
     timedTutorial: bool(raw.timedTutorial),
+    location: num(raw.location, 1),
+    championship: typeof raw.championship === "string" ? raw.championship : null,
+    decorLevels,
+    townEnabled: boolRecord(raw.townEnabled),
+    farmEnabled: boolRecord(raw.farmEnabled),
+    farmStates,
     quests: parseQuests(raw.quests),
   };
 }

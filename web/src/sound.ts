@@ -3,12 +3,32 @@
 // Плейлисты: музыка фермы — data/music/game_list.txt оригинала, музыка меню — menu.ogg.
 
 import { readStorage, writeStorage } from "./storage";
+import type { AmbientPlaylist } from "./rules";
 
 const BASE = "audio/";
 
 /** Имя → файл внутри public/audio (без .ogg). */
-const SFX = {
+export const SFX = {
   button: "sounds/buttons/simple_button_selected",
+  buttonActivated: "sounds/buttons/simple_button_activated",
+  buttonDeactivated: "sounds/buttons/simple_button_deactivated",
+  buttonDeselected: "sounds/buttons/simple_button_deselected",
+  defaultButton: "sounds/default_button_selected",
+  defaultButtonActivated: "sounds/default_button_activated",
+  defaultButtonDeactivated: "sounds/default_button_deactivated",
+  defaultButtonDeselected: "sounds/default_button_deselected",
+  mapButton: "sounds/global_map/button_selected",
+  mapButtonActivated: "sounds/global_map/button_activated",
+  mapButtonDeactivated: "sounds/global_map/button_deactivated",
+  mapButtonDeselected: "sounds/global_map/button_deselected",
+  checkboxButton: "sounds/checkbox_button/button_selected",
+  checkboxActivated: "sounds/checkbox_button/button_activated",
+  checkboxDeactivated: "sounds/checkbox_button/button_deactivated",
+  checkboxDeselected: "sounds/checkbox_button/button_deselected",
+  perkButton: "sounds/perks/perk_button_selected",
+  perkButtonActivated: "sounds/perks/perk_button_activated",
+  perkButtonDeactivated: "sounds/perks/perk_button_deactivated",
+  perkButtonDeselected: "sounds/perks/perk_button_deselected",
   menuSelected: "sounds/main_menu/button_selected",
   menuDeselected: "sounds/main_menu/button_deselected",
   menuActivated: "sounds/main_menu/button_activated",
@@ -18,6 +38,9 @@ const SFX = {
   buyProductStorage: "sounds/change_capacity/location_1/buy_product_storage",
   buyWaterStorage: "sounds/change_capacity/location_1/buy_water_storage",
   buyWell: "sounds/change_capacity/location_1/buy_well",
+  boxBuy: "sounds/box_buy",
+  bochkaBuy: "sounds/bochka_buy",
+  wellBuy: "sounds/well_buy",
   buyWaterAll: "sounds/buy_water_all",
   buyWaterOne: "sounds/buy_water_in_game",
   wellUse: "sounds/well_use",
@@ -38,6 +61,8 @@ const SFX = {
   dayEnd: "sounds/day_end",
   result: "sounds/result_screen",
   money: "sounds/gather_prize_items/money",
+  prizeWater: "sounds/gather_prize_items/water",
+  prizeExp: "sounds/gather_prize_items/exp",
   noWater: "sounds/no_water",
   noRoom: "sounds/no_room",
   noRoomWater: "sounds/no_room_water",
@@ -57,6 +82,34 @@ const SFX = {
   bugDieSlug: "sounds/bug_slug_die",
   bugDieCentipede: "sounds/bug_centipede_die",
   bugDieBat: "sounds/bug_bat_die",
+  bugDieSlugQuest: "sounds/bug_slug_quest_die",
+  bugDieCockroachQuest: "sounds/bug_cockroach_quest_die",
+  bugAttackSlugQuest: "sounds/bug_attack_slug_quest",
+  bugAttackCockroachQuest: "sounds/bug_attack_cockroach_quest",
+  bugAttackGeneric: "sounds/bug_attack",
+  critical: "sounds/critial_attack",
+  levelUp: "sounds/level_up",
+  bossAttack: "sounds/boss_bug_attack",
+  bossHit: "sounds/boss_bug_hit",
+  bossDie: "sounds/boss_bug_die",
+  weaponSword: "sounds/bug_simple_sword_hit",
+  weaponSpire: "sounds/bug_spire_hit",
+  weaponRogatina: "sounds/bug_rogatina_hit",
+  flowerGet: "sounds/flower_get",
+  gatherQuestItem: "sounds/gather_quest_item",
+  gatherQuestItemLast: "sounds/gather_quest_item_last_item",
+  dropBugPrize: "sounds/drop_bug_prize",
+  dropBugItems: "sounds/drop_bug_items",
+  droppedBugItemHarvest: "sounds/dropped_bug_item_harvest",
+  perksScreen: "sounds/perks_screen",
+  skillsScreen: "sounds/skills_screen",
+  night: "sounds/night",
+  hosFoundByName: "sounds/take_item_by_name",
+  hosWrong: "sounds/take_item_by_contour",
+  hosTick: "sounds/tick",
+  flycatcherEatBug: "sounds/mini_games/flycatcherminigame/flycathcer_eat_bug",
+  flycatcherEatWrongBug: "sounds/mini_games/flycatcherminigame/flycathcer_eat_wrong_bug",
+  flycatcherSelectBug: "sounds/mini_games/flycatcherminigame/select_bug",
   gather: "sounds/gather_dropped_item",
   helperClick: "sounds/helper_click",
   whistle: "sounds/whistle_to_helper",
@@ -101,11 +154,14 @@ const KEY = "magicfarm2-sound";
 class Sound {
   private ctx: AudioContext | null = null;
   private readonly buffers = new Map<SfxName, AudioBuffer>();
+  private readonly pathBuffers = new Map<string, AudioBuffer>();
   private music: HTMLAudioElement | null = null;
   private list: MusicList = "game";
   private track = Math.floor(Math.random() * PLAYLISTS.game.length);
   private musicWanted = false;
-  private ambientIn = 6;
+  private ambientIn = 10;
+  private ambientList: AmbientPlaylist | null = null;
+  private ambientIdx = 0;
   /** Множители громкости из экрана «Опции» (0..1). */
   private musicVolume = 1;
   private soundVolume = 1;
@@ -172,12 +228,53 @@ class Sound {
     src.start();
   }
 
-  /** Птицы на ферме: случайные звуки фона, как amb/bird_* в оригинале. */
+  /** Проигрывает эффект по произвольному пути внутри public/audio (например, покупку декора). */
+  async playPath(rel: string, volume = 1) {
+    if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+    let buf = this.pathBuffers.get(rel);
+    if (!buf) {
+      try {
+        const res = await fetch(`${BASE}${rel}.ogg`);
+        buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
+        this.pathBuffers.set(rel, buf);
+      } catch {
+        return;
+      }
+    }
+    const src = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume * this.soundVolume;
+    src.buffer = buf;
+    src.connect(gain).connect(this.ctx.destination);
+    src.start();
+  }
+
+  /** Выбирает плейлист фона из rules.ambients (xml/ambients/ambients_*.xml). */
+  setAmbient(list: AmbientPlaylist | null) {
+    if (this.ambientList === list) return;
+    this.ambientList = list;
+    this.ambientIdx = 0;
+    const first = list?.tracks[0];
+    const delay = first ? first.start_delay_interval : [10, 20];
+    this.ambientIn = delay[0] + Math.random() * Math.max(0, delay[1] - delay[0]);
+  }
+
+  /** Фоновые звуки по плейлисту: start_delay_interval перед первым и time_interval между треками. */
   ambient(dt: number) {
+    const list = this.ambientList;
+    if (!list || list.tracks.length === 0) return;
     this.ambientIn -= dt;
     if (this.ambientIn > 0) return;
-    this.ambientIn = 10 + Math.random() * 15;
-    this.play(`bird_${1 + Math.floor(Math.random() * 9)}` as SfxName, AMBIENT_VOLUME);
+    const track = list.tracks[this.ambientIdx] ?? list.tracks[0];
+    void this.playPath(track.path, AMBIENT_VOLUME);
+    if (list.type === "sequence") {
+      this.ambientIdx = (this.ambientIdx + 1) % list.tracks.length;
+    } else {
+      this.ambientIdx = Math.floor(Math.random() * list.tracks.length);
+    }
+    const next = list.tracks[this.ambientIdx];
+    const span = next.time_interval;
+    this.ambientIn = span[0] + Math.random() * Math.max(0, span[1] - span[0]);
   }
 
   private startMusic() {

@@ -32,6 +32,14 @@ describe("dayTransition", () => {
     expect(game.dayLength).toBe(21);
     expect(game.changed).toHaveBeenCalled();
   });
+
+  it("does not count a day with a loss or an incomplete farm", () => {
+    const game = { day: 3, dayLength: 20, daysClean: 0, changed: vi.fn() } as any;
+    const rules = { day: { max_time: 50, inc_time: 1 } } as any;
+    finishDay(game, rules, false);
+    expect(game.daysClean).toBe(0);
+    expect(game.day).toBe(4);
+  });
 });
 
 describe("startDayBlockMessage", () => {

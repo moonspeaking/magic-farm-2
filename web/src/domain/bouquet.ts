@@ -14,10 +14,27 @@ export interface BouquetPriceOrder {
   bug: string | null;
 }
 
+/** В турнирном задании букеты принимаются без оплаты в указанной локации. */
+export function freeBouquetsMode(game: Pick<Game, "flags" | "location">): boolean {
+  const key = game.location === 1 ? "no_price_bouquets_mode" : `location_${game.location}:no_price_bouquets_mode`;
+  return game.flags[key] === true;
+}
+
+/** Число заказов: значение фермы плюс бонус перка (Boss-independent game field в оригинале). */
+export function bouquetSlotCount(game: Pick<Game, "flags" | "location" | "bonus">): number {
+  const key = game.location === 1 ? "bouquets_count" : `location_${game.location}:bouquets_count`;
+  const count = game.flags[key];
+  const base = typeof count === "number" && Number.isFinite(count) ? count : 4;
+  const bonus = game.bonus("add_count_bouquets");
+  return Math.max(0, Math.round(base + (Number.isFinite(bonus) ? bonus : 0)));
+}
+
 export function bouquetOrderPrice(
   order: BouquetPriceOrder,
   rules: { bouquets: BouquetsRules; products: Record<string, Product> },
+  free = false,
 ): number {
+  if (free) return 0;
   const b = rules.bouquets;
   let sum = 0;
   for (const flower of order.flowers) {
@@ -65,9 +82,9 @@ export function sellBouquet(
   rules: Rules,
   rng: () => number = Math.random,
 ): BouquetSaleResult {
-  let gold = bouquetOrderPrice(order, rules);
+  let gold = bouquetOrderPrice(order, rules, freeBouquetsMode(game));
   const doubleChance = game.bonus("percent_chance_sell_bouquet_2_price");
-  const doubled = doubleChance > 0 && rng() < doubleChance;
+  const doubled = gold > 0 && doubleChance > 0 && rng() < doubleChance;
   if (doubled) gold *= 2;
   gold = Math.round(gold * (1 + game.bonus("add_trade_bonus_per")));
   gold = Math.round(gold * (1 + game.bonus("percent_add_price_to_sell_bouquet")));
@@ -100,12 +117,11 @@ export function sellBouquet(
 }
 
 // ---- из bouquetSpawn.ts ----
-// Выбор нового заказа букетов: обычный или таймерный, класс и время таймера.
-// Вынесено из BouquetScreen, чтобы расчёт не зависел от PixiJS-представления.
-const TIMED_FROM_DAY = 3;
-const TIMED_CHANCE = 0.5;
+// Выбор нового заказа букетов: обычный или таймерный (sub_5948B0 / sub_4CE0E0).
+// Таймерный букет появляется при метке timed_bouquet_enabled, если в корзине
+// больше min_products_in_busket цветов и выпал шанс probability; размер 6..7
+// определяет класс c6/c7, а время = rand(min_time_for_one, max_time_for_one) * size.
 const BASE_CLASSES = ["c3", "c4", "c5"];
-const TIMED_CLASSES = ["c6", "c7"];
 
 export interface BouquetSpawnSpec {
   timed: boolean;
@@ -119,13 +135,19 @@ export function spawnBouquetOrder(
   rng: () => number = Math.random,
 ): BouquetSpawnSpec {
   const b = rules.bouquets;
-  const timed = game.day >= TIMED_FROM_DAY && rng() < TIMED_CHANCE;
-  const key = timed
-    ? TIMED_CLASSES[Math.floor(rng() * TIMED_CLASSES.length)]
-    : BASE_CLASSES[Math.floor(rng() * BASE_CLASSES.length)];
-  const total = timed
-    ? (b.timed.min_time_for_one + rng() * (b.timed.max_time_for_one - b.timed.min_time_for_one)) * 60
-      * (1 + (game.bonus("percent_add_time_to_timed_bouquet") || 0))
-    : 0;
-  return { timed, key, total };
+  const t = b.timed;
+  const enabled = game.marks.has("timed_bouquet_enabled") || game.flags.timed_bouquet_enabled === true;
+  const inBasket = typeof game.basketCount === "function" ? game.basketCount() : 0;
+  const timed = enabled && inBasket > t.min_products_in_busket
+    && rng() < (t.probability ?? 1);
+  if (timed) {
+    const size = Math.round(t.min_size + rng() * (t.max_size - t.min_size));
+    const perOne = t.min_time_for_one + rng() * (t.max_time_for_one - t.min_time_for_one);
+    // sub_4CE0E0: total = a3 * (1 + bonus("percent_add_time_to_timed_bouquet"))
+    const total = perOne * size * 60 * (1 + (game.bonus("percent_add_time_to_timed_bouquet") || 0));
+    const key = b.timed_points[`c${size}`] ? `c${size}` : "c6";
+    return { timed: true, key, total };
+  }
+  const key = BASE_CLASSES[Math.floor(rng() * BASE_CLASSES.length)];
+  return { timed: false, key, total: 0 };
 }

@@ -1,48 +1,40 @@
 // Консолидированный доменный модуль «helperMotion» (без PixiJS).
 import type { HelperCommand } from "./helperRules";
-import { nearestTarget } from "./helperRules";
-
+import { POUR_TIME, TARGET_STARTUP_DELAY, TARGET_TYPE_BAN_TIME, nearestTarget } from "./helperRules";
 
 // ---- из helperArrival.ts ----
-// Решение при прибытии помощника: домой (возможно на отдых) или к цели (начать работу).
-// Вынесено из Helper, чтобы переход состояния можно было проверять без PixiJS.
+// Прибытие помощника: домой (в т.ч. на отдых после голода) или к цели (начать работу).
 export type HelperArrival =
-  | { kind: "home"; resting: boolean; restIn: number }
+  | { kind: "home"; resting: boolean }
   | { kind: "work"; pourIn: number; peckIn: number; strikeIn: number; anim: "pour" | "stand" };
 
 export function computeHelperArrival(input: {
   hasTarget: boolean;
   restPending: boolean;
   command: HelperCommand;
-  restTime: number;
 }): HelperArrival {
   if (!input.hasTarget) {
-    return { kind: "home", resting: input.restPending, restIn: input.restPending ? input.restTime : 0 };
+    return { kind: "home", resting: input.restPending };
   }
   return {
     kind: "work",
-    pourIn: 0,
-    peckIn: 0.2,
+    // Полив в оригинале начинается анимацией и завершается через pour_time (4C3930).
+    pourIn: POUR_TIME,
+    peckIn: 0,
     strikeIn: 0,
     anim: input.command === "pour" ? "pour" : "stand",
   };
 }
 
-// ---- из helperChase.ts ----
-// Решение Робина догнать ускакавшего жука.
-// Вынесено из Helper, чтобы правило не зависело от PixiJS-представления.
-export function helperShouldChase(distance: number, chaseResume: number): boolean {
-  return distance > chaseResume;
-}
-
 // ---- из helperFlyMovement.ts ----
-// Движение Робина к цели в полёте.
-// Вынесено из Helper, чтобы расчёт пути не зависел от PixiJS-представления.
+// Движение Робина к цели в полёте. arriveDistance — дистанция, на которой
+// полёт считается завершённым (для атаки это attack_range = 175).
 export interface HelperFlyMovementResult {
   arrived: boolean;
   x: number;
   y: number;
   dx: number;
+  dy: number;
 }
 
 export function helperFlyStep(
@@ -52,66 +44,112 @@ export function helperFlyStep(
   targetY: number,
   speed: number,
   dt: number,
-  peckClose: number,
-  chasingBug: boolean,
+  arriveDistance = 0,
 ): HelperFlyMovementResult {
   const dx = targetX - x;
   const dy = targetY - y;
   const distance = Math.hypot(dx, dy);
-  const step = speed * dt;
-
-  if (chasingBug) {
-    if (distance <= peckClose) return { arrived: true, x, y, dx };
-    const d = Math.min(step, distance - peckClose);
-    if (distance === 0) return { arrived: true, x, y, dx };
-    return { arrived: false, x: x + (dx / distance) * d, y: y + (dy / distance) * d, dx };
+  const stopAt = Math.max(0, arriveDistance);
+  if (distance === 0 || distance <= stopAt) {
+    return { arrived: true, x, y, dx, dy };
   }
-
-  if (distance <= step) return { arrived: true, x: targetX, y: targetY, dx };
-  if (distance === 0) return { arrived: true, x, y, dx };
-  return { arrived: false, x: x + (dx / distance) * step, y: y + (dy / distance) * step, dx };
+  const step = Math.max(0, speed * dt);
+  const remaining = distance - stopAt;
+  if (remaining <= step) {
+    const k = remaining / distance;
+    return { arrived: true, x: x + dx * k, y: y + dy * k, dx, dy };
+  }
+  return {
+    arrived: false,
+    x: x + (dx / distance) * step,
+    y: y + (dy / distance) * step,
+    dx,
+    dy,
+  };
 }
 
-// ---- из helperHomeSearch.ts ----
-// Поиск цели Робином, пока он сидит на насесте.
-// Вынесено из Helper, чтобы правило таймера не зависело от PixiJS-представления.
-export function tickHomeSearch(
-  searchIn: number,
-  dt: number,
-  interval = 1,
-): { searchIn: number; shouldSearch: boolean } {
-  const next = searchIn - dt;
-  if (next <= 0) return { searchIn: interval, shouldSearch: true };
-  return { searchIn: next, shouldSearch: false };
+// ---- из helperSelectionController.ts ----
+// Контроллер выбора цели (4BE430/4BE4E0/4BE780):
+// +0 — тип последней выбранной цели (0..3, 5 — нет),
+// +4 — тип до сброса; при сбросе +0 копируется в +4;
+// +0x18/+0x38 — флаги паузы таймеров (в EXE нигде не выставляются в 1);
+// +0x20 — бонус +1 ко всем весам на первую попытку выбора;
+// +0x28 — таймер с момента сброса (750 мс до первой попытки, 10 с запрета
+// повторного типа цели).
+export type HelperTaskIndex = 0 | 1 | 2 | 3;
+export const HELPER_TASK_INDEX: Record<HelperTask, HelperTaskIndex> = {
+  product: 0,
+  pour: 1,
+  attack: 2,
+  prize: 3,
+};
+
+export interface HelperSelectionState {
+  /** [controller+4] — тип цели до последнего сброса (или null = 5). */
+  previousTask: HelperTask | null;
+  /** [controller+0] — тип цели последней попытки выбора (null = 5). */
+  controllerTask: HelperTask | null;
+  /** Время с момента сброса контроллера, сек. */
+  resetAge: number;
+  /** [controller+0x20] — бонус +1 к весам ещё не потрачен. */
+  initialBonusPending: boolean;
 }
 
-// ---- из helperHomeTick.ts ----
-// Решение для режима "дома" у помощника: отдых или периодический поиск цели.
-// Вынесено из Helper, чтобы переходы можно было проверять без PixiJS.
-export type HelperHomeTick =
-  | { kind: "rest"; restIn: number; rested: boolean }
-  | { kind: "idle" }
-  | { kind: "search"; searchIn: number; shouldSearch: boolean };
+export function createHelperSelectionState(): HelperSelectionState {
+  return { previousTask: null, controllerTask: null, resetAge: 0, initialBonusPending: false };
+}
 
-export function helperHomeTick(input: {
-  resting: boolean;
-  restIn: number;
-  command: string | null;
-  searchIn: number;
-  dt: number;
-}): HelperHomeTick {
-  if (input.resting) {
-    const rest = tickHelperRest(input.restIn, input.dt);
-    return { kind: "rest", restIn: rest.restIn, rested: rest.rested };
+/** 4BE4E0: копирует текущий тип в предыдущий, сбрасывает таймеры и включает бонус +1. */
+export function resetHelperSelection(state: HelperSelectionState): HelperSelectionState {
+  return {
+    previousTask: state.controllerTask,
+    controllerTask: null,
+    resetAge: 0,
+    initialBonusPending: true,
+  };
+}
+
+/** Тикает таймер с момента сброса (4BE780: 485DF0(controller+8)). */
+export function tickHelperSelection(state: HelperSelectionState, dt: number): HelperSelectionState {
+  return { ...state, resetAge: state.resetAge + Math.max(0, dt) };
+}
+
+/** Первая попытка выбора после сброса ждёт 750 мс (4BE780: cmp eax, 0x2ee). */
+export function helperSelectionReady(state: HelperSelectionState): boolean {
+  return !(state.initialBonusPending && state.resetAge < TARGET_STARTUP_DELAY);
+}
+
+/**
+ * Веса на попытку выбора в 4BE780:
+ * - если бонус после сброса ещё не потрачен, ко всем четырём весам +1.0;
+ * - если сброс был меньше 10 с назад и есть previousTask, его вес обнуляется
+ *   (порядок важен: обнуление идёт после +1, поэтому бонус его не отменяет).
+ * Задачи идут в порядке EXE: 0 product, 1 pour, 2 attack, 3 prize.
+ */
+export function helperSelectionWeights(
+  base: Record<HelperTask, number>,
+  state: HelperSelectionState,
+): Record<HelperTask, number> {
+  const weights: Record<HelperTask, number> = { ...base };
+  if (state.initialBonusPending) {
+    for (const task of Object.keys(weights) as HelperTask[]) weights[task] += 1;
   }
-  if (!input.command) return { kind: "idle" };
-  const search = tickHomeSearch(input.searchIn, input.dt);
-  return { kind: "search", searchIn: search.searchIn, shouldSearch: search.shouldSearch };
+  if (state.resetAge < TARGET_TYPE_BAN_TIME && state.previousTask) {
+    weights[state.previousTask] = 0;
+  }
+  return weights;
+}
+
+/** Попытка выбора в 4BE780 тратит бонус +1 и записывает выбранный тип (или 5 = null). */
+export function markHelperSelectionAttempt(
+  state: HelperSelectionState,
+  chosen: HelperTask | null,
+): HelperSelectionState {
+  return { ...state, initialBonusPending: false, controllerTask: chosen };
 }
 
 // ---- из helperPeckTiming.ts ----
 // Тайминг клевка Робина: накопление периода и момент удара/сбора.
-// Вынесено из Helper, чтобы расчёт не зависел от PixiJS-представления.
 export interface HelperPeckTick {
   peckIn: number;
   strikeIn: number;
@@ -158,7 +196,6 @@ export function tickPeckTiming(
 
 // ---- из helperPourTiming.ts ----
 // Тайминг полива Робина: когда пора выполнить следующий полив.
-// Вынесено из Helper, чтобы расчёт не зависел от PixiJS-представления.
 export function tickPourTiming(
   pourIn: number,
   dt: number,
@@ -171,24 +208,68 @@ export function tickPourTiming(
   return { pourIn: next, shouldPour: false };
 }
 
-// ---- из helperRest.ts ----
-// Отдых Робина на насесте после голода.
-// Вынесено из Helper, чтобы таймер отдыха не зависел от PixiJS-представления.
-export function tickHelperRest(
-  restIn: number,
-  dt: number,
-): { restIn: number; rested: boolean } {
-  const next = restIn - dt;
-  if (next <= 0) return { restIn: 0, rested: true };
-  return { restIn: next, rested: false };
+// ---- из helperDirection.ts ----
+// Направления 0..7 совпадают с 4B63C0/401D30: 0° вправо, 180° влево,
+// 90° вниз, 270° вверх, 45° вниз-вправо, 135° вниз-влево,
+// 315° вверх-вправо, 225° вверх-влево.
+export const DIRECTION_ANGLES = [0, 180, 90, 270, 45, 135, 315, 225] as const;
+
+/** Код направления из точки в точку (401D30): сравниваются только знаки/равенства координат. */
+export function helperDirectionTo(
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+): number | null {
+  const rx = Math.floor(toX + 0.5) - Math.floor(fromX + 0.5);
+  const ry = Math.floor(toY + 0.5) - Math.floor(fromY + 0.5);
+  if (rx === 0 && ry === 0) return null;
+  if (rx === 0) return ry > 0 ? 2 : 3;
+  if (ry === 0) return rx < 0 ? 1 : 0;
+  if (rx < 0) return ry < 0 ? 7 : 5;
+  return ry < 0 ? 6 : 4;
+}
+
+export function helperDirectionAngle(dir: number): number {
+  return DIRECTION_ANGLES[((dir % 8) + 8) % 8] ?? 0;
+}
+
+// ---- из helperTargetSelection.ts ----
+// Автоматический выбор типа цели (4BE780): кандидаты перемешиваются,
+// первый, для которого rand() < вес(start_skill_prob + per_level_skill_prob * уровень),
+// становится целью. Раньше порт переключал цель кликом — в EXE клик кормит
+// Робина конфетой/сбрасывает голод, а цели выбираются сами.
+export type HelperTask = "pour" | "attack" | "product" | "prize";
+
+export interface HelperTaskCandidate<T> {
+  task: HelperTask;
+  target: T;
+}
+
+export function chooseHelperTarget<T>(
+  candidates: readonly HelperTaskCandidate<T>[],
+  weights: Record<HelperTask, number>,
+  rng: () => number = Math.random,
+): HelperTaskCandidate<T> | null {
+  if (candidates.length === 0) return null;
+  const order = [...candidates];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  for (const candidate of order) {
+    const weight = weights[candidate.task];
+    if (weight > 0 && rng() < weight) return candidate;
+  }
+  return null;
 }
 
 // ---- из helperTargetPoint.ts ----
-// Точка, к которой летит помощник.
-// Вынесено из Helper, чтобы расчёт цели не зависел от PixiJS-представления.
+// Точка, к которой летит помощник. В EXE (конструкторы 4BD6A0/4C3AD0/4BCE50)
+// конечная точка — клетка навигационной сетки, найденная 4533F0 вокруг клетки
+// объекта (радиус 3) и переведённая 4A06A0 в пиксели. В порте нет навигационной
+// сетки, поэтому фиксированные hover-смещения удалены: летим к якорю растения.
 export const HOME: [number, number] = [913, 502];
-export const POUR_HOVER = 70;
-export const PRODUCT_HOVER = 60;
 
 export interface HelperTargetPointBug {
   x: number;
@@ -200,7 +281,7 @@ export interface HelperTargetPointRidge {
 }
 
 export function helperTargetPoint(
-  command: string | null,
+  _command: string | null,
   targetBug: HelperTargetPointBug | null,
   targetRidge: HelperTargetPointRidge | null,
 ): [number, number] | null {
@@ -208,15 +289,13 @@ export function helperTargetPoint(
   if (targetRidge) {
     const plantPos = targetRidge.plantPos;
     if (!plantPos) return null;
-    const hover = command === "pour" ? POUR_HOVER : PRODUCT_HOVER;
-    return [plantPos[0], plantPos[1] - hover];
+    return [plantPos[0], plantPos[1]];
   }
   return HOME;
 }
 
 // ---- из helperTargeting.ts ----
 // Проверка актуальности цели помощника.
-// Вынесено из Helper, чтобы правила выбора цели не зависели от PixiJS-представления.
 export interface HelperTargetBug {
   destroyed: boolean;
   state: string;
@@ -243,8 +322,7 @@ export function helperTargetValid(
 }
 
 // ---- из helperTargets.ts ----
-// Выбор целей помощника: какие грядки/жуки подходят для команды.
-// Вынесено из Helper, чтобы правила выбора цели можно было проверять без PixiJS.
+// Выбор ближайших целей помощника по типам задач.
 export interface HelperRidgeLike {
   x: number;
   y: number;
@@ -282,7 +360,6 @@ export function selectAttackTarget<T extends HelperBugLike>(
 
 // ---- из helperWork.ts ----
 // Решение, что делать в рабочем режиме помощника.
-// Вынесено из Helper.updateWork, чтобы ветвление можно было проверять без PixiJS.
 export type HelperWorkAction = "none" | "retarget" | "attack" | "pour" | "product" | "flyHome";
 
 export function helperWorkAction(input: {
@@ -290,7 +367,7 @@ export function helperWorkAction(input: {
   targetValid: boolean;
   command: "pour" | "attack" | "product" | null;
 }): HelperWorkAction {
-  if (input.mode !== "work") return "none"; // голод/другая логика уже сменила режим
+  if (input.mode !== "work") return "none";
   if (!input.targetValid) return "retarget";
   if (input.command === "attack") return "attack";
   if (input.command === "pour") return "pour";

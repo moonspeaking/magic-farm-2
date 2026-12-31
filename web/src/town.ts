@@ -1,16 +1,44 @@
 // Экран города: продажа собранных цветов торговцу, держатели квестов (NPC)
 // и переходы «На ферму»/«На карту».
-import { Assets, Container, Rectangle, Sprite, Text } from "pixi.js";
+import { Assets, Container, Rectangle, Sprite, Text, Texture } from "pixi.js";
 import { sprite } from "./anim";
 import { sfx } from "./sound";
 import { Game } from "./state";
-import { NPC_NAMES, Quests } from "./quests";
+import { Quests } from "./quests";
 import { Perks } from "./perks";
-import { Rules, text } from "./rules";
+import { locationRules, Rules, text } from "./rules";
 import { dialog, icon, imageButton, label, price, tex, toast } from "./ui";
 
 const W = 1024;
 const H = 768;
+
+/** Спрайты small_talkers, выгруженные tools/export_town_talkers.py (одинаковы для локаций 1/2). */
+export const TOWN_TALKER_IMAGES = [
+  "dekan", "driada_warrior", "gremlin", "headmaster", "herald", "hero", "imerius", "lead",
+  "main_driada", "mystical_wanderer", "opener", "pirat", "student", "studentgirl", "trademan", "traveller",
+] as const;
+
+const talkerLoads = new Map<number, Promise<void>>();
+
+/** Загружает статичные спрайты NPC города (один раз на локацию). */
+export function loadTownTalkers(location: number): Promise<void> {
+  const bgLoc = location === 2 ? 2 : 1;
+  const key = location;
+  let p = talkerLoads.get(key);
+  if (!p) {
+    p = Assets.load(
+      TOWN_TALKER_IMAGES.map((name) => ({
+        alias: `town:${key}:${name}`,
+        src: `assets/game/towns/quests/small_talkers/location_${bgLoc}/${name}.webp`,
+      })),
+    ).then(() => undefined, (e) => {
+      talkerLoads.delete(key);
+      throw e;
+    });
+    talkerLoads.set(key, p);
+  }
+  return p;
+}
 
 /** Экран города. */
 export class TownScreen extends Container {
@@ -29,7 +57,7 @@ export class TownScreen extends Container {
     super();
     this.eventMode = "static";
     this.hitArea = new Rectangle(0, 0, W, H);
-    const townLoc = location >= 2 ? 1 : location;
+    const townLoc = location === 2 ? 2 : 1;
     this.addChild(sprite(`game/towns/a3d/location_${townLoc}/location_${townLoc}`, { loop: false }));
 
     // деньги — как на ферме
@@ -43,21 +71,23 @@ export class TownScreen extends Container {
     this.moneyLabel.position.set(96, 44);
     this.addChild(holder, coin, this.moneyLabel);
 
-    const T = rules.town;
     const labels = rules.texts.labels;
-    // большие кнопки сверху: «На карту» и «На ферму» (209×95, как в оригинале)
-    const toMap = imageButton("big", text(labels.town_to_global_map), () => this.hooks.onMap?.(), 22);
-    toMap.position.set(T.to_global_map.position[0] + T.to_global_map.dimensions[0] / 2, T.to_global_map.position[1] + T.to_global_map.dimensions[1] / 2);
-    this.addChild(toMap);
-
-    const toFarm = imageButton("big", text(labels.town_to_farm), () => this.hooks.onFarm(), 22);
-    toFarm.position.set(T.to_farm.position[0] + T.to_farm.dimensions[0] / 2, T.to_farm.position[1] + T.to_farm.dimensions[1] / 2);
-    this.addChild(toFarm);
-
-    // торговец продуктами: скупает собранные цветы по базовой цене
-    const trader = imageButton("medium", "Продать цветы", () => void this.sellProducts(), 22);
-    trader.position.set(T.product_trader.position[0] + T.product_trader.dimensions[0] / 2, T.product_trader.position[1] + T.product_trader.dimensions[1] / 2);
-    this.addChild(trader);
+    // Кнопки города по точным прямоугольникам town_screen из properties.xml.
+    const town = rules.town;
+    const oval = (rect: { position: [number, number]; dimensions: [number, number] } | undefined,
+                  caption: string, onTap: () => void) => {
+      if (!rect) return;
+      const btn = imageButton("big", caption, onTap, 22);
+      btn.position.set(rect.position[0] + rect.dimensions[0] / 2, rect.position[1] + rect.dimensions[1] / 2);
+      this.addChild(btn);
+    };
+    oval(town.to_global_map, text(labels.town_to_global_map) || "На карту", () => this.hooks.onMap?.());
+    oval(town.shop_screen_farm, text(labels.town_to_farm) || "На ферму", () => this.hooks.onFarm());
+    const sellRect = town.product_trader;
+    const sell = imageButton("medium", "Продать цветы", () => void this.sellProducts(), 20);
+    sell.position.set(sellRect.position[0] + sellRect.dimensions[0] / 2,
+      sellRect.position[1] + sellRect.dimensions[1] / 2);
+    this.addChild(sell);
 
     // NPC — держатели квестов (позиции и размеры из rules.holders)
     this.addChild(this.npcLayer);
@@ -66,23 +96,20 @@ export class TownScreen extends Container {
     this.renderMoney();
   }
 
-  /** NPC города: полноразмерные болтуны (a3d) в позициях держателей из properties. */
+  /** NPC города: статичные спрайты small_talkers в позициях держателей из properties. */
   private buildNpcs() {
     if (!this.quests) return;
-    // герой стоит слева (в properties держатель-заглушка — позиция из скриншота оригинала)
-    if (Assets.cache.has("assets/game/towns/quests/quest_a3d_talker/hero.json")) {
-      const hero = sprite("game/towns/quests/quest_a3d_talker/hero", { play: false });
-      hero.position.set(10, 272);
-      this.npcLayer.addChild(hero);
-    }
-    for (const [name, def] of Object.entries(this.rules.holders)) {
+    const townLoc = this.game.location;
+    const holders = locationRules(this.rules, this.game.location).holders;
+    for (const [name, def] of Object.entries(holders)) {
       const [x, y] = def.position;
       const [w, h] = def.dimensions;
       if (!w || !h || (!x && !y)) continue; // заглушки без позиции
-      if (!NPC_NAMES.includes(name)) continue;
-      const path = `game/towns/quests/quest_a3d_talker/${name}`;
-      if (!Assets.cache.has(`assets/${path}.json`)) continue;
-      const s = sprite(path, { play: false });
+      const image = def.image ?? "";
+      if (!image || !(TOWN_TALKER_IMAGES as readonly string[]).includes(image)) continue;
+      const alias = `town:${townLoc}:${image}`;
+      if (!Assets.cache.has(alias)) continue;
+      const s = new Sprite(Texture.from(alias));
       s.position.set(x, y);
       const c = new Container();
       c.addChild(s);
@@ -109,7 +136,7 @@ export class TownScreen extends Container {
 
   /** Обновляет маркеры квестов над NPC. */
   refreshNpcs() {
-    if (!this.quests) return;
+    if (!this.quests || this.destroyed) return;
     for (const [name, mark] of this.markers) mark.visible = this.quests.holderHasActive(name);
   }
 

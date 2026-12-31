@@ -19,6 +19,10 @@ export interface FarmFacts {
   droppedItem: boolean;
   /** На витрине букетов есть таймерный заказ. */
   timedOrder?: boolean;
+  prizeItem?: boolean;
+  robin?: boolean;
+  /** Имя растения на каждой грядке (null — пусто), для ridge_has_vegetation с num_ridge. */
+  ridgePlants?: (string | null)[];
 }
 
 export const NO_FACTS: FarmFacts = {
